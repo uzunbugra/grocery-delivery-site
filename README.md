@@ -7,7 +7,8 @@ The product goal is to let a local grocery store offer a small catalogue and let
 This repository currently contains the project setup, starter web service and automated checks. The first sprint adds the catalogue and cart validation.
 
 - [Scrum plan, sprint goals and evidence index](docs/SCRUM.md)
-- [Product Backlog](https://github.com/uzunbugra/grocery-delivery-site/issues?q=is%3Aissue+sort%3Acreated-asc)
+- [Product Backlog](https://github.com/users/uzunbugra/projects/2/views/1)
+- [Sprint Board](https://github.com/users/uzunbugra/projects/2/views/2)
 - [Sprint milestones](https://github.com/uzunbugra/grocery-delivery-site/milestones)
 - [CI/CD runs](https://github.com/uzunbugra/grocery-delivery-site/actions)
 
@@ -34,18 +35,29 @@ JUnit output is written to `target/surefire-reports/` and the JaCoCo report to `
 
 ## Work through a pull request
 
-Create a short-lived branch such as `feat/gds-04-catalogue` from `main`. Link the issue in the pull request, request a peer review and address the review with CI passing. Only `@uzunbugra` can update `main`, including merging pull requests. The owner can bypass the rules for repository maintenance. Use reviewed pull requests for normal integration and record any emergency bypass on the linked issue.
+Accept the repository invitation from the GitHub account invited to the team. Create a short-lived branch such as `feat/gds-04-catalogue` from `main` and open a pull request against `main`. Link the issue and move it to **In Review** when the change is ready.
+
+Wait for **Backend build and tests**, **Frontend tests** and at least one peer approval. Resolve review threads before the owner merges. Only `@uzunbugra` can update `main`, including merging pull requests. The owner can bypass the [main ruleset](https://github.com/uzunbugra/grocery-delivery-site/rules/27728598) for repository maintenance. Record any emergency bypass on the linked issue.
 
 ## Test delivery and recovery
 
 GitHub Actions runs backend and frontend checks on branch pushes and pull requests to `main`. A successful `main` run builds a Docker image tagged with the commit SHA, deploys it in the runner's `test` environment, checks the homepage and health endpoint and uploads the tested image. The test container stops at the end of the run.
 
-To reproduce a deployment, download the `grocery-delivery-<SHA>` artifact from a successful run and unzip the artifact to obtain `grocery-delivery-image.tar.gz`.
+To reproduce a deployment with an authenticated GitHub CLI, use the run ID and full source SHA shown in a successful `main` run. The values below refer to the first successful test deployment.
 
 ```sh
-docker load -i grocery-delivery-image.tar.gz
-docker run -d --name grocery-release -p 127.0.0.1:8080:8080 grocery-delivery:<SHA>
+run_id=44746703549
+release_sha=9592ce2a7a3c4a9a28387126b9d09ebdc892f559
+artifact_dir=$(mktemp -d)
+
+gh run download "$run_id" --repo uzunbugra/grocery-delivery-site \
+  --name "grocery-delivery-$release_sha" --dir "$artifact_dir"
+docker load -i "$artifact_dir/grocery-delivery-image.tar.gz"
+docker run -d --name grocery-release --platform linux/amd64 \
+  -p 127.0.0.1:8080:8080 "grocery-delivery:$release_sha"
 ./scripts/smoke-test.sh
+docker stop grocery-release
+docker rm grocery-release
 ```
 
-Substitute the commit SHA before running the command. GitHub builds a Linux AMD64 image. On an ARM workstation, include `--platform linux/amd64` if emulation is available. To roll back, remove the current container, load and start the previous verified SHA and repeat the smoke test. Check state and migration compatibility once persistence is added. Retain the assessed release artifact and exact revision as part of the final evidence.
+The runner builds a Linux AMD64 image. An ARM workstation needs AMD64 emulation. You can also download the artifact ZIP from the run page and extract the image archive. For a rollback, stop and remove the current container, repeat the deployment with the previous verified run and SHA, and record the smoke-test result. Check state and migration compatibility once persistence is added. Retain the assessed release artifact and exact revision as part of the final evidence.
