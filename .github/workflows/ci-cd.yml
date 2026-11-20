@@ -1,0 +1,89 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Upload JUnit and JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run frontend tests
+        shell: bash
+        run: node --test --test-reporter=tap frontend/tests/*.test.mjs | tee frontend-tests.tap
+      - name: Upload frontend test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-report
+          path: frontend-tests.tap
+
+  test-deployment:
+    name: Package and deploy to test
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: test
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the revisioned Docker image
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "grocery-delivery:$GITHUB_SHA" .
+      - name: Start the test deployment
+        run: |
+          docker run -d --name grocery-test --publish 127.0.0.1:8080:8080 \
+            "grocery-delivery:$GITHUB_SHA"
+      - name: Verify the test deployment
+        run: ./scripts/smoke-test.sh
+      - name: Save the tested image
+        run: docker save "grocery-delivery:$GITHUB_SHA" | gzip > grocery-delivery-image.tar.gz
+        shell: bash
+      - name: Publish the tested image
+        uses: actions/upload-artifact@v4
+        with:
+          name: grocery-delivery-${{ github.sha }}
+          path: grocery-delivery-image.tar.gz
+          if-no-files-found: error
+      - name: Collect logs and stop the container
+        if: always()
+        run: |
+          if docker container inspect grocery-test >/dev/null 2>&1; then
+            docker logs grocery-test
+            docker rm -f grocery-test
+          fi
