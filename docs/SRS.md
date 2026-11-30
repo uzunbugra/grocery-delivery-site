@@ -115,7 +115,7 @@ Evaluate top to bottom; the first matching rule determines the error. No row mut
 ### UC-M01 — Use-case model
 The rectangle is the system boundary; the store manager's setup is external seeded configuration. Mermaid flowchart notation represents actors, use cases and UML include relations.
 
- 
+
 ```mermaid
 flowchart LR
   Customer["Customer actor"]
