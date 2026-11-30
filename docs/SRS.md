@@ -214,14 +214,14 @@ sequenceDiagram
   participant Store as Transactional store
   C->>UI: Submit cart and slot
   UI->>API: Place order
-  API->>Store: Begin transaction; read and protect stock/slot
+  API->>Store: Begin transaction, read and protect stock/slot
   API->>API: Validate IDs, quantities, current prices and slot time
   alt Invalid cart or unavailable stock/slot
     API->>Store: Roll back
-    API-->>UI: Documented error; no order/reservation
-    UI-->>C: Explain reason; preserve cart
+    API-->>UI: Documented error, no order/reservation
+    UI-->>C: Explain reason, preserve cart
   else All rules hold
-    API->>Store: Reserve stock and slot; create PLACED order
+    API->>Store: Reserve stock and slot, create PLACED order
     API->>Store: Commit all changes
     Store-->>API: Committed reference and snapshot
     API-->>UI: Order reference, details and status
@@ -294,22 +294,22 @@ sequenceDiagram
   participant Store as Transactional store
   C->>UI: Cancel order reference
   UI->>API: Cancellation request
-  API->>Store: Begin transaction; read and protect order/reservations
+  API->>Store: Begin transaction, read and protect order/reservations
   Store-->>API: Existing order and slot, or not found
   alt Unknown reference
     API->>Store: Roll back
-    API-->>UI: ORDER_NOT_FOUND; no mutation
-    UI-->>C: Show failure; no cancellation confirmation
+    API-->>UI: ORDER_NOT_FOUND, no mutation
+    UI-->>C: Show failure, no cancellation confirmation
   else Already CANCELLED
     API->>Store: End transaction without resource updates
     API-->>UI: Existing CANCELLED outcome
     UI-->>C: Show cancelled status
   else PLACED and server time at or after slot start
     API->>Store: Roll back
-    API-->>UI: CANCELLATION_NOT_ALLOWED; no mutation
-    UI-->>C: Explain cutoff; retain current status
+    API-->>UI: CANCELLATION_NOT_ALLOWED, no mutation
+    UI-->>C: Explain cutoff, retain current status
   else PLACED and before slot start
-    API->>Store: Set CANCELLED; restore reserved stock; release one place
+    API->>Store: Set CANCELLED, restore reserved stock, release one place
     API->>Store: Commit all changes atomically
     Store-->>API: Committed cancelled outcome
     API-->>UI: Reference and CANCELLED status
