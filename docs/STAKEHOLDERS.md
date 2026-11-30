@@ -95,7 +95,7 @@ The course asks for about four to six capabilities forming one usable workflow. 
 | R2 | Client feedback arrives late or not at all | Uğur Kurt | Medium | High | Confirm a role-player and reviewer in Sprint 1; log unanswered questions as assumptions |
 | R3 | Frontend and backend disagree on API errors | Buğra Uzun | Medium | High | Agree an error format early; CI on every feature branch |
 | R4 | Scope grows beyond six weeks | Uğur Kurt | Medium | Medium | Hold the MVP in section 4; defer new requests in the backlog |
-| R5 | Assumptions turn out wrong after implementation | Uğur Kurt | Medium | Medium | Confirm A1 to A7 in the first interview; treat changes through the change log |
+| R5 | Assumptions turn out wrong after implementation | Uğur Kurt | Medium | Medium | Confirm A1 to A8 in the first interview; treat changes through the change log |
 
 Review the highest risks at each checkpoint.
 
@@ -145,20 +145,21 @@ Planned length: 30 minutes. The Product Owner leads and one team member takes no
 5. Should an item be held for a customer while it is in the cart, or only once the order is placed?
 6. When an item becomes unavailable during checkout, should the order fail or continue without that item?
 7. What should a customer read when stock or a slot is no longer available?
+8. Which currency should prices use? Should the first version have discounts or a delivery fee?
 
 **Delivery slots**
-8. What slot length and opening hours should the site offer?
-9. What does slot capacity count: orders, items or weight? How do you and the fulfilment worker decide it? Does it differ by time of day?
-10. How far ahead may a customer book a slot?
+9. What slot length and opening hours should the site offer?
+10. What does slot capacity count: orders, items or weight? How do you and the fulfilment worker decide it? Does it differ by time of day?
+11. How far ahead may a customer book a slot?
 
 **Cancellation**
-11. Until when may a customer cancel an order?
-12. Should a cancelled order free its slot for other customers immediately?
+12. Until when may a customer cancel an order?
+13. Should a cancelled order free its slot for other customers immediately?
 
 **Priorities and acceptance**
-13. Do you agree with the order in section 4? What would you change?
-14. What would you need to see in the Sprint 1 Review to call the catalogue and cart usable?
-15. How and how often can we contact you for feedback?
+14. Do you agree with the order in section 4? What would you change?
+15. What would you need to see in the Sprint 1 Review to call the catalogue and cart usable?
+16. How and how often can we contact you for feedback?
 
 ### 7.3 Interview record
 
@@ -202,11 +203,12 @@ Use these until the client confirms or changes them. Update the status after the
 | A5 | Stock is reserved only when the order is placed. If an item is unavailable at checkout, the whole order fails and the customer sees which item caused it. | Open |
 | A6 | Customers see "in stock" or "out of stock" rather than an exact count. | Open |
 | A7 | The role-player can give feedback about once a week. | Open |
+| A8 | Prices use one currency and are stored in integer minor units (for example kuruş). The MVP has no discounts, delivery fees or real payment capture. Added from the SRS draft (#21). | Open |
 
 ## 11. Next steps
 
 1. Confirm the role-player and the independent reviewer and fill in section 1.
-2. Hold the interview and fill in sections 7.3 and 9; update the assumption statuses.
+2. Hold the interview and fill in sections 7.3 and 9; update the statuses of A1 to A8.
 3. Feed approved candidates into the SRS (GDS-03).
 4. Close GDS-02 once the client has reviewed this document.
 
