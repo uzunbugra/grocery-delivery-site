@@ -95,7 +95,7 @@ The course asks for about four to six capabilities forming one usable workflow. 
 | R2 | Client feedback arrives late or not at all | Uğur Kurt | Medium | High | Confirm a role-player and reviewer in Sprint 1; log unanswered questions as assumptions |
 | R3 | Frontend and backend disagree on API errors | Buğra Uzun | Medium | High | Agree an error format early; CI on every feature branch |
 | R4 | Scope grows beyond six weeks | Uğur Kurt | Medium | Medium | Hold the MVP in section 4; defer new requests in the backlog |
-| R5 | Assumptions turn out wrong after implementation | Uğur Kurt | Medium | Medium | Confirm A1 to A8 in the first interview; treat changes through the change log |
+| R5 | Assumptions turn out wrong after implementation | Uğur Kurt | Medium | Medium | Confirm A1 to A9 in the first interview; treat changes through the change log |
 
 Review the highest risks at each checkpoint.
 
@@ -155,11 +155,12 @@ Planned length: 30 minutes. The Product Owner leads and one team member takes no
 **Cancellation**
 12. Until when may a customer cancel an order?
 13. Should a cancelled order free its slot for other customers immediately?
+14. Should customers sign in to place an order? Should only the customer who placed an order be able to cancel it?
 
 **Priorities and acceptance**
-14. Do you agree with the order in section 4? What would you change?
-15. What would you need to see in the Sprint 1 Review to call the catalogue and cart usable?
-16. How and how often can we contact you for feedback?
+15. Do you agree with the order in section 4? What would you change?
+16. What would you need to see in the Sprint 1 Review to call the catalogue and cart usable?
+17. How and how often can we contact you for feedback?
 
 ### 7.3 Interview record
 
@@ -204,11 +205,12 @@ Use these until the client confirms or changes them. Update the status after the
 | A6 | Customers see "in stock" or "out of stock" rather than an exact count. | Open |
 | A7 | The role-player can give feedback about once a week. | Open |
 | A8 | Prices use one currency and are stored in integer minor units (for example kuruş). The MVP has no discounts, delivery fees or real payment capture. Added from the SRS draft (#21). | Open |
+| A9 | Each order belongs to the customer who placed it, and only that customer can cancel it. Customers use a simple server-side session bound to a synthetic customer, with no real registration or passwords. Added from the SRS (#21, #24); the Product Owner decides after the interview. | Open |
 
 ## 11. Next steps
 
 1. Confirm the role-player and the independent reviewer and fill in section 1.
-2. Hold the interview and fill in sections 7.3 and 9; update the statuses of A1 to A8.
+2. Hold the interview and fill in sections 7.3 and 9; update the statuses of A1 to A9.
 3. Feed approved candidates into the SRS (GDS-03).
 4. Close GDS-02 once the client has reviewed this document.
 
