@@ -68,10 +68,10 @@ class CatalogueApiTest {
 
     @Test
     void escapesProductNamesAsJsonStrings() throws Exception {
-        start(new Catalogue("TRY", List.of(new Product("Q1", "Say \"çay\" \\ tea\n", 100, 1))));
+        start(new Catalogue("TRY", List.of(new Product("Q1", "Say \"çay\"\n\\ tea", 100, 1))));
 
         assertEquals("{\"currency\":\"TRY\",\"products\":["
-                + "{\"productId\":\"Q1\",\"name\":\"Say \\\"çay\\\" \\\\ tea\\n\",\"unitPriceMinor\":100,"
+                + "{\"productId\":\"Q1\",\"name\":\"Say \\\"çay\\\"\\n\\\\ tea\",\"unitPriceMinor\":100,"
                 + "\"currency\":\"TRY\",\"inStock\":true}]}", get("/api/products").body());
     }
 
