@@ -49,7 +49,7 @@ Any rejection marks the transaction rollback-only, so stock, slot usage and orde
 
 ## Open items
 
-- **Persistence (Q-03, SR-12).** Committed orders must survive a restart. Choose the persistence technology, implement `ReservationStore` with it, and run the same tests against it, plus a restart test. The jar has no bundled dependencies, so adding a JDBC driver also changes the packaging and the Dockerfile.
+- **Persistence (Q-03, SR-12).** Committed orders must survive a restart. Proposed choice: embedded SQLite, see [ADR-0001](adr/0001-persistence.md). Choose the persistence technology, implement `ReservationStore` with it, and run the same tests against it, plus a restart test. The jar has no bundled dependencies, so adding a JDBC driver also changes the packaging and the Dockerfile.
 - **HTTP route and error schema (Q-02).** Agree the route, the request and response JSON and the HTTP statuses with GDS-11 before wiring `OrderPlacement` into `App`. The codes above are the ones proposed in SR-05.
 - **Live availability.** When orders can be placed over HTTP, `/api/products` `inStock` must come from the reservation store, not the seed.
 - **Delivery slots (SR-06).** The slot list, its seed and a listing endpoint have no owner yet. Tests supply their own slots.
