@@ -1,8 +1,8 @@
 # Order placement and reservations (GDS-09)
 
-Requirements: SR-07 and SR-08 and NFR-02 in the proposed SRS (PR #21), scenario SC-02 and decision table DT-01. Issue: [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9).
+Requirements: SR-07, SR-08, SR-12 and NFR-02 in the SRS, scenario SC-02 and decision table DT-01. Issue: [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9).
 
-This is the first increment of GDS-09. It adds the placement rules and the transaction boundary. It does not add an HTTP route or persistence yet. See [Open items](#open-items).
+This document covers the placement rules, the transaction boundary and the SQLite store. The service does not use them yet: there is no HTTP route, and the running app does not open the database. See [Open items](#open-items).
 
 ## Placement
 
@@ -35,21 +35,36 @@ Any rejection marks the transaction rollback-only, so stock, slot usage and orde
 
 `ReservationStore.inTransaction(work)` is the only way to change stock, slot usage or orders. Changes are committed only if `work` returns normally without calling `setRollbackOnly()`. An exception rolls everything back. The transaction also refuses to reserve more stock than available or a place in a full slot, as a second line of defence.
 
-`InMemoryReservationStore` is the first implementation. One lock serializes transactions, and each transaction edits a private copy that replaces the committed state only on success. Its state is lost on restart.
+There are two implementations:
+
+- **`SqliteReservationStore`** is the persistent store chosen in [ADR-0001](adr/0001-persistence.md).
+  - **Transactions.** Each transaction opens its own connection and starts with `BEGIN IMMEDIATE`, so the database serializes writers. A waiting writer sees the committed result of the previous one. Reads use a deferred transaction, which takes a consistent snapshot without blocking writers.
+  - **Settings.** WAL journal, `synchronous=FULL`, a 10-second busy timeout and foreign keys enforced.
+  - **Defences.** Reservations are conditional `UPDATE`s, so overselling cannot happen even if a check is skipped. `CHECK` constraints keep stock at or above 0 and slot usage between 0 and the slot's capacity.
+  - **Opening a file.** `SqliteReservationStore.open(file, catalogue, slots)` creates any missing directories and schema version 1. It inserts products and slots that are new in the seed and keeps all existing stock, usage and orders. Changing a seed value for an existing product or slot does not overwrite stored data.
+- **`InMemoryReservationStore`** is kept for fast tests. One lock serializes transactions, and each transaction edits a private copy that replaces the committed state only on success. Its state is lost on restart.
+
+Schema version 1 has these tables: `schema_version`, `product_stock`, `delivery_slot` (with `used`), `counter`, `customer_order` and `order_line`. Timestamps are stored as ISO-8601 UTC text.
 
 ## Verification
 
+The tests are written as contracts and run against both stores.
+
 | Test | What it shows |
 | --- | --- |
-| `OrderPlacementTest` | Every rule above, server totals, duplicate-line aggregation, unique references and unchanged state after each rejection. Includes the case where stock is sufficient but the slot is full. |
-| `InMemoryReservationStoreTest` | Commit, rollback-only, rollback on exception, and refusal to oversell. |
-| `OrderPlacementConcurrencyTest` | NFR-02. In 100 fresh repetitions, two customers race for the last unit: one succeeds and one gets `INSUFFICIENT_STOCK`. In another 100, two race for the last slot place: one succeeds and one gets `SLOT_UNAVAILABLE`. Stock never goes negative and slot usage never exceeds capacity. A third test has 32 customers race for 5 units, and exactly 5 succeed. |
+| `OrderPlacementContract` | Every rule above, server totals, duplicate-line aggregation, unique references and unchanged state after each rejection. Includes the case where stock is sufficient but the slot is full. |
+| `ReservationStoreContract` | Commit, rollback-only, rollback on exception, and refusal to oversell or to overfill a slot. |
+| `OrderPlacementConcurrencyContract` | NFR-02. In 100 fresh repetitions, two customers race for the last unit: one succeeds and one gets `INSUFFICIENT_STOCK`. In another 100, two race for the last slot place: one succeeds and one gets `SLOT_UNAVAILABLE`. Stock never goes negative and slot usage never exceeds capacity. A third test has 32 customers race for 5 units, and exactly 5 succeed. |
+| `InMemoryReservationStoreTest` | Runs the three contracts against the in-memory store. |
+| `SqliteReservationStoreTest` | Runs the three contracts against SQLite on a new file for each store. Also covers SR-12: committed orders, stock and slot usage survive reopening the file; references stay unique; rolled-back work is absent after reopening; reopening keeps stock and adds new seed products; the schema version is recorded. |
 
-**Controlled fault.** The lock in `inTransaction` was removed temporarily and the change was not committed. With the lock removed, all 201 contention tests failed. Two customers both received the last unit with the same reference `ORD-000001`, and 32 orders were placed for 5 units. The lock was then restored and all tests passed. GDS-17 can link this as the controlled fault that an existing test detects.
+The SQLite suite (221 tests, including 201 contention runs) passed three repeated runs locally.
+
+**Controlled fault.** The lock in `InMemoryReservationStore.inTransaction` was removed temporarily and the change was not committed. With the lock removed, all 201 contention tests failed. Two customers both received the last unit with the same reference `ORD-000001`, and 32 orders were placed for 5 units. The lock was then restored and all tests passed. GDS-17 can link this as the controlled fault that an existing test detects.
 
 ## Open items
 
-- **Persistence (Q-03, SR-12).** Committed orders must survive a restart. Proposed choice: embedded SQLite, see [ADR-0001](adr/0001-persistence.md). Choose the persistence technology, implement `ReservationStore` with it, and run the same tests against it, plus a restart test. The jar has no bundled dependencies, so adding a JDBC driver also changes the packaging and the Dockerfile.
+- **Running the service with the database.** `App` does not open the SQLite file yet. When it does, add a `DATABASE_PATH` setting with the default `/app/data/grocery.db`, a writable volume for user 10001 in the Dockerfile, and a restart check in CI (ADR-0001 action items 5 and 6). The ADR is still waiting for team agreement (Q-03).
 - **HTTP route and error schema (Q-02).** Agree the route, the request and response JSON and the HTTP statuses with GDS-11 before wiring `OrderPlacement` into `App`. The codes above are the ones proposed in SR-05.
 - **Live availability.** When orders can be placed over HTTP, `/api/products` `inStock` must come from the reservation store, not the seed.
 - **Delivery slots (SR-06).** The slot list, its seed and a listing endpoint have no owner yet. Tests supply their own slots.

@@ -1,6 +1,6 @@
 # ADR-0001: Persist orders and reservations in embedded SQLite
 
-**Status:** Proposed. It answers SRS Q-03 and needs agreement from the team.
+**Status:** Proposed. It answers SRS Q-03 and needs agreement from the team. Action items 2–4 are implemented on the GDS-09 branch so the team can review working code; if the team chooses another option, only `SqliteReservationStore` and the packaging change.
 **Date:** 2026-12-01
 **Proposed by:** Alper Tekin (backend persistence lead)
 **Deciders:** The Scrum Team. Buğra Uzun reviews integration, CI and Docker. Uğur Kurt confirms the restart guarantee with the client.
@@ -27,7 +27,7 @@ Store all mutable state in **one embedded SQLite database file**, accessed throu
 - Implement a `SqliteReservationStore` behind the existing `ReservationStore` interface. Each `inTransaction` call runs as one `BEGIN IMMEDIATE … COMMIT` on its own connection. Any rejection or exception triggers a `ROLLBACK`. Set a busy timeout of a few seconds so a competing writer waits for its turn instead of failing.
 - As a second line of defence, reserve with conditional updates whose affected-row count is checked:
   - `UPDATE stock SET available = available - ? WHERE product_id = ? AND available >= ?`
-  - `UPDATE slot_usage SET used = used + 1 WHERE slot_id = ? AND used < ?`
+  - `UPDATE delivery_slot SET used = used + 1 WHERE slot_id = ? AND used < capacity`
 - Keep the database at `/app/data/grocery.db` in a Docker named volume. Override the path with `DATABASE_PATH`.
 - On the first start with an empty database, create the schema and load the product seed (`products.csv`) and the slot seed. Reset by stopping the service and deleting the file or volume.
 - Track the schema in a `schema_version` table with numbered SQL scripts. During the course, allow only additive changes so that the previous release can still open the file (GDS-16).
@@ -123,9 +123,9 @@ The store stays behind `ReservationStore`, and the same contention tests run aga
 ## Action items
 
 1. [ ] The team agrees on or amends this ADR at the next Daily Scrum, and the decision is recorded on #9 and in SRS Q-03. Owner: Alper.
-2. [ ] Add `sqlite-jdbc` and the Maven Shade plugin, and keep `java -jar target/grocery-delivery.jar` working. Owner: Alper.
-3. [ ] Add `SqliteReservationStore` with the schema (`product_stock`, `slot`, `slot_usage`, `customer_order`, `order_line`, `schema_version`) and seeding on the first start. Owner: Alper.
-4. [ ] Turn the store and contention tests into a shared contract test and run it against both stores. Add a restart test (reopen the same file) and a rollback-on-failure test. Owner: Alper.
+2. [x] Add `sqlite-jdbc` and the Maven Shade plugin, and keep `java -jar target/grocery-delivery.jar` working. Owner: Alper.
+3. [x] Add `SqliteReservationStore` with the schema (`schema_version`, `product_stock`, `delivery_slot` with a `used` column, `counter`, `customer_order`, `order_line`) and seeding on the first start. Owner: Alper.
+4. [x] Turn the store and contention tests into a shared contract test and run it against both stores. Add a restart test (reopen the same file) and a rollback-on-failure test. Owner: Alper.
 5. [ ] Dockerfile: create `/app/data` owned by 10001 and declare a volume. In CI, add a restart check to the test deployment: place data, restart the container and verify the data. Owner: Alper with Buğra's review.
 6. [ ] Wire the store into `App` and make `/api/products` `inStock` read live stock. Do this after the API schema is agreed with GDS-11 (Q-02). Owners: Alper and Yusuf.
 7. [ ] GDS-16: document backup, restore and rollback with the database file, and verify that the previous image opens the newer file. Owners: Buğra and Alper.
