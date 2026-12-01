@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Serializable in-memory store: one lock serializes transactions, and each transaction works on a
@@ -81,7 +82,7 @@ public final class InMemoryReservationStore implements ReservationStore {
         }
     }
 
-    private <T> T read(java.util.function.Supplier<T> reader) {
+    private <T> T read(Supplier<T> reader) {
         lock.lock();
         try {
             return reader.get();

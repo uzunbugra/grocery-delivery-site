@@ -33,34 +33,51 @@ public final class OrderPlacement {
         if (ownerId == null || ownerId.isBlank()) {
             throw new IllegalArgumentException("A verified owner is required to place an order");
         }
-        if (cart == null || cart.isEmpty()) {
-            return reject(ErrorCode.INVALID_CART, "The cart is empty.", null);
-        }
-        for (CartLine line : cart) {
-            if (line == null || line.productId() == null || catalogue.find(line.productId()).isEmpty()) {
-                String id = line == null ? null : line.productId();
-                return reject(ErrorCode.UNKNOWN_PRODUCT, "Product " + id + " is not in the catalogue.", id);
-            }
-        }
-        Map<String, Integer> quantities = new LinkedHashMap<>();
-        for (CartLine line : cart) {
-            if (line.quantity() < 1) {
-                return invalidQuantity(line.productId());
-            }
-            quantities.merge(line.productId(), line.quantity(), Integer::sum);
-        }
-        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
-            if (entry.getValue() > MAX_QUANTITY) {
-                return invalidQuantity(entry.getKey());
-            }
+        CartCheck check = checkCart(cart);
+        if (check.rejection() != null) {
+            return check.rejection();
         }
         return store.inTransaction(tx -> {
-            PlacementResult result = reserve(tx, ownerId, quantities, slotId);
+            PlacementResult result = reserve(tx, ownerId, check.quantities(), slotId);
             if (result instanceof PlacementResult.Rejected) {
                 tx.setRollbackOnly();
             }
             return result;
         });
+    }
+
+    /** Either aggregated quantities per product in cart order, or the first rule violation. */
+    private record CartCheck(Map<String, Integer> quantities, PlacementResult.Rejected rejection) {
+        static CartCheck rejected(PlacementResult.Rejected rejection) {
+            return new CartCheck(Map.of(), rejection);
+        }
+    }
+
+    /** Read-only rules D1-D3 that need no stored state. */
+    private CartCheck checkCart(List<CartLine> cart) {
+        if (cart == null || cart.isEmpty()) {
+            return CartCheck.rejected(reject(ErrorCode.INVALID_CART, "The cart is empty.", null));
+        }
+        for (CartLine line : cart) {
+            String id = line == null ? null : line.productId();
+            if (id == null || catalogue.find(id).isEmpty()) {
+                return CartCheck.rejected(
+                        reject(ErrorCode.UNKNOWN_PRODUCT, "Product " + id + " is not in the catalogue.", id));
+            }
+        }
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        for (CartLine line : cart) {
+            if (line.quantity() < 1) {
+                return CartCheck.rejected(invalidQuantity(line.productId()));
+            }
+            quantities.merge(line.productId(), line.quantity(), Integer::sum);
+        }
+        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+            if (entry.getValue() > MAX_QUANTITY) {
+                return CartCheck.rejected(invalidQuantity(entry.getKey()));
+            }
+        }
+        return new CartCheck(quantities, null);
     }
 
     private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
@@ -101,13 +118,13 @@ public final class OrderPlacement {
         return new PlacementResult.Placed(order);
     }
 
-    private static PlacementResult invalidQuantity(String productId) {
+    private static PlacementResult.Rejected invalidQuantity(String productId) {
         return reject(ErrorCode.INVALID_QUANTITY,
                 "Quantity of product " + productId + " must be a whole number from 1 to " + MAX_QUANTITY + ".",
                 productId);
     }
 
-    private static PlacementResult reject(ErrorCode code, String reason, String subject) {
+    private static PlacementResult.Rejected reject(ErrorCode code, String reason, String subject) {
         return new PlacementResult.Rejected(code, reason, subject);
     }
 }
