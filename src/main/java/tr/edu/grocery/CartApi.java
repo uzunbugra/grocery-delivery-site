@@ -73,8 +73,7 @@ final class CartApi implements HttpHandler {
     }
 
     private void error(HttpExchange exchange, int status, String code, String message) throws IOException {
-        send(exchange, status, new CartValidator.Result(false, catalogue.currency(), 0, List.of(),
-                new CartValidator.Error(code, message, null)));
+        send(exchange, status, CartValidator.reject(catalogue, code, message, null));
     }
 
     private static void send(HttpExchange exchange, int status, CartValidator.Result result) throws IOException {

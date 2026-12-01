@@ -66,7 +66,7 @@ public final class CartValidator {
         return reject(catalogue, "INVALID_QUANTITY", "Quantity must be an integer from 1 to 10 per product", productId);
     }
 
-    private static Result reject(Catalogue catalogue, String code, String message, String productId) {
+    static Result reject(Catalogue catalogue, String code, String message, String productId) {
         return new Result(false, catalogue.currency(), 0, List.of(), new Error(code, message, productId));
     }
 }
