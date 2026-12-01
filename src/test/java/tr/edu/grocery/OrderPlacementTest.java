@@ -1,0 +1,133 @@
+package tr.edu.grocery;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class OrderPlacementTest {
+    static final Instant NOW = Instant.parse("2026-12-10T09:00:00Z");
+    static final DeliverySlot FUTURE = new DeliverySlot("S1", NOW.plusSeconds(3600), NOW.plusSeconds(7200), 2);
+    static final DeliverySlot STARTED = new DeliverySlot("S0", NOW, NOW.plusSeconds(3600), 5);
+    static final DeliverySlot FULL = new DeliverySlot("S2", NOW.plusSeconds(7200), NOW.plusSeconds(10800), 0);
+    static final Catalogue CATALOGUE = new Catalogue("TRY", List.of(
+            new Product("P1", "Milk", 250, 2),
+            new Product("P2", "Olives", 900, 0),
+            new Product("P3", "Rice", 1100, 20)));
+
+    private InMemoryReservationStore store;
+    private OrderPlacement placement;
+
+    @BeforeEach
+    void setUp() {
+        store = InMemoryReservationStore.from(CATALOGUE, List.of(FUTURE, STARTED, FULL));
+        placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void placesAnOrderWithServerPricesAndReservesStockAndOneSlotPlace() {
+        Order order = placed(placement.place("customer-1", List.of(new CartLine("P1", 2), new CartLine("P3", 1)), "S1"));
+
+        assertEquals(Order.Status.PLACED, order.status());
+        assertEquals("customer-1", order.ownerId());
+        assertEquals("S1", order.slotId());
+        assertEquals(FUTURE.start(), order.slotStart());
+        assertEquals(List.of(new OrderLine("P1", "Milk", 2, 250), new OrderLine("P3", "Rice", 1, 1100)), order.lines());
+        assertEquals(1600, order.totalMinor());
+        assertEquals("TRY", order.currency());
+        assertEquals(0, store.availableStock("P1"));
+        assertEquals(19, store.availableStock("P3"));
+        assertEquals(1, store.slotUsage("S1"));
+        assertEquals(order, store.findOrder(order.reference()).orElseThrow());
+    }
+
+    @Test
+    void aggregatesDuplicateProductLines() {
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 4), new CartLine("P3", 3)), "S1"));
+
+        assertEquals(List.of(new OrderLine("P3", "Rice", 7, 1100)), order.lines());
+        assertEquals(13, store.availableStock("P3"));
+    }
+
+    @Test
+    void givesEveryOrderAUniqueReference() {
+        Order first = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+        Order second = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertNotEquals(first.reference(), second.reference());
+    }
+
+    @Test
+    void rejectsAnEmptyCart() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_CART, null, List.of(), "S1");
+    }
+
+    @Test
+    void rejectsUnknownProductsBeforeCheckingQuantities() {
+        assertRejectedWithoutChanges(ErrorCode.UNKNOWN_PRODUCT, "P9",
+                List.of(new CartLine("P1", 1), new CartLine("P9", 0)), "S1");
+    }
+
+    @Test
+    void rejectsQuantitiesOutsideOneToTen() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 0)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", -1)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 11)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", 6), new CartLine("P3", 5)), "S1");
+    }
+
+    @Test
+    void rejectsQuantitiesAboveAvailableStock() {
+        assertRejectedWithoutChanges(ErrorCode.INSUFFICIENT_STOCK, "P1",
+                List.of(new CartLine("P3", 1), new CartLine("P1", 3)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INSUFFICIENT_STOCK, "P2", List.of(new CartLine("P2", 1)), "S1");
+    }
+
+    @Test
+    void rejectsUnknownStartedAndFullSlots() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S9", List.of(new CartLine("P3", 1)), "S9");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S0", List.of(new CartLine("P3", 1)), "S0");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S2", List.of(new CartLine("P3", 1)), "S2");
+    }
+
+    @Test
+    void rejectsTheOrderThatWouldExceedSlotCapacityWithoutTouchingStock() {
+        placed(placement.place("a", List.of(new CartLine("P3", 1)), "S1"));
+        placed(placement.place("b", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S1", List.of(new CartLine("P3", 5)), "S1");
+        assertEquals(18, store.availableStock("P3"));
+    }
+
+    @Test
+    void requiresAVerifiedOwner() {
+        assertThrows(IllegalArgumentException.class,
+                () -> placement.place(" ", List.of(new CartLine("P3", 1)), "S1"));
+    }
+
+    private void assertRejectedWithoutChanges(ErrorCode code, String subject, List<CartLine> cart, String slotId) {
+        InMemoryReservationStore.Snapshot before = store.snapshot();
+
+        PlacementResult result = placement.place("customer", cart, slotId);
+
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class, result);
+        assertEquals(code, rejected.code());
+        assertEquals(subject, rejected.subject());
+        assertTrue(!rejected.reason().isBlank());
+        assertEquals(before, store.snapshot());
+    }
+
+    static Order placed(PlacementResult result) {
+        return assertInstanceOf(PlacementResult.Placed.class, result, () -> "Expected success but got " + result).order();
+    }
+}
