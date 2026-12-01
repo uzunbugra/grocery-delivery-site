@@ -7,6 +7,7 @@ The product goal is to let a local grocery store offer a small catalogue and let
 The starter service serves a homepage and a health endpoint. The first sprint adds the catalogue and cart validation.
 
 - [Scrum plan, sprint goals and evidence index](docs/SCRUM.md)
+- [Catalogue API, seed data and reset](docs/CATALOGUE.md)
 - [Product Backlog](https://github.com/users/uzunbugra/projects/2/views/1)
 - [Sprint Board](https://github.com/users/uzunbugra/projects/2/views/2)
 - [Sprint milestones](https://github.com/uzunbugra/grocery-delivery-site/milestones)

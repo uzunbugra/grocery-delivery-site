@@ -21,6 +21,10 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address) throws IOException {
+        return createServer(address, Catalogue.fromEnvironment(System.getenv()));
+    }
+
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
@@ -41,6 +45,8 @@ public final class App {
                     case "/" -> respond(exchange, 200, "text/html; charset=utf-8", page);
                     case "/health" -> respond(exchange, 200, "application/json",
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
+                    case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
+                            catalogue.toJson().getBytes(StandardCharsets.UTF_8));
                     default -> exchange.sendResponseHeaders(404, -1);
                 }
             }
