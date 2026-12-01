@@ -256,11 +256,11 @@ class MockElement extends MockNode {
   }
 
   querySelectorAll(selector) {
-    const parts = selector.trim().split(/\s+/);
+    const rawTokens = selector.trim().replace(/\s*>\s*/g, ' > ').split(/\s+/);
     const results = [];
     const visit = (node) => {
       for (const child of node.children) {
-        if (matchesCompoundChain(child, parts)) {
+        if (matchesCompoundChain(child, rawTokens)) {
           results.push(child);
         }
         visit(child);
@@ -307,15 +307,21 @@ function matchesSimpleSelector(el, token) {
   return true;
 }
 
-function matchesCompoundChain(el, parts) {
-  if (!matchesSimpleSelector(el, parts[parts.length - 1])) return false;
+function matchesCompoundChain(el, tokens) {
+  if (!matchesSimpleSelector(el, tokens[tokens.length - 1])) return false;
   let current = el.parentNode;
-  for (let i = parts.length - 2; i >= 0; i -= 1) {
-    while (current && current.nodeType === 1 && !matchesSimpleSelector(current, parts[i])) {
+  for (let i = tokens.length - 2; i >= 0; i -= 1) {
+    if (tokens[i] === '>') {
+      i -= 1;
+      if (!current || current.nodeType !== 1 || !matchesSimpleSelector(current, tokens[i])) return false;
+      current = current.parentNode;
+    } else {
+      while (current && current.nodeType === 1 && !matchesSimpleSelector(current, tokens[i])) {
+        current = current.parentNode;
+      }
+      if (!current || current.nodeType !== 1) return false;
       current = current.parentNode;
     }
-    if (!current || current.nodeType !== 1) return false;
-    current = current.parentNode;
   }
   return true;
 }
@@ -421,6 +427,10 @@ function jsonResponse(data, status = 200) {
       return data;
     }
   };
+}
+
+function plain(value) {
+  return JSON.parse(JSON.stringify(value));
 }
 
 async function loadFrontendHarness() {
@@ -552,7 +562,7 @@ test('cart aggregates repeated adds, respects 1..10 limits, and removes lines cl
   doc.querySelector('[data-action="add-to-cart"][data-product-id="P1"]').click();
 
   assert.equal(doc.querySelectorAll('#cart-list > li').length, 1);
-  assert.deepEqual(app.getCartPayload(), [{ productId: 'P1', quantity: 2 }]);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P1', quantity: 2 }]);
   assert.match(doc.getElementById('cart-region').textContent, /5\.00\s*TRY/);
 
   // Out-of-stock P2 cannot be added even via direct call
@@ -564,25 +574,25 @@ test('cart aggregates repeated adds, respects 1..10 limits, and removes lines cl
   const summary = doc.getElementById('cart-error-summary');
   assert.equal(summary.hidden, false);
   assert.match(summary.textContent, /UNKNOWN_PRODUCT/);
-  assert.deepEqual(app.getCartPayload(), [{ productId: 'P1', quantity: 2 }]);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P1', quantity: 2 }]);
 
   // Increment to 10 -> + button disables at 10
   for (let i = 0; i < 8; i += 1) {
     doc.querySelector('#cart-list [data-action="increment"][data-product-id="P1"]').click();
   }
-  assert.deepEqual(app.getCartPayload(), [{ productId: 'P1', quantity: 10 }]);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P1', quantity: 10 }]);
   assert.equal(doc.querySelector('#cart-list [data-action="increment"][data-product-id="P1"]').disabled, true);
 
   // Decrement back to 1 -> - button disables at 1
   for (let i = 0; i < 9; i += 1) {
     doc.querySelector('#cart-list [data-action="decrement"][data-product-id="P1"]').click();
   }
-  assert.deepEqual(app.getCartPayload(), [{ productId: 'P1', quantity: 1 }]);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P1', quantity: 1 }]);
   assert.equal(doc.querySelector('#cart-list [data-action="decrement"][data-product-id="P1"]').disabled, true);
 
   // Explicit remove clears the cart
   doc.querySelector('#cart-list [data-action="remove"][data-product-id="P1"]').click();
-  assert.deepEqual(app.getCartPayload(), []);
+  assert.deepEqual(plain(app.getCartPayload()), []);
   assert.match(doc.getElementById('cart-region').textContent, /cart is empty/i);
 });
 
@@ -621,7 +631,7 @@ test('invalid quantity inputs preserve raw text, associate accessible inline err
   const cleanInput = doc.querySelector('#cart-list [data-action="quantity-input"][data-product-id="P1"]');
   assert.equal(cleanInput.value, '3');
   assert.notEqual(cleanInput.getAttribute('aria-invalid'), 'true');
-  assert.deepEqual(app.getCartPayload(), [{ productId: 'P1', quantity: 3 }]);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P1', quantity: 3 }]);
   assert.match(doc.getElementById('cart-region').textContent, /7\.50\s*TRY/);
   assert.equal(doc.getElementById('cart-error-summary').hidden, true);
 });
