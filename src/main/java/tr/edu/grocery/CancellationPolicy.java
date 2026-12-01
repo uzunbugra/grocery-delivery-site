@@ -25,6 +25,17 @@ final class CancellationPolicy {
     }
 
     static Decision evaluate(String requesterId, Optional<OrderSnapshot> existingOrder, Instant now) {
-        return Decision.ORDER_NOT_FOUND;
+        if (requesterId == null || requesterId.isBlank() || existingOrder.isEmpty()) {
+            return Decision.ORDER_NOT_FOUND;
+        }
+
+        OrderSnapshot order = existingOrder.orElseThrow();
+        if (!order.ownerId().equals(requesterId)) {
+            return Decision.ORDER_NOT_FOUND;
+        }
+        if (order.status() == OrderStatus.CANCELLED) {
+            return Decision.ALREADY_CANCELLED;
+        }
+        return now.isBefore(order.slotStart()) ? Decision.CANCEL : Decision.CANCELLATION_NOT_ALLOWED;
     }
 }
