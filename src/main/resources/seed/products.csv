@@ -1,0 +1,23 @@
+productId,name,unitPriceMinor,availableStock
+# Synthetic GDS-04 seed. Prices are integer minor units (kuruş) of the catalogue currency.
+# Keep IDs stable: tests, scenarios and future orders refer to them.
+P01,Whole milk 1 L,4250,25
+P02,Free-range eggs 10 pack,8900,12
+P03,Sourdough bread,6500,8
+P04,Bananas 1 kg,7400,15
+P05,Red apples 1 kg,5200,20
+P06,Tomatoes 1 kg,4800,18
+P07,Cucumbers 1 kg,3900,14
+P08,Plain yoghurt 1 kg,9500,10
+P09,White cheese 500 g,16500,6
+P10,Black olives 500 g,13500,0
+P11,Basmati rice 1 kg,11000,9
+P12,Red lentils 1 kg,8200,11
+P13,Spaghetti 500 g,3200,30
+P14,Olive oil 1 L,42000,4
+P15,Sunflower oil 1 L,12500,1
+P16,Ground coffee 250 g,18900,7
+P17,Black tea 1 kg,21000,5
+P18,Sparkling water 6 x 200 ml,6000,0
+P19,Orange juice 1 L,7500,13
+P20,Dark chocolate 80 g,4500,22
