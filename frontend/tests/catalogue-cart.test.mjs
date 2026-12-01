@@ -695,3 +695,53 @@ test('quantity controls support labels, keyboard ArrowUp/ArrowDown/Home/End, and
     'removing last item should move focus to empty cart status or heading'
   );
 });
+
+test('edge cases: disables refresh while loading, deduplicates products, guards prices, handles network/JSON errors, and emits cart events', async () => {
+  const { doc, GroceryApp } = await loadFrontendHarness();
+  const deferred = createDeferred();
+  let mode = 'deferred';
+  const app = GroceryApp.createGroceryApp({
+    document: doc,
+    fetchImpl: async () => {
+      if (mode === 'deferred') return deferred.promise;
+      if (mode === 'reject') throw new Error('Network offline');
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          throw new SyntaxError('Unexpected token');
+        }
+      };
+    }
+  });
+
+  const reloadBtn = doc.getElementById('reload-catalogue-btn');
+  const pendingLoad = app.loadCatalogue();
+  assert.equal(reloadBtn.disabled, true);
+
+  deferred.resolve(jsonResponse([
+    { id: 'P10', name: 'Olive Oil', priceMinor: -100, currency: 'try', availableStock: 3 },
+    { id: 'P10', name: 'Duplicate Olive Oil', priceMinor: 999, currency: 'try', availableStock: 1 }
+  ]));
+  await pendingLoad;
+
+  assert.equal(reloadBtn.disabled, false);
+  const cards = doc.querySelectorAll('[data-product-card]');
+  assert.equal(cards.length, 1);
+  assert.match(cards[0].textContent, /0\.00\s*TRY/);
+
+  const cartEvents = [];
+  doc.getElementById('app').addEventListener('grocery:cart-changed', (ev) => {
+    cartEvents.push(plain(ev.detail.items));
+  });
+  app.addProduct('P10');
+  assert.deepEqual(cartEvents, [[{ productId: 'P10', quantity: 1 }]]);
+
+  mode = 'reject';
+  await app.loadCatalogue();
+  assert.ok(doc.getElementById('catalogue-region').querySelector('[role="alert"]'));
+
+  mode = 'bad-json';
+  await app.loadCatalogue();
+  assert.ok(doc.getElementById('catalogue-region').querySelector('[role="alert"]'));
+});

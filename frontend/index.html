@@ -919,13 +919,14 @@
             return true;
           }
 
-          function incrementQuantity(productId) {
+          function stepQuantity(productId, delta) {
             var line = state.cartLines.get(productId);
             var product = state.productById.get(productId);
             if (!line || !product) return false;
             state.cartLevelError = null;
-            var baseQty = line.error ? MIN_QUANTITY - 1 : line.quantity;
-            var nextQty = Math.min(MAX_QUANTITY, baseQty + 1);
+            var fallback = delta > 0 ? MIN_QUANTITY - 1 : MIN_QUANTITY + 1;
+            var baseQty = line.error ? fallback : line.quantity;
+            var nextQty = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, baseQty + delta));
             line.quantity = nextQty;
             line.rawValue = String(nextQty);
             line.error = null;
@@ -937,22 +938,12 @@
             return true;
           }
 
+          function incrementQuantity(productId) {
+            return stepQuantity(productId, 1);
+          }
+
           function decrementQuantity(productId) {
-            var line = state.cartLines.get(productId);
-            var product = state.productById.get(productId);
-            if (!line || !product) return false;
-            state.cartLevelError = null;
-            var baseQty = line.error ? MIN_QUANTITY + 1 : line.quantity;
-            var nextQty = Math.max(MIN_QUANTITY, baseQty - 1);
-            line.quantity = nextQty;
-            line.rawValue = String(nextQty);
-            line.error = null;
-            if (!updateCartLineInPlace(productId)) {
-              renderCart();
-            }
-            emitCartChanged();
-            announce('Updated ' + product.name + ' quantity to ' + nextQty + '.');
-            return true;
+            return stepQuantity(productId, -1);
           }
 
           function setQuantityInput(productId, rawValue) {
@@ -974,6 +965,15 @@
             return result.valid;
           }
 
+          function focusAfterRemoval(removedIndex) {
+            var target = state.cartOrder.length > 0
+              ? doc.getElementById('qty-' + state.cartOrder[Math.min(removedIndex, state.cartOrder.length - 1)])
+              : (doc.getElementById('cart-empty') || doc.getElementById('cart-heading'));
+            if (target && typeof target.focus === 'function') {
+              target.focus();
+            }
+          }
+
           function removeProduct(productId) {
             var idx = state.cartOrder.indexOf(productId);
             if (idx === -1) return false;
@@ -983,20 +983,7 @@
             state.cartLines.delete(productId);
             renderCart();
             emitCartChanged();
-
-            if (state.cartOrder.length > 0) {
-              var nextPid = state.cartOrder[Math.min(idx, state.cartOrder.length - 1)];
-              var nextInput = doc.getElementById('qty-' + nextPid);
-              if (nextInput && typeof nextInput.focus === 'function') {
-                nextInput.focus();
-              }
-            } else {
-              var emptyEl = doc.getElementById('cart-empty') || doc.getElementById('cart-heading');
-              if (emptyEl && typeof emptyEl.focus === 'function') {
-                emptyEl.focus();
-              }
-            }
-
+            focusAfterRemoval(idx);
             if (product) {
               announce('Removed ' + product.name + ' from cart.');
             }
