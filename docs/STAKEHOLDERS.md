@@ -2,7 +2,7 @@
 
 Work item: [GDS-02](https://github.com/uzunbugra/grocery-delivery-site/issues/2) · Lead: Uğur Kurt (Product Owner) · Sprint 1
 
-**Status: interview recorded (2026-12-01), awaiting the client's review of this summary.** Sections marked _To record_ are the independent reviewer and the client's feedback on this write-up. The course guide forbids presenting invented meetings or simulated statements as evidence, so do not fill them with assumed answers. Record anything still unanswered as an assumption (section 10).
+**Status: interview held and confirmed by the client on 2026-12-01.** The requirement candidates feed the SRS (GDS-03). The course guide forbids presenting invented meetings or simulated statements as evidence; record later client input only as it is received.
 
 ## 1. Client
 
@@ -15,9 +15,11 @@ The client is **simulated**: the manager of a small local grocery store.
 | Role | Person | Team or affiliation | Confirmed on | How confirmed |
 | --- | --- | --- | --- | --- |
 | Client role-player (store manager) | Sıla Karaköse | Department of International Trade and Finance; not a member of Team 42 | 2026-12-01 | Agreed in person before the interview on the same day |
-| Independent requirement reviewer (instructor or another team) | _To record_ | _To record_ | _To record_ | _To record_ |
+| Independent requirement reviewer | Sıla Karaköse | Same as above | 2026-12-01 | Agreed in person |
 
 The role-player answers as the store manager and decides priorities with the Product Owner. The independent reviewer is not a member of this Scrum Team. They review the requirements and the Sprint Review increment.
+
+**Deviation from the Scrum plan.** [SCRUM.md](SCRUM.md) planned a separate reviewer from another team or the instructor. The team uses the agreed role-player for both roles, which the course guide allows ("an agreed role-player"). Trade-off: the person reviewing the requirements also supplied many of them, so the review is less independent. The Sprint 1 Review can add a second reviewer if one becomes available.
 
 ## 2. Stakeholders
 
@@ -173,7 +175,7 @@ Planned length: 30 minutes. The Product Owner leads and one team member takes no
 | Medium | In person |
 | Participants | Uğur Kurt (Product Owner, interviewer); Selim Kara (Scrum Master, note-taker); Sıla Karaköse (client role-player) |
 | Recording | No audio recording; written notes by Selim Kara |
-| Raw notes | _Add Selim Kara's original Turkish notes to the GDS-02 issue_ |
+| Raw notes | No photo of the handwritten notes was kept. Selim Kara posts a typed copy of his notes to the GDS-02 issue. |
 
 The interview was planned for week 1 but was held on 2026-12-01, so the SRS draft (#21) used assumptions A1 to A9 until then. Late client contact is a Sprint 1 Retrospective item (risk R2).
 
@@ -223,11 +225,12 @@ Candidates from the document analysis and the interview. They are not approved r
 
 ## 9. Client feedback and decisions
 
-_To record after the client reviews this document._ Link each decision to the affected issue, as the Scrum plan requires.
+Link each decision to the affected issue, as the Scrum plan requires. Add a row for each later feedback round.
 
 | Date | Participants | Feedback | Decision | Affected IDs |
 | --- | --- | --- | --- | --- |
-| _To record_ | | | | |
+| 2026-12-01 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | The client confirmed the interview answers as recorded in section 7.3. | Interview record accepted; A1 to A9 updated as in section 10. | #2, #3 |
+| 2026-12-01 | Uğur Kurt (Product Owner) | Client asked for accounts and sign-in, with customers seeing and cancelling only their own orders (Q14). | **A9 decided:** sign-in with seeded synthetic customer accounts; no registration page and no real personal data. | A9, RC9, #24, #3 |
 
 ## 10. Assumptions
 
@@ -243,14 +246,12 @@ Status after the interview (section 7.3). The SRS must be updated for every row 
 | A6 | Customers see "in stock" or "out of stock" rather than an exact count. | Confirmed (Q3) | Unchanged. |
 | A7 | The role-player can give feedback about once a week. | Confirmed (Q17) | Weekly message with one or two questions. |
 | A8 | Prices use one currency and are stored in integer minor units (for example kuruş). The MVP has no discounts, delivery fees or real payment capture. | Confirmed (Q8) | Turkish lira, no discounts or delivery fee. |
-| A9 | Each order belongs to the customer who placed it, and only that customer can cancel it. | Confirmed (Q14) | Sign-in required to order; own orders only. **Product Owner decision pending:** simple sign-in with seeded synthetic customer accounts, no public registration. |
+| A9 | Each order belongs to the customer who placed it, and only that customer can cancel it. | Confirmed (Q14) | Sign-in required to order; own orders only. Product Owner decision (2026-12-01): sign-in with seeded synthetic customer accounts, no registration page. |
 
 ## 11. Next steps
 
-1. Fill in section 1 and the interview details in section 7.3.
-2. Send the client this summary and record their corrections in section 9.
-3. Decide the sign-in mechanism for A9.
-4. Update the SRS (GDS-03) for A1, A2, A4, A5 and RC7 to RC10.
-5. Close GDS-02 once the client has reviewed this document.
+1. Selim Kara posts his typed interview notes to the GDS-02 issue.
+2. Update the SRS (GDS-03) for A1, A2, A4, A5, the A9 decision and RC7 to RC10, recorded as a requirement change.
+3. Sıla Karaköse reviews the updated SRS as independent reviewer; record findings in the SRS review table.
 
-_AI assistance: the structure, document analysis, conflicts, risks, requirement candidates and interview questions were drafted with AI assistance, as the course guide requires to be recorded. The Product Owner reviews and adapts them before the interview. The interview answers in section 7.3 come from the role-player's notes; AI assistance only translated and summarised them into English and mapped them to assumptions and candidates. No client statements were generated._
+_AI assistance: the structure, document analysis, conflicts, risks, requirement candidates and interview questions were drafted with AI assistance, as the course guide requires to be recorded. The Product Owner reviews and adapts them before the interview. The interview answers in section 7.3 come from the interview notes; AI assistance only translated and summarised them into English and mapped them to assumptions and candidates. No client statements were generated._
