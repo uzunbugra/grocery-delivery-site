@@ -1,6 +1,8 @@
 # Cart validation — GDS-06
 
-Work item: [#6](https://github.com/uzunbugra/grocery-delivery-site/issues/6). Depends on the catalogue model/API in [PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26); merge that prerequisite first. Requirements: proposed SRS SR-03/SR-04/SR-05 and DT-01 in [PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21). The limit of 10 units per product is proposed assumption A2, pending client confirmation.
+Work item: [#6](https://github.com/uzunbugra/grocery-delivery-site/issues/6). Built on the catalogue model/API from [PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26), which was merged before this work (PR #28) merged. Requirements: proposed SRS SR-03/SR-04/SR-05 and DT-01 in [PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21). The limit of 10 units per product is proposed assumption A2, pending client confirmation.
+
+**Update 2026-12-01:** the client interview (Q4, [PR #20](https://github.com/uzunbugra/grocery-delivery-site/pull/20)) changed A2 to **5 sales units per product per order**; SRS v0.4 records it as CHG-01. The validator now enforces 1–5; see the limit-change evidence below.
 
 ## Contract
 
@@ -30,7 +32,7 @@ Business rejection returns HTTP 422, with an actionable error and no partial acc
 | --- | --- |
 | Empty cart, more than 100 lines or invalid cart structure | INVALID_CART |
 | Unknown/missing/non-string product ID | UNKNOWN_PRODUCT |
-| Missing/non-numeric/non-integer quantity, quantity outside 1–10, or duplicate-line aggregate above 10 | INVALID_QUANTITY |
+| Missing/non-numeric/non-integer quantity, quantity outside 1–5, or duplicate-line aggregate above 5 | INVALID_QUANTITY |
 | Aggregate quantity exceeds available stock, including out-of-stock products | INSUFFICIENT_STOCK |
 | Total would overflow a signed 64-bit minor-unit amount | INVALID_CART |
 
@@ -78,5 +80,14 @@ curl -i http://127.0.0.1:18087/api/cart/validate \
 Local environment: macOS, Java 21, Maven 3.9.9. Frontend starter check: 1 passed. JaCoCo line coverage on the refactor revision: CartValidator 36/36 (100%), CartApi 53/53 (100%). These figures cover these classes only, not a completed order-placement MVP. JUnit and JaCoCo reports are generated under `target/`; CI uploads them with the workflow's backend reports.
 
 Packaged JAR verification on port 18087: homepage/health smoke check passed; P01 quantity 1 returned 200 and server total 4250; fractional quantity returned 422/INVALID_QUANTITY; catalogue JSON was identical before/after success and rejection. The process was stopped after verification. Docker image build was not run locally.
+
+## Limit change 10 → 5 (CHG-01) — 1 December 2026
+
+| Stage | Commit | Command/result |
+| --- | --- | --- |
+| Red | 092b9d4 | `mvn -B clean test`: 63 cases, 4 failures, 1 error. Every failure is a quantity of 6 (single line or 3+3 duplicates) still accepted; the error-message test hit a null error for the same reason. Stock-boundary cases moved to a product with stock 3 so they stay below the new limit. |
+| Green | f2a4e20 | `MAX_QUANTITY = 5`, message built from the constant. `mvn -B clean verify`: 63 cases passed, 0 skipped. JaCoCo: CartValidator 36/36, CartApi 53/53 lines. |
+
+Environment: Linux container, OpenJDK 21.0.13, Maven. `node --test frontend/tests/*.test.mjs`: 1 passed. Packaged JAR: smoke check passed; P01 quantity 5 → 200 (21250); quantity 6 → 422 INVALID_QUANTITY "Quantity must be an integer from 1 to 5 per product". Docker was not run. The frontend cart cap (GDS-05/GDS-07) is outside this change and must also use 5.
 
 AI tools assisted with drafting; the test runs and JAR checks above were actually executed. Peer review remains required.
