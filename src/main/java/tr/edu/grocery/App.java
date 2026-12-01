@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Map;
 
 public final class App {
     private App() {
@@ -22,6 +24,15 @@ public final class App {
 
     static HttpServer createServer(InetSocketAddress address) throws IOException {
         return createServer(address, Catalogue.fromEnvironment(System.getenv()));
+    }
+
+    static Path databasePath(Map<String, String> env) {
+        return null; // GDS-09 Red stub
+    }
+
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
+            throws IOException {
+        return createServer(address, catalogue); // GDS-09 Red stub: ignores the store
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
