@@ -73,6 +73,16 @@ abstract class ReservationStoreContract {
     }
 
     @Test
+    void reportsCommittedStockLevels() {
+        store.inTransaction(tx -> {
+            tx.reserveStock("P1", 1);
+            return null;
+        });
+
+        assertEquals(java.util.Map.of("P1", 3), store.stockLevels());
+    }
+
+    @Test
     void refusesToReserveAPlaceInAFullSlot() {
         assertThrows(IllegalStateException.class, () -> store.inTransaction(tx -> {
             for (int i = 0; i <= SLOT.capacity(); i++) {

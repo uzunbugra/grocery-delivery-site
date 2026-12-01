@@ -7,14 +7,18 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** JSON transport only; validation never reserves stock or a delivery slot. */
 final class CartApi implements HttpHandler {
     private static final int MAX_BODY_BYTES = 16_384;
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
-    private final Catalogue catalogue;
+    private final Supplier<Catalogue> catalogues;
 
-    CartApi(Catalogue catalogue) { this.catalogue = catalogue; }
+    CartApi(Catalogue catalogue) { this(() -> catalogue); }
+
+    /** Reads the catalogue once per request, so validation sees current stock (ADR-0001). */
+    CartApi(Supplier<Catalogue> catalogues) { this.catalogues = catalogues; }
 
     @Override public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
@@ -44,7 +48,7 @@ final class CartApi implements HttpHandler {
                 error(exchange, 400, "INVALID_CART", "Expected a JSON object with an items array of product lines");
                 return;
             }
-            var result = CartValidator.validate(catalogue, lines);
+            var result = CartValidator.validate(catalogues.get(), lines);
             send(exchange, result.valid() ? 200 : 422, result);
         }
     }
@@ -73,7 +77,7 @@ final class CartApi implements HttpHandler {
     }
 
     private void error(HttpExchange exchange, int status, String code, String message) throws IOException {
-        send(exchange, status, CartValidator.reject(catalogue, code, message, null));
+        send(exchange, status, CartValidator.reject(catalogues.get(), code, message, null));
     }
 
     private static void send(HttpExchange exchange, int status, CartValidator.Result result) throws IOException {

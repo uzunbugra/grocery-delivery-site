@@ -55,6 +55,11 @@ public final class InMemoryReservationStore implements ReservationStore {
     }
 
     @Override
+    public Map<String, Integer> stockLevels() {
+        return read(() -> Map.copyOf(stock));
+    }
+
+    @Override
     public Snapshot snapshot() {
         return read(() -> new Snapshot(stock, usage, orders));
     }

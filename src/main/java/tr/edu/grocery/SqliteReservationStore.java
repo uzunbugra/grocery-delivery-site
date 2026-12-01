@@ -133,6 +133,12 @@ public final class SqliteReservationStore implements ReservationStore {
     }
 
     @Override
+    public Map<String, Integer> stockLevels() {
+        return read(sql -> Map.copyOf(sql.query("SELECT product_id, available FROM product_stock",
+                SqlTransaction::toIntMap)));
+    }
+
+    @Override
     public Snapshot snapshot() {
         return read(SqlTransaction::snapshot);
     }

@@ -26,6 +26,9 @@ public interface ReservationStore {
 
     Snapshot snapshot();
 
+    /** Committed available stock per product, read in one consistent query. */
+    Map<String, Integer> stockLevels();
+
     /**
      * Runs {@code work} in isolation from other transactions. Changes are committed only if
      * {@code work} returns normally without calling {@link StoreTransaction#setRollbackOnly()}.
