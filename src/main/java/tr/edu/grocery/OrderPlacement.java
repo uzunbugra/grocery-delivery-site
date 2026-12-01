@@ -1,14 +1,113 @@
 package tr.edu.grocery;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
-/** Red-phase stub for GDS-09. */
+/**
+ * Places an order and reserves its stock and one slot place in a single transaction (SR-07, SR-08).
+ * Rule order follows decision table DT-01: empty cart, unknown IDs, quantities, then stock; the slot
+ * is checked inside the same transaction. Any rejection commits nothing.
+ */
 public final class OrderPlacement {
+    static final int MAX_QUANTITY = 10;
+
+    private final Catalogue catalogue;
+    private final ReservationStore store;
+    private final Clock clock;
+
     public OrderPlacement(Catalogue catalogue, ReservationStore store, Clock clock) {
+        this.catalogue = Objects.requireNonNull(catalogue);
+        this.store = Objects.requireNonNull(store);
+        this.clock = Objects.requireNonNull(clock);
     }
 
+    /**
+     * @param ownerId verified caller identity supplied by the server, never by the request body (Q-06)
+     */
     public PlacementResult place(String ownerId, List<CartLine> cart, String slotId) {
-        return new PlacementResult.Rejected(ErrorCode.INVALID_CART, "not implemented", null);
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new IllegalArgumentException("A verified owner is required to place an order");
+        }
+        if (cart == null || cart.isEmpty()) {
+            return reject(ErrorCode.INVALID_CART, "The cart is empty.", null);
+        }
+        for (CartLine line : cart) {
+            if (line == null || line.productId() == null || catalogue.find(line.productId()).isEmpty()) {
+                String id = line == null ? null : line.productId();
+                return reject(ErrorCode.UNKNOWN_PRODUCT, "Product " + id + " is not in the catalogue.", id);
+            }
+        }
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        for (CartLine line : cart) {
+            if (line.quantity() < 1) {
+                return invalidQuantity(line.productId());
+            }
+            quantities.merge(line.productId(), line.quantity(), Integer::sum);
+        }
+        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+            if (entry.getValue() > MAX_QUANTITY) {
+                return invalidQuantity(entry.getKey());
+            }
+        }
+        return store.inTransaction(tx -> {
+            PlacementResult result = reserve(tx, ownerId, quantities, slotId);
+            if (result instanceof PlacementResult.Rejected) {
+                tx.setRollbackOnly();
+            }
+            return result;
+        });
+    }
+
+    private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
+                                    Map<String, Integer> quantities, String slotId) {
+        Instant now = clock.instant();
+        DeliverySlot slot = tx.slot(slotId).orElse(null);
+        if (slot == null) {
+            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " does not exist.", slotId);
+        }
+        if (!now.isBefore(slot.start())) {
+            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " has already started.", slotId);
+        }
+        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+            int available = tx.availableStock(entry.getKey());
+            if (entry.getValue() > available) {
+                return reject(ErrorCode.INSUFFICIENT_STOCK, "Only " + available + " of product "
+                        + entry.getKey() + " can be ordered now.", entry.getKey());
+            }
+        }
+        if (tx.slotUsage(slotId) >= slot.capacity()) {
+            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " is full.", slotId);
+        }
+
+        List<OrderLine> lines = new ArrayList<>();
+        long total = 0;
+        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+            Product product = catalogue.find(entry.getKey()).orElseThrow();
+            OrderLine line = new OrderLine(product.productId(), product.name(), entry.getValue(),
+                    product.unitPriceMinor());
+            tx.reserveStock(product.productId(), entry.getValue());
+            lines.add(line);
+            total = Math.addExact(total, line.lineTotalMinor());
+        }
+        tx.reserveSlot(slotId);
+        Order order = new Order(tx.nextReference(), ownerId, slotId, slot.start(), lines, total,
+                catalogue.currency(), Order.Status.PLACED);
+        tx.saveOrder(order);
+        return new PlacementResult.Placed(order);
+    }
+
+    private static PlacementResult invalidQuantity(String productId) {
+        return reject(ErrorCode.INVALID_QUANTITY,
+                "Quantity of product " + productId + " must be a whole number from 1 to " + MAX_QUANTITY + ".",
+                productId);
+    }
+
+    private static PlacementResult reject(ErrorCode code, String reason, String subject) {
+        return new PlacementResult.Rejected(code, reason, subject);
     }
 }
