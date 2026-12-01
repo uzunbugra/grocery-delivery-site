@@ -745,3 +745,40 @@ test('edge cases: disables refresh while loading, deduplicates products, guards 
   await app.loadCatalogue();
   assert.ok(doc.getElementById('catalogue-region').querySelector('[role="alert"]'));
 });
+
+test('pressing product-card Add at quantity limit 10 preserves valid line, totals, and multi-product payload', async () => {
+  const { doc, GroceryApp } = await loadFrontendHarness();
+  const app = GroceryApp.createGroceryApp({
+    document: doc,
+    fetchImpl: async () => jsonResponse(SAMPLE_PRODUCTS)
+  });
+  await app.loadCatalogue();
+
+  const addP1Btn = doc.querySelector('[data-action="add-to-cart"][data-product-id="P1"]');
+  const addP3Btn = doc.querySelector('[data-action="add-to-cart"][data-product-id="P3"]');
+
+  addP1Btn.click();
+  app.setQuantityInput('P1', '10');
+  addP3Btn.click();
+  addP3Btn.click();
+
+  // 11th add via product-card Add button at the boundary
+  addP1Btn.click();
+
+  assert.deepEqual(plain(app.getCartPayload()), [
+    { productId: 'P1', quantity: 10 },
+    { productId: 'P3', quantity: 2 }
+  ]);
+
+  const p1Input = doc.querySelector('#cart-list [data-action="quantity-input"][data-product-id="P1"]');
+  assert.equal(p1Input.value, '10');
+  assert.notEqual(p1Input.getAttribute('aria-invalid'), 'true');
+  assert.match(doc.querySelector('[data-line-total="P1"]').textContent, /25\.00\s*TRY/);
+  assert.match(doc.querySelector('[data-cart-total-value]').textContent, /28\.60\s*TRY/);
+
+  const summary = doc.getElementById('cart-error-summary');
+  assert.equal(summary.hidden, false);
+  assert.match(summary.textContent, /INVALID_QUANTITY/);
+  assert.match(summary.textContent, /10/);
+  assert.match(doc.getElementById('live-status').textContent, /10/);
+});
