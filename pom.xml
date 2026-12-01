@@ -21,6 +21,9 @@
         <finalName>grocery-delivery</finalName>
         <resources>
             <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
                 <directory>frontend</directory>
                 <targetPath>web</targetPath>
                 <includes>

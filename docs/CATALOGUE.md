@@ -1,0 +1,75 @@
+# Catalogue API and seed data (GDS-04)
+
+Requirements: SR-01 and UR-01 in the proposed SRS (PR #21), assumptions A1, A6 and A8. Issue: [GDS-04](https://github.com/uzunbugra/grocery-delivery-site/issues/4).
+
+## `GET /api/products`
+
+Returns the whole catalogue in seed order. The response has no side effects and is identical on every request until the seed changes.
+
+```http
+GET /api/products HTTP/1.1
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"currency":"TRY","products":[
+  {"productId":"P01","name":"Whole milk 1 L","unitPriceMinor":4250,"currency":"TRY","inStock":true},
+  {"productId":"P10","name":"Black olives 500 g","unitPriceMinor":13500,"currency":"TRY","inStock":false}
+]}
+```
+
+Two products are shown here. Line breaks were added for readability; the service returns compact JSON.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `currency` | string | ISO 4217 code used by every price (A8). |
+| `products[].productId` | string | Stable unique ID. Carts and orders refer to it. |
+| `products[].name` | string | Display name. |
+| `products[].unitPriceMinor` | integer ≥ 0 | Price in minor units. For TRY, 4250 means ₺42.50. |
+| `products[].currency` | string | Repeats the catalogue currency for each product. |
+| `products[].inStock` | boolean | `true` when at least one unit is available. Exact counts are not exposed (A6). |
+
+An empty catalogue returns `{"currency":"TRY","products":[]}` with status 200. Other methods return 405 with `Allow: GET`.
+
+## Seed data
+
+The packaged seed is [`src/main/resources/seed/products.csv`](../src/main/resources/seed/products.csv). It contains 20 synthetic products, `P01` to `P20`. `P10` and `P18` are out of stock. `P15` has one unit, which is useful for the GDS-09 last-unit contention test. The rows have this format:
+
+```text
+productId,name,unitPriceMinor,availableStock
+```
+
+The header, blank lines and lines starting with `#` are ignored. Names must not contain commas. The service refuses to start if a row is malformed, an ID is duplicated, or a price or stock value is negative.
+
+Keep existing IDs stable when editing the seed, because tests and scenarios refer to them. Add new products with new IDs.
+
+### Use another seed
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `CATALOGUE_SEED_FILE` | packaged seed | Path to a CSV file in the format above. |
+| `CATALOGUE_CURRENCY` | `TRY` | Three-letter currency code for all prices. |
+
+```sh
+CATALOGUE_SEED_FILE=/path/to/products.csv java -jar target/grocery-delivery.jar
+```
+
+With Docker, mount the file and pass the variable:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD/my-seed.csv:/seed/products.csv:ro" \
+  -e CATALOGUE_SEED_FILE=/seed/products.csv grocery-delivery:local
+```
+
+A seed file that contains only the header gives an empty catalogue.
+
+### Reset
+
+The catalogue is held in memory and is read once at startup. Nothing changes it while the service runs, so restart the service to reset it to the seed. Stop and start the container, or restart `java -jar`. When orders and persistence are added (GDS-09), this section must also describe how to reset reserved stock.
+
+## Assumptions to confirm
+
+- The currency is TRY. A8 says the currency still needs confirmation with the client.
+- The seed has 20 products, matching A1.
+- Prices and stock values are synthetic.
