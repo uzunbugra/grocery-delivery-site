@@ -66,7 +66,7 @@ A seed file that contains only the header gives an empty catalogue.
 
 ### Reset
 
-The catalogue is held in memory and is read once at startup. Nothing changes it while the service runs, so restart the service to reset it to the seed. Stop and start the container, or restart `java -jar`. When orders and persistence are added (GDS-09), this section must also describe how to reset reserved stock.
+The catalogue is held in memory and is read once at startup. Restart the service to reset it to the seed: stop and start the container, or restart `java -jar`. Order placement (GDS-09, [ORDERS.md](ORDERS.md)) reserves stock in a separate store that is built from the catalogue. It is not yet wired into the running service. Until persistence is added, restarting the service will also reset reserved stock and slot usage. Once placement is exposed over HTTP, `inStock` must read live availability from that store instead of the seed.
 
 ## Assumptions to confirm
 
