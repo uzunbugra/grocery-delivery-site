@@ -904,9 +904,9 @@
 
             var nextQty = existing.quantity + 1;
             if (nextQty > MAX_QUANTITY) {
-              existing.error = 'INVALID_QUANTITY: Maximum quantity per product is 10.';
-              renderCart();
-              announce(existing.error);
+              state.cartLevelError = 'INVALID_QUANTITY: ' + product.name + ' is already at the maximum quantity of ' + MAX_QUANTITY + '.';
+              renderCartErrorSummary();
+              announce(state.cartLevelError);
               return false;
             }
 
