@@ -175,7 +175,7 @@ Planned length: 30 minutes. The Product Owner leads and one team member takes no
 | Medium | In person |
 | Participants | Uğur Kurt (Product Owner, interviewer); Selim Kara (Scrum Master, note-taker); Sıla Karaköse (client role-player) |
 | Recording | No audio recording; written notes by Selim Kara |
-| Raw notes | No photo of the handwritten notes was kept. Selim Kara posts a typed copy of his notes to the GDS-02 issue. |
+| Raw notes | [Original Turkish notes](interviews/2026-12-01-client-interview.tr.md), typed up on 2026-12-01. No photo of the handwritten notes was kept. |
 
 The interview was planned for week 1 but was held on 2026-12-01, so the SRS draft (#21) used assumptions A1 to A9 until then. Late client contact is a Sprint 1 Retrospective item (risk R2).
 
@@ -197,7 +197,7 @@ The interview was held in Turkish. Answers are summarised in English below; the 
 | 12 | Customers can cancel on the site until 1 hour before the slot starts (for example 17:00 for 18:00–19:00). After that they call the store, which may already be preparing the order. | A4, RC6, C3 | A4 changed from "until the slot starts" to "until 1 hour before". Ambiguity C3 resolved. |
 | 13 | After cancellation the slot place and reserved products are freed at once and can be taken by other customers. | A4, RC6 | A4 confirmed for immediate release. |
 | 14 | Placing an order needs an account and sign-in; anyone can browse the catalogue. Customers see their own orders and can cancel only their own, within the deadline. The manager handles later requests by phone. | A9, RC9 | A9 confirmed. The sign-in mechanism is a Product Owner decision (section 10). |
-| 15 | All five capabilities in the first version. Customer flow: browse, check cart, choose slot, confirm order. Show cancellation after confirmation on a "My orders" screen. Collect delivery address and phone number to complete an order. | Section 4, RC10, C5 | MVP confirmed. "My orders" becomes Must. Address and phone added with synthetic data only (C5). |
+| 15 | Customer flow covering all five capabilities: browse, check cart, choose slot, confirm order. Show cancellation after confirmation on a "My orders" screen. Collect delivery address and phone number to complete an order. | Section 4, RC10, C5 | MVP confirmed. "My orders" becomes Must. Address and phone added with synthetic data only (C5). |
 | 16 | For the Dec 6 demo: try a full shopping flow up to the cart. Catalogue shows name, sales unit, price and stock status. Total updates as soon as quantity changes. Asking for 6 makes the limit of 5 clear. If an item in the cart sells out, see which one and continue with the others. | GDS-05, GDS-06, GDS-07 | Used as Sprint 1 Review acceptance checks. |
 | 17 | A weekly message is fine, with one or two short questions. For a rule change, send the current rule and the proposal; the manager approves or rejects with a reason. | A7 | A7 confirmed. Change requests follow this format. |
 
@@ -250,7 +250,7 @@ Status after the interview (section 7.3). The SRS must be updated for every row 
 
 ## 11. Next steps
 
-1. Selim Kara posts his typed interview notes to the GDS-02 issue.
+1. Keep the original Word file of the interview notes with the final evidence.
 2. Update the SRS (GDS-03) for A1, A2, A4, A5, the A9 decision and RC7 to RC10, recorded as a requirement change.
 3. Sıla Karaköse reviews the updated SRS as independent reviewer; record findings in the SRS review table.
 
