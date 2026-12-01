@@ -2,11 +2,11 @@
 
 Work item: [#6](https://github.com/uzunbugra/grocery-delivery-site/issues/6). Built on the catalogue model/API from [PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26), which was merged before this work (PR #28) merged. Requirements: proposed SRS SR-03/SR-04/SR-05 and DT-01 in [PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21). The limit of 10 units per product is proposed assumption A2, pending client confirmation.
 
-**Update 2026-12-01:** the client interview (Q4, [PR #20](https://github.com/uzunbugra/grocery-delivery-site/pull/20)) changed A2 to **5 sales units per product per order**; SRS v0.4 records it as CHG-01. The validator now enforces 1–5; see the limit-change evidence below.
-
 ## Contract
 
 `POST /api/cart/validate`, `Content-Type: application/json` (UTF-8).
+
+**Update 2026-12-01:** the client interview (Q4, [PR #20](https://github.com/uzunbugra/grocery-delivery-site/pull/20)) changed A2 to **5 sales units per product per order**; SRS v0.4 records it as CHG-01. The validator now enforces 1–5; see the limit-change evidence below.
 
 ```json
 {"items":[{"productId":"P01","quantity":2}]}
