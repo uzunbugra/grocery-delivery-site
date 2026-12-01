@@ -1,6 +1,6 @@
 # Cart validation — GDS-06
 
-Work item: [#6](https://github.com/uzunbugra/grocery-delivery-site/issues/6). Depends on the catalogue model/API in [PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26); merge that prerequisite first. Requirements: proposed SRS SR-03/SR-04/SR-05 and DT-01 in [PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21). The limit of 10 units per product is proposed assumption A2, pending client confirmation.
+Work item: [#6](https://github.com/uzunbugra/grocery-delivery-site/issues/6). Built on the catalogue model/API from [PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26), which was merged before this work (PR #28) merged. Requirements: proposed SRS SR-03/SR-04/SR-05 and DT-01 in [PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21). The limit of 10 units per product is proposed assumption A2, pending client confirmation.
 
 ## Contract
 
