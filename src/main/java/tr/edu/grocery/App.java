@@ -21,6 +21,10 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address) throws IOException {
+        return createServer(address, Catalogue.seeded());
+    }
+
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
