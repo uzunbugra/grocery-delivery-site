@@ -1,10 +1,14 @@
 package tr.edu.grocery;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,6 +98,19 @@ class CatalogueTest {
         assertThrows(IllegalArgumentException.class, () -> new Product("A1", "", 150, 3));
         assertThrows(IllegalArgumentException.class, () -> new Product("A1", "Apple", -1, 3));
         assertThrows(IllegalArgumentException.class, () -> new Product("A1", "Apple", 150, -1));
+    }
+
+    @Test
+    void environmentCanReplaceTheSeedFileAndCurrency(@TempDir Path dir) throws Exception {
+        Path empty = Files.writeString(dir.resolve("empty.csv"), "productId,name,unitPriceMinor,availableStock\n");
+        Path custom = Files.writeString(dir.resolve("custom.csv"), "X1,Pear,99,2\n");
+
+        assertEquals(Catalogue.seeded(), Catalogue.fromEnvironment(Map.of()));
+        assertEquals(new Catalogue("TRY", List.of()),
+                Catalogue.fromEnvironment(Map.of("CATALOGUE_SEED_FILE", empty.toString())));
+        assertEquals(new Catalogue("EUR", List.of(new Product("X1", "Pear", 99, 2))),
+                Catalogue.fromEnvironment(Map.of("CATALOGUE_SEED_FILE", custom.toString(),
+                        "CATALOGUE_CURRENCY", "EUR")));
     }
 
     @Test

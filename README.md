@@ -7,6 +7,7 @@ The product goal is to let a local grocery store offer a small catalogue and let
 This repository currently contains the project setup, starter web service and automated checks. The first sprint adds the catalogue and cart validation.
 
 - [Scrum plan, sprint goals and evidence index](docs/SCRUM.md)
+- [Catalogue API, seed data and reset](docs/CATALOGUE.md)
 - [Product Backlog](https://github.com/uzunbugra/grocery-delivery-site/issues?q=is%3Aissue+sort%3Acreated-asc)
 - [Sprint milestones](https://github.com/uzunbugra/grocery-delivery-site/milestones)
 - [CI/CD runs](https://github.com/uzunbugra/grocery-delivery-site/actions)
