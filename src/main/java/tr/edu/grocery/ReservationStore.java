@@ -1,5 +1,6 @@
 package tr.edu.grocery;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -8,6 +9,23 @@ import java.util.function.Function;
  * The in-memory store is the first implementation; a persistent one must pass the same tests (Q-03).
  */
 public interface ReservationStore {
+    /** Immutable view of committed state, used to prove that rejections change nothing. */
+    record Snapshot(Map<String, Integer> stock, Map<String, Integer> slotUsage, Map<String, Order> orders) {
+        public Snapshot {
+            stock = Map.copyOf(stock);
+            slotUsage = Map.copyOf(slotUsage);
+            orders = Map.copyOf(orders);
+        }
+    }
+
+    int availableStock(String productId);
+
+    int slotUsage(String slotId);
+
+    Optional<Order> findOrder(String reference);
+
+    Snapshot snapshot();
+
     /**
      * Runs {@code work} in isolation from other transactions. Changes are committed only if
      * {@code work} returns normally without calling {@link StoreTransaction#setRollbackOnly()}.

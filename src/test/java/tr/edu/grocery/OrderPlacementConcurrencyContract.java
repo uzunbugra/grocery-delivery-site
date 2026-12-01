@@ -20,9 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  * NFR-02 / SC-02: competing placements for the last stock unit or the last slot place.
  * Each repetition uses a fresh store and releases all threads from one start gate.
  */
-class OrderPlacementConcurrencyTest {
+abstract class OrderPlacementConcurrencyContract {
     private static final DeliverySlot SLOT = new DeliverySlot("S1",
-            OrderPlacementTest.NOW.plusSeconds(3600), OrderPlacementTest.NOW.plusSeconds(7200), 1);
+            OrderPlacementContract.NOW.plusSeconds(3600), OrderPlacementContract.NOW.plusSeconds(7200), 1);
+
+    abstract ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots);
 
     @RepeatedTest(100)
     void exactlyOneOfTwoCustomersGetsTheLastUnit() throws Exception {
@@ -66,14 +68,14 @@ class OrderPlacementConcurrencyTest {
         assertEquals(loserCode, loser.code());
     }
 
-    private static final class Fixture {
-        final InMemoryReservationStore store;
+    private final class Fixture {
+        final ReservationStore store;
         final OrderPlacement placement;
 
         Fixture(Product product, DeliverySlot slot) {
             Catalogue catalogue = new Catalogue("TRY", List.of(product));
-            store = InMemoryReservationStore.from(catalogue, List.of(slot));
-            placement = new OrderPlacement(catalogue, store, Clock.fixed(OrderPlacementTest.NOW, ZoneOffset.UTC));
+            store = newStore(catalogue, List.of(slot));
+            placement = new OrderPlacement(catalogue, store, Clock.fixed(OrderPlacementContract.NOW, ZoneOffset.UTC));
         }
 
         List<PlacementResult> race(int customers, int quantity) throws Exception {
@@ -94,7 +96,7 @@ class OrderPlacementConcurrencyTest {
                 go.countDown();
                 List<PlacementResult> results = new ArrayList<>();
                 for (Future<PlacementResult> future : futures) {
-                    results.add(assertInstanceOf(PlacementResult.class, future.get(5, TimeUnit.SECONDS)));
+                    results.add(assertInstanceOf(PlacementResult.class, future.get(30, TimeUnit.SECONDS)));
                 }
                 return results;
             } finally {

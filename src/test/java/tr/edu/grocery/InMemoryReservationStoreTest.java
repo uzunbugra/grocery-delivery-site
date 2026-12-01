@@ -1,65 +1,33 @@
 package tr.edu.grocery;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
 
-import java.time.Instant;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
+/** Runs the store contracts against {@link InMemoryReservationStore}. */
 class InMemoryReservationStoreTest {
-    private static final DeliverySlot SLOT = new DeliverySlot("S1",
-            Instant.parse("2026-12-10T10:00:00Z"), Instant.parse("2026-12-10T11:00:00Z"), 3);
 
-    private final InMemoryReservationStore store = InMemoryReservationStore.from(
-            new Catalogue("TRY", List.of(new Product("P1", "Milk", 250, 4))), List.of(SLOT));
-
-    @Test
-    void commitsChangesWhenTheTransactionCompletes() {
-        store.inTransaction(tx -> {
-            tx.reserveStock("P1", 3);
-            tx.reserveSlot("S1");
-            return null;
-        });
-
-        assertEquals(1, store.availableStock("P1"));
-        assertEquals(1, store.slotUsage("S1"));
+    @Nested
+    class Transactions extends ReservationStoreContract {
+        @Override
+        ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots) {
+            return InMemoryReservationStore.from(catalogue, slots);
+        }
     }
 
-    @Test
-    void rollsBackEveryChangeWhenTheTransactionIsMarkedRollbackOnly() {
-        InMemoryReservationStore.Snapshot before = store.snapshot();
-
-        store.inTransaction(tx -> {
-            tx.reserveStock("P1", 3);
-            tx.reserveSlot("S1");
-            tx.setRollbackOnly();
-            return null;
-        });
-
-        assertEquals(before, store.snapshot());
+    @Nested
+    class Placement extends OrderPlacementContract {
+        @Override
+        ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots) {
+            return InMemoryReservationStore.from(catalogue, slots);
+        }
     }
 
-    @Test
-    void rollsBackEveryChangeWhenTheTransactionFails() {
-        InMemoryReservationStore.Snapshot before = store.snapshot();
-
-        assertThrows(IllegalStateException.class, () -> store.inTransaction(tx -> {
-            tx.reserveStock("P1", 3);
-            tx.reserveSlot("S1");
-            throw new IllegalStateException("simulated failure after reserving");
-        }));
-
-        assertEquals(before, store.snapshot());
-    }
-
-    @Test
-    void refusesToReserveMoreThanAvailable() {
-        assertThrows(IllegalStateException.class, () -> store.inTransaction(tx -> {
-            tx.reserveStock("P1", 5);
-            return null;
-        }));
-        assertEquals(4, store.availableStock("P1"));
+    @Nested
+    class Contention extends OrderPlacementConcurrencyContract {
+        @Override
+        ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots) {
+            return InMemoryReservationStore.from(catalogue, slots);
+        }
     }
 }

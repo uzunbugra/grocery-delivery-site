@@ -11,18 +11,9 @@ import java.util.function.Supplier;
 
 /**
  * Serializable in-memory store: one lock serializes transactions, and each transaction works on a
- * private copy that replaces the committed state only on success. State is lost on restart (SR-12 open).
+ * private copy that replaces the committed state only on success. State is lost on restart; see SqliteReservationStore for SR-12.
  */
 public final class InMemoryReservationStore implements ReservationStore {
-    /** Immutable view of committed state, used to prove that rejections change nothing. */
-    public record Snapshot(Map<String, Integer> stock, Map<String, Integer> slotUsage, Map<String, Order> orders) {
-        public Snapshot {
-            stock = Map.copyOf(stock);
-            slotUsage = Map.copyOf(slotUsage);
-            orders = Map.copyOf(orders);
-        }
-    }
-
     private final ReentrantLock lock = new ReentrantLock();
     private final Map<String, DeliverySlot> slots;
     private Map<String, Integer> stock;
@@ -48,18 +39,22 @@ public final class InMemoryReservationStore implements ReservationStore {
         return new InMemoryReservationStore(stock, byId);
     }
 
+    @Override
     public int availableStock(String productId) {
         return read(() -> stock.getOrDefault(productId, 0));
     }
 
+    @Override
     public int slotUsage(String slotId) {
         return read(() -> usage.getOrDefault(slotId, 0));
     }
 
+    @Override
     public Optional<Order> findOrder(String reference) {
         return read(() -> Optional.ofNullable(orders.get(reference)));
     }
 
+    @Override
     public Snapshot snapshot() {
         return read(() -> new Snapshot(stock, usage, orders));
     }

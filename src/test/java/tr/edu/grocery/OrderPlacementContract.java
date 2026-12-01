@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class OrderPlacementTest {
+/** Placement rules that every {@link ReservationStore} implementation must satisfy. */
+abstract class OrderPlacementContract {
     static final Instant NOW = Instant.parse("2026-12-10T09:00:00Z");
     static final DeliverySlot FUTURE = new DeliverySlot("S1", NOW.plusSeconds(3600), NOW.plusSeconds(7200), 2);
     static final DeliverySlot STARTED = new DeliverySlot("S0", NOW, NOW.plusSeconds(3600), 5);
@@ -24,12 +25,14 @@ class OrderPlacementTest {
             new Product("P2", "Olives", 900, 0),
             new Product("P3", "Rice", 1100, 20)));
 
-    private InMemoryReservationStore store;
+    private ReservationStore store;
     private OrderPlacement placement;
+
+    abstract ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots);
 
     @BeforeEach
     void setUp() {
-        store = InMemoryReservationStore.from(CATALOGUE, List.of(FUTURE, STARTED, FULL));
+        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL));
         placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -116,7 +119,7 @@ class OrderPlacementTest {
     }
 
     private void assertRejectedWithoutChanges(ErrorCode code, String subject, List<CartLine> cart, String slotId) {
-        InMemoryReservationStore.Snapshot before = store.snapshot();
+        ReservationStore.Snapshot before = store.snapshot();
 
         PlacementResult result = placement.place("customer", cart, slotId);
 
