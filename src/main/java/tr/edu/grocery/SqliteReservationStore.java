@@ -63,17 +63,22 @@ public final class SqliteReservationStore implements ReservationStore {
     };
 
     private final String url;
-    private final Properties properties;
+    private final Properties writeProperties = connectionProperties(SQLiteConfig.TransactionMode.IMMEDIATE);
+    private final Properties readProperties = connectionProperties(SQLiteConfig.TransactionMode.DEFERRED);
 
     private SqliteReservationStore(Path databaseFile) {
         this.url = "jdbc:sqlite:" + databaseFile.toAbsolutePath();
+    }
+
+    /** IMMEDIATE takes the write lock at BEGIN; DEFERRED reads a consistent WAL snapshot without it. */
+    private static Properties connectionProperties(SQLiteConfig.TransactionMode mode) {
         SQLiteConfig config = new SQLiteConfig();
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
         config.setSynchronous(SQLiteConfig.SynchronousMode.FULL);
         config.setBusyTimeout(BUSY_TIMEOUT_MS);
         config.enforceForeignKeys(true);
-        config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
-        this.properties = config.toProperties();
+        config.setTransactionMode(mode);
+        return config.toProperties();
     }
 
     /**
@@ -90,8 +95,7 @@ public final class SqliteReservationStore implements ReservationStore {
             throw new UncheckedIOException("Cannot create database directory for " + databaseFile, e);
         }
         SqliteReservationStore store = new SqliteReservationStore(databaseFile);
-        store.inTransaction(tx -> {
-            SqlTransaction sql = (SqlTransaction) tx;
+        store.run(store.writeProperties, sql -> {
             for (String statement : SCHEMA_V1) {
                 sql.execute(statement);
             }
@@ -135,6 +139,17 @@ public final class SqliteReservationStore implements ReservationStore {
 
     @Override
     public <T> T inTransaction(Function<StoreTransaction, T> work) {
+        return run(writeProperties, tx -> work.apply(tx));
+    }
+
+    private <T> T read(Function<SqlTransaction, T> query) {
+        return run(readProperties, tx -> {
+            tx.setRollbackOnly();
+            return query.apply(tx);
+        });
+    }
+
+    private <T> T run(Properties properties, Function<SqlTransaction, T> work) {
         try (Connection connection = DriverManager.getConnection(url, properties)) {
             connection.setAutoCommit(false);
             SqlTransaction tx = new SqlTransaction(connection);
@@ -154,13 +169,6 @@ public final class SqliteReservationStore implements ReservationStore {
         } catch (SQLException e) {
             throw new ReservationStoreException("Database transaction failed", e);
         }
-    }
-
-    private <T> T read(Function<SqlTransaction, T> query) {
-        return inTransaction(tx -> {
-            tx.setRollbackOnly();
-            return query.apply((SqlTransaction) tx);
-        });
     }
 
     private static void rollbackQuietly(Connection connection, RuntimeException cause) {
