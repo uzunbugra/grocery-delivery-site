@@ -2,7 +2,7 @@
 
 Requirements: SR-07, SR-08, SR-12 and NFR-02 in the SRS, scenario SC-02 and decision table DT-01. Issue: [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9).
 
-This document covers the placement rules, the transaction boundary and the SQLite store. The service does not use them yet: there is no HTTP route, and the running app does not open the database. See [Open items](#open-items).
+This document covers the placement rules, the transaction boundary and the SQLite store. The running service opens the database at `DATABASE_PATH` (default `data/grocery.db`; `/app/data/grocery.db` in Docker). `/api/products` and `/api/cart/validate` read the committed stock from it on every request. Orders cannot be placed over HTTP yet. See [Open items](#open-items).
 
 ## Placement
 
@@ -64,9 +64,10 @@ The SQLite suite (221 tests, including 201 contention runs) passed three repeate
 
 ## Open items
 
-- **Running the service with the database.** `App` does not open the SQLite file yet. When it does, add a `DATABASE_PATH` setting with the default `/app/data/grocery.db`, a writable volume for user 10001 in the Dockerfile, and a restart check in CI (ADR-0001 action items 5 and 6). The ADR is still waiting for team agreement (Q-03).
+- **Team agreement on ADR-0001 (Q-03).** Still pending.
+- **End-to-end restart check.** CI replaces the container on the same data volume and checks that the database file survives (`scripts/restart-check.sh`). Once placement has an HTTP route, extend it to place an order before the restart and read the order back afterwards.
 - **HTTP route and error schema (Q-02).** Agree the route, the request and response JSON and the HTTP statuses with GDS-11 before wiring `OrderPlacement` into `App`. The codes above are the ones proposed in SR-05.
-- **Live availability.** When orders can be placed over HTTP, `/api/products` `inStock` must come from the reservation store, not the seed.
+- **Shared validation.** `/api/cart/validate` (GDS-06 `CartValidator`) and `OrderPlacement` both read live stock now, but they still implement the D1 to D3 checks separately.
 - **Delivery slots (SR-06).** The slot list, its seed and a listing endpoint have no owner yet. Tests supply their own slots.
 - **Overlaps.**
   - GDS-06 (cart validation): the D1 to D3 checks should be shared with GDS-06 rather than duplicated.

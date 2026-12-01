@@ -4,7 +4,7 @@ Requirements: SR-01 and UR-01 in the proposed SRS (PR #21), assumptions A1, A6 a
 
 ## `GET /api/products`
 
-Returns the whole catalogue in seed order. The response has no side effects and is identical on every request until the seed changes.
+Returns the whole catalogue in seed order. The response has no side effects. `inStock` reflects the stock currently stored in the database, so it changes when stock is reserved.
 
 ```http
 GET /api/products HTTP/1.1
@@ -27,7 +27,7 @@ Two products are shown here. Line breaks were added for readability; the service
 | `products[].name` | string | Display name. |
 | `products[].unitPriceMinor` | integer ≥ 0 | Price in minor units. For TRY, 4250 means ₺42.50. |
 | `products[].currency` | string | Repeats the catalogue currency for each product. |
-| `products[].inStock` | boolean | `true` when at least one unit is available. Exact counts are not exposed (A6). |
+| `products[].inStock` | boolean | `true` when at least one unit is available in the database (not reserved). Exact counts are not exposed (A6). |
 
 An empty catalogue returns `{"currency":"TRY","products":[]}` with status 200. Other methods return 405 with `Allow: GET`.
 
@@ -66,7 +66,9 @@ A seed file that contains only the header gives an empty catalogue.
 
 ### Reset
 
-The catalogue is held in memory and is read once at startup. Restart the service to reset it to the seed: stop and start the container, or restart `java -jar`. Order placement (GDS-09, [ORDERS.md](ORDERS.md)) reserves stock in a separate store that is built from the catalogue. It is not yet wired into the running service. Until persistence is added, restarting the service will also reset reserved stock and slot usage. Once placement is exposed over HTTP, `inStock` must read live availability from that store instead of the seed.
+The seed is loaded into the SQLite database the first time the service starts (GDS-09, [ORDERS.md](ORDERS.md)). After that, `inStock` and cart validation read the stock stored in the database, so a restart does **not** reset stock. To reset to the seed, delete the database: remove the Docker volume, or delete `data/grocery.db` (or the file named by `DATABASE_PATH`). See [Keep data between containers](../README.md#keep-data-between-containers).
+
+On later starts, products that are new in the seed are added with their seeded stock. Changing the price or name of an existing product takes effect on the next start, because prices and names are always read from the seed. Changing the stock of an existing product in the seed has no effect until the database is reset.
 
 ## Assumptions to confirm
 
