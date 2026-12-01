@@ -113,44 +113,23 @@ public record Catalogue(String currency, List<Product> products) {
     /** Public catalogue JSON. Stock counts are hidden; only availability is shown (SRS A6). */
     public String toJson() {
         StringBuilder json = new StringBuilder("{\"currency\":");
-        appendString(json, currency);
-        json.append(",\"products\":[");
+        Json.appendString(json, currency).append(",\"products\":[");
         for (int i = 0; i < products.size(); i++) {
-            Product product = products.get(i);
             if (i > 0) {
                 json.append(',');
             }
-            json.append("{\"productId\":");
-            appendString(json, product.productId());
-            json.append(",\"name\":");
-            appendString(json, product.name());
-            json.append(",\"unitPriceMinor\":").append(product.unitPriceMinor());
-            json.append(",\"currency\":");
-            appendString(json, currency);
-            json.append(",\"inStock\":").append(product.inStock()).append('}');
+            appendProduct(json, products.get(i));
         }
         return json.append("]}").toString();
     }
 
-    private static void appendString(StringBuilder json, String value) {
-        json.append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            switch (c) {
-                case '"' -> json.append("\\\"");
-                case '\\' -> json.append("\\\\");
-                case '\n' -> json.append("\\n");
-                case '\r' -> json.append("\\r");
-                case '\t' -> json.append("\\t");
-                default -> {
-                    if (c < 0x20) {
-                        json.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        json.append(c);
-                    }
-                }
-            }
-        }
-        json.append('"');
+    private void appendProduct(StringBuilder json, Product product) {
+        json.append("{\"productId\":");
+        Json.appendString(json, product.productId()).append(",\"name\":");
+        Json.appendString(json, product.name())
+                .append(",\"unitPriceMinor\":").append(product.unitPriceMinor())
+                .append(",\"currency\":");
+        Json.appendString(json, currency)
+                .append(",\"inStock\":").append(product.inStock()).append('}');
     }
 }
