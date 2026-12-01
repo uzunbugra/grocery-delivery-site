@@ -30,7 +30,7 @@ Snapshot checked on 2026-12-01 and rechecked the same day after GDS-06 and GDS-0
 | Cart validation | [GDS-06 PR #28](https://github.com/uzunbugra/grocery-delivery-site/pull/28), merged by Buğra as 20c426e; [checks](https://github.com/uzunbugra/grocery-delivery-site/pull/28/checks) | Four successful checks, two feature-branch deployment skips; no deployment claim |
 | Display server validation | [GDS-07 #7](https://github.com/uzunbugra/grocery-delivery-site/issues/7), open / Todo at snapshot | Integrated valid/invalid feedback path remains unevidenced |
 
-SRS mapping: catalogue UR-01/SR-01; cart editing UR-02/SR-02; server validation SR-03/SR-04/SR-05 and decision table DT-01. Confirm the exact baseline and any later requirement changes at review. Quantity limit 10 is proposed assumption A2; currency/minor units follow A8. Do not represent either as a new client decision.
+SRS mapping: catalogue UR-01/SR-01; cart editing UR-02/SR-02; server validation SR-03/SR-04/SR-05 and decision table DT-01. Confirm the exact baseline and any later requirement changes at review. The client interview of 2026-12-01 ([PR #20](https://github.com/uzunbugra/grocery-delivery-site/pull/20)) changed A2 to **5 units per product** (Q4) and confirmed TRY for A8 (Q8). SRS v0.4 ([PR #32](https://github.com/uzunbugra/grocery-delivery-site/pull/32)) and the backend limit change ([PR #34](https://github.com/uzunbugra/grocery-delivery-site/pull/34)) are open; until #34 merges, main still enforces 10.
 
 ### GDS-06 TDD record
 
@@ -48,13 +48,25 @@ Buğra independently recorded in [PR #28](https://github.com/uzunbugra/grocery-d
 
 ## 3. Demonstration script — execute and record
 
+### 3.0 Client's Sprint 1 Review checks (interview Q16)
+
+Sıla Karaköse (client role-player, PR #20) stated what would make the catalogue and cart "useful" at the Dec 6 review. These are her stated expectations from the interview, not review feedback.
+
+| ID | Client expectation (Q16) | Status at snapshot (main `20c426e`) | Owner / dependency |
+| --- | --- | --- | --- |
+| RV-1 | Catalogue shows product name, sales unit, price and stock status | API returns name (unit embedded in the name, e.g. "Whole milk 1 L"), TRY price and in-stock flag; no separate sales-unit field; seed has 20 products, A1 now says 100 | GDS-05 #22 (UI), catalogue seed follow-up (CHG-04) |
+| RV-2 | Cart total updates as soon as quantity changes | Server total is computed by `/api/cart/validate`; immediate UI update not on main | GDS-05 #22 |
+| RV-3 | Asking for a sixth unit makes the limit of 5 clear | Main still accepts 6 (limit 10); PR #34 returns 422 "from 1 to 5" for 6 | PR #34 (backend), GDS-05/GDS-07 (UI) |
+| RV-4 | If a cart item sells out, see which one and continue with the others | Validation names the product (INSUFFICIENT_STOCK + productId); UI recovery not on main | GDS-07 #7 |
+
+
 Before starting: pull a reviewed main revision, record its full SHA, run the documented checks and start the app using [README](../README.md). Record the exact environment, command, CI run URL and result below. Check current seed data instead of assuming stock values.
 
 | Step | Expected observation | Actual result / evidence |
 | --- | --- | --- |
-| Open catalogue and add/edit a product | Names/prices visible; quantities editable; accessible controls | Pending integrated UI |
+| Open catalogue and add/edit a product | Names, sales unit, prices and stock status visible (RV-1); quantities editable; total updates immediately (RV-2); accessible controls | Pending integrated UI |
 | Submit a valid cart | Server validates; UI visibly confirms validity and preserves cart | API dry run: P01×1 → 200, `totalMinor` 4250. UI pending GDS-07 / demonstration |
-| Submit zero, negative, fractional and above-limit quantities | INVALID_QUANTITY; editable value preserved and accessible error shown | API dry run: 0, -1, 1.5 and 11 → 422 INVALID_QUANTITY. UI behaviour pending |
+| Submit zero, negative, fractional and above-limit quantities | INVALID_QUANTITY; editable value preserved and accessible error shown | API dry run on `20c426e`: 0, -1, 1.5 and 11 → 422 INVALID_QUANTITY. After PR #34: 6 → 422 "from 1 to 5" (RV-3; run on the PR branch, see PR #34). UI behaviour pending |
 | Submit unknown product ID via API | UNKNOWN_PRODUCT | API dry run: `NOPE` → 422 UNKNOWN_PRODUCT |
 | Select a seeded out-of-stock product via API | INSUFFICIENT_STOCK | API dry run: P10 (seeded `inStock:false`) → 422 INSUFFICIENT_STOCK; no stock count disclosed |
 | Submit repeated lines for one product | Quantities aggregate before the cap/stock check; errors cannot be bypassed | API dry run: P01 2+3 → 200, one line ×5, 21250; P01 6+5 → 422 INVALID_QUANTITY |
@@ -84,7 +96,7 @@ Executed by Selim Kara (AI-assisted) on 2026-12-01 against merged main `20c426ee
 
 Raw output: [evidence/sprint1-api-dry-run.log](evidence/sprint1-api-dry-run.log). Docker, the browser UI and accessibility behaviour were **not** exercised. This rehearsal checks that the increment is demonstrable; it is not client feedback, acceptance or a Sprint Review.
 
-Demonstration record: date/time **pending**; client/role-player and role **pending**; presenter **Selim Kara (planned)**; attendees **pending**; revision/environment/run URL **pending**; evidence location **pending**. If only the API is demonstrated, record that limitation and do not mark the integrated browser flow complete.
+Demonstration record: planned for the Sprint 1 Review on 2026-12-06 (date from interview Q16; time **pending**); client role-player **Sıla Karaköse (store manager role, agreed 2026-12-01 in PR #20)**; presenter **Selim Kara (planned)**; attendees **pending**; revision/environment/run URL **pending**; evidence location **pending**. If only the API is demonstrated, record that limitation and do not mark the integrated browser flow complete.
 
 ## 4. Client feedback and Sprint Goal decision
 
@@ -92,13 +104,13 @@ Demonstration record: date/time **pending**; client/role-player and role **pendi
 | --- | --- | --- | --- | --- | --- |
 | Pending | Not yet recorded | No stakeholder feedback collected in this packet | Pending | Pending Product Owner decision | Pending |
 
-Ask whether the quantity cap (A2), currency (A8), stock rejection wording and editable error recovery match the intended workflow. Record statements with their source; proposed questions are not feedback. Link accepted changes to the SRS change log and backlog.
+Check RV-1 to RV-4 with the client and ask whether the stock-rejection wording follows her Q7 examples and whether error recovery matches her Q6 expectation. Record statements with their source; proposed questions are not feedback. Link accepted changes to the SRS change log and backlog.
 
 Final Sprint Goal decision: **pending**. At the review, record achieved / partially achieved / not achieved, supporting observations, unfinished scope and the Product Owner/client assessment. At this snapshot the backend catalogue and cart validation are merged, while the UI integration and stakeholder demonstration are still pending.
 
 ## 5. Retrospective proposal
 
-Observed integration risk: frontend PR #22 is awaiting review and GDS-07 is still Todo while backend validation #28 is merged. This is evidence of remaining integration work, not a claim about why team members were delayed.
+Observed risks: (1) frontend PR #22 is awaiting review and GDS-07 is still Todo while backend validation #28 is merged; (2) the client interview was planned for week 1 but held on 2026-12-01, so the SRS and GDS-06 were built on assumptions and the limit had to change afterwards (PR #20 records this as a retrospective item, risk R2). This is evidence of remaining integration work, not a claim about why team members were delayed.
 
 **Proposed action R-01 — owner Selim Kara:** before the next sprint review, maintain a shared contract/demo checklist covering valid cart, invalid quantity, unknown product, insufficient stock and duplicate aggregation. Attach an actual result and revision/run link for every case before presenting the integrated flow. Coordinate frontend cases with Uğur.
 
