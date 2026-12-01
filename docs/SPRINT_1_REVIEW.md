@@ -1,0 +1,105 @@
+# Sprint 1 review and retrospective — GDS-08
+
+**Status: prepared for human review; demonstration and stakeholder feedback pending.**
+
+Prepared by Selim Kara on 2026-12-01. Work item: [GDS-08 #8](https://github.com/uzunbugra/grocery-delivery-site/issues/8). This is an evidence-backed review packet, not minutes of a meeting. No client demonstration, attendance, feedback or acceptance is claimed.
+
+## 1. Acceptance criteria and current outcome
+
+GDS-08 requires a catalogue/cart-validation demonstration to a client or role-player, feedback, a Sprint Goal outcome, TDD evidence and a measurable retrospective action with an owner. The Sprint Goal is maintained in [SCRUM.md](SCRUM.md); requirements are in [SRS.md](SRS.md).
+
+| Criterion | Current evidence / remaining work | Status |
+| --- | --- | --- |
+| Demonstrate catalogue and cart validation | API walkthrough below is ready. Run the integrated browser walkthrough once GDS-05/GDS-07 are ready; record actual attendees, revision and observations. | Pending human demonstration |
+| Record feedback | Section 4 provides fields for actual statements and resulting decisions. | Pending |
+| Record Sprint Goal outcome | Technical progress is evidenced below, but the integrated customer flow and client acceptance are not yet evidenced. | Partial; final outcome pending review |
+| Link TDD evidence | Section 2 links Red, Green, Refactor and independent review. | Evidence available |
+| Measurable retrospective action with owner | Section 5 proposes an action owned by Selim; team adoption must be recorded at the retrospective. | Proposed |
+
+Do not close #8 merely because this document is merged. Complete the demonstration, feedback, final outcome and adopted action first.
+
+## 2. Verified evidence and traceability
+
+Snapshot checked on 2026-12-01; recheck links before the demonstration.
+
+| Increment | Evidence | Interpretation |
+| --- | --- | --- |
+| Requirements baseline | [GDS-03 PR #21](https://github.com/uzunbugra/grocery-delivery-site/pull/21), merged after Buğra review | Proposed SRS baseline; stakeholder assumptions remain pending |
+| Seeded catalogue | [GDS-04 PR #26](https://github.com/uzunbugra/grocery-delivery-site/pull/26), merged; [catalogue contract](CATALOGUE.md) | Catalogue API prerequisite available |
+| Catalogue/cart browser UI | [GDS-05 PR #22](https://github.com/uzunbugra/grocery-delivery-site/pull/22), open at snapshot | Review pending; PR-reported frontend results are not an integrated demo |
+| Cart validation | [GDS-06 PR #28](https://github.com/uzunbugra/grocery-delivery-site/pull/28), merged by Buğra as 20c426e; [checks](https://github.com/uzunbugra/grocery-delivery-site/pull/28/checks) | Four successful checks, two feature-branch deployment skips; no deployment claim |
+| Display server validation | [GDS-07 #7](https://github.com/uzunbugra/grocery-delivery-site/issues/7), open / Todo at snapshot | Integrated valid/invalid feedback path remains unevidenced |
+
+SRS mapping: catalogue UR-01/SR-01; cart editing UR-02/SR-02; server validation SR-03/SR-04/SR-05 and decision table DT-01. Confirm the exact baseline and any later requirement changes at review. Quantity limit 10 is proposed assumption A2; currency/minor units follow A8. Do not represent either as a new client decision.
+
+### GDS-06 TDD record
+
+| Stage | Revision | Actual result recorded during implementation |
+| --- | --- | --- |
+| Domain Red | [6c4229a](https://github.com/uzunbugra/grocery-delivery-site/commit/6c4229a5ddd446ebbc068534b6609cad80928aeb) | 16 tests, 12 expected failures |
+| Domain Green | [e2c7ddb](https://github.com/uzunbugra/grocery-delivery-site/commit/e2c7ddbf780d685bb7309bb6e0af1c8f27bb5cfe) | 16 tests passed |
+| HTTP Red | [b4f7e2c](https://github.com/uzunbugra/grocery-delivery-site/commit/b4f7e2c56a42e806c14972ccd56810474c4f42c7) | 23 expected failures |
+| HTTP Green | [d955ddf](https://github.com/uzunbugra/grocery-delivery-site/commit/d955ddf675c28d6936c8a50f106066396cedead9) | Full 59 Java tests passed |
+| Refactor | [ec09e3a](https://github.com/uzunbugra/grocery-delivery-site/commit/ec09e3ae3dd8f53d57e22a63b2d9c96a2b888d17) | Shared error-result construction; full 59 tests passed |
+
+[Cart validation contract and reproducible commands](CART_VALIDATION.md) records the local Maven, Node and packaged-JAR checks. New-class JaCoCo line coverage was CartValidator 36/36 and CartApi 53/53; this is not whole-project coverage. The starter Node test passed. Docker was not run locally during that implementation.
+
+Buğra independently recorded in [PR #28](https://github.com/uzunbugra/grocery-delivery-site/pull/28) that all 59 Java tests passed against current main, the packaged API handled valid/duplicate and rejected quantities/products/stock, the catalogue remained unchanged, and HTTP Red reproduced 23 failures. These are technical review results, not client feedback.
+
+## 3. Demonstration script — execute and record
+
+Before starting: pull a reviewed main revision, record its full SHA, run the documented checks and start the app using [README](../README.md). Record the exact environment, command, CI run URL and result below. Check current seed data instead of assuming stock values.
+
+| Step | Expected observation | Actual result / evidence |
+| --- | --- | --- |
+| Open catalogue and add/edit a product | Names/prices visible; quantities editable; accessible controls | Pending integrated UI |
+| Submit a valid cart | Server validates; UI visibly confirms validity and preserves cart | Pending GDS-07 / demonstration |
+| Submit zero, negative, fractional and above-limit quantities | INVALID_QUANTITY; editable value preserved and accessible error shown | Pending demonstration |
+| Submit unknown product ID via API | UNKNOWN_PRODUCT | Pending demonstration |
+| Select a seeded out-of-stock product via API | INSUFFICIENT_STOCK | Pending demonstration |
+| Submit repeated lines for one product | Quantities aggregate before the cap/stock check; errors cannot be bypassed | Pending demonstration |
+| Compare catalogue before/after valid and rejected validation | No stock reservation/change; no order or slot created | Pending demonstration |
+| Correct an invalid cart and resubmit | Error clears; success is visible and keyboard/screen-reader feedback works | Pending integrated UI |
+
+API examples (inspect current catalogue first):
+
+```sh
+curl -sS http://127.0.0.1:8080/api/products
+curl -i -H "Content-Type: application/json" -d '{"items":[{"productId":"P01","quantity":1}]}' http://127.0.0.1:8080/api/cart/validate
+curl -i -H "Content-Type: application/json" -d '{"items":[{"productId":"P01","quantity":1.5}]}' http://127.0.0.1:8080/api/cart/validate
+```
+
+Expected API statuses: 200 for an available valid item; 422 / INVALID_QUANTITY for the fractional quantity. These examples are planned review steps, not new execution evidence.
+
+Demonstration record: date/time **pending**; client/role-player and role **pending**; presenter **Selim Kara (planned)**; attendees **pending**; revision/environment/run URL **pending**; evidence location **pending**. If only the API is demonstrated, record that limitation and do not mark the integrated browser flow complete.
+
+## 4. Client feedback and Sprint Goal decision
+
+| Feedback ID | Speaker / role / date | Actual feedback and source | Requirement / assumption affected | Decision and owner | Follow-up issue / status |
+| --- | --- | --- | --- | --- | --- |
+| Pending | Not yet recorded | No stakeholder feedback collected in this packet | Pending | Pending Product Owner decision | Pending |
+
+Ask whether the quantity cap (A2), currency (A8), stock rejection wording and editable error recovery match the intended workflow. Record statements with their source; proposed questions are not feedback. Link accepted changes to the SRS change log and backlog.
+
+Final Sprint Goal decision: **pending**. At the review, record achieved / partially achieved / not achieved, supporting observations, unfinished scope and the Product Owner/client assessment. At this snapshot the backend catalogue and cart validation are merged, while the UI integration and stakeholder demonstration are still pending.
+
+## 5. Retrospective proposal
+
+Observed integration risk: frontend PR #22 is awaiting review and GDS-07 is still Todo while backend validation #28 is merged. This is evidence of remaining integration work, not a claim about why team members were delayed.
+
+**Proposed action R-01 — owner Selim Kara:** before the next sprint review, maintain a shared contract/demo checklist covering valid cart, invalid quantity, unknown product, insufficient stock and duplicate aggregation. Attach an actual result and revision/run link for every case before presenting the integrated flow. Coordinate frontend cases with Uğur.
+
+Measure: **5/5 cases have recorded API and integrated-UI outcomes before the next review; 0 cases are marked passed without evidence.** If a case is blocked, retain its blocked status and owner instead of counting it as passed.
+
+Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before the next sprint review**. Completion evidence and inspection at the following retrospective: **pending**. This is a proposed improvement, not an invented team agreement.
+
+## 6. Completion checklist
+
+- [ ] Recheck current main, #22 and #7; attach exact revision and CI run.
+- [ ] Run the demonstration with an actual client or role-player.
+- [ ] Record attendees, observations and sourced feedback.
+- [ ] Record the final Sprint Goal outcome and unfinished scope.
+- [ ] Confirm the retrospective action, owner and measurable checkpoint.
+- [ ] Link all evidence on #8; request human review before closing it.
+
+AI tools assisted with preparing this packet. No meetings, feedback, acceptance or approvals were generated as evidence.
