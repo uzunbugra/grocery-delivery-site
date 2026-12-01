@@ -10,7 +10,7 @@ GDS-08 requires a catalogue/cart-validation demonstration to a client or role-pl
 
 | Criterion | Current evidence / remaining work | Status |
 | --- | --- | --- |
-| Demonstrate catalogue and cart validation | API walkthrough below is ready. Run the integrated browser walkthrough once GDS-05/GDS-07 are ready; record actual attendees, revision and observations. | Pending human demonstration |
+| Demonstrate catalogue and cart validation | API walkthrough below was dry-run by Selim on merged main `20c426e` (section 3.1); no client/role-player attended. Run the integrated browser walkthrough once GDS-05/GDS-07 are ready; record actual attendees, revision and observations. | Pending human demonstration |
 | Record feedback | Section 4 provides fields for actual statements and resulting decisions. | Pending |
 | Record Sprint Goal outcome | Technical progress is evidenced below, but the integrated customer flow and client acceptance are not yet evidenced. | Partial; final outcome pending review |
 | Link TDD evidence | Section 2 links Red, Green, Refactor and independent review. | Evidence available |
@@ -20,7 +20,7 @@ Do not close #8 merely because this document is merged. Complete the demonstrati
 
 ## 2. Verified evidence and traceability
 
-Snapshot checked on 2026-12-01; recheck links before the demonstration.
+Snapshot checked on 2026-12-01 and rechecked the same day after GDS-06 and GDS-01 (#19) merged: #22 still open, #7 still Todo. Recheck links before the demonstration.
 
 | Increment | Evidence | Interpretation |
 | --- | --- | --- |
@@ -53,12 +53,12 @@ Before starting: pull a reviewed main revision, record its full SHA, run the doc
 | Step | Expected observation | Actual result / evidence |
 | --- | --- | --- |
 | Open catalogue and add/edit a product | Names/prices visible; quantities editable; accessible controls | Pending integrated UI |
-| Submit a valid cart | Server validates; UI visibly confirms validity and preserves cart | Pending GDS-07 / demonstration |
-| Submit zero, negative, fractional and above-limit quantities | INVALID_QUANTITY; editable value preserved and accessible error shown | Pending demonstration |
-| Submit unknown product ID via API | UNKNOWN_PRODUCT | Pending demonstration |
-| Select a seeded out-of-stock product via API | INSUFFICIENT_STOCK | Pending demonstration |
-| Submit repeated lines for one product | Quantities aggregate before the cap/stock check; errors cannot be bypassed | Pending demonstration |
-| Compare catalogue before/after valid and rejected validation | No stock reservation/change; no order or slot created | Pending demonstration |
+| Submit a valid cart | Server validates; UI visibly confirms validity and preserves cart | API dry run: P01×1 → 200, `totalMinor` 4250. UI pending GDS-07 / demonstration |
+| Submit zero, negative, fractional and above-limit quantities | INVALID_QUANTITY; editable value preserved and accessible error shown | API dry run: 0, -1, 1.5 and 11 → 422 INVALID_QUANTITY. UI behaviour pending |
+| Submit unknown product ID via API | UNKNOWN_PRODUCT | API dry run: `NOPE` → 422 UNKNOWN_PRODUCT |
+| Select a seeded out-of-stock product via API | INSUFFICIENT_STOCK | API dry run: P10 (seeded `inStock:false`) → 422 INSUFFICIENT_STOCK; no stock count disclosed |
+| Submit repeated lines for one product | Quantities aggregate before the cap/stock check; errors cannot be bypassed | API dry run: P01 2+3 → 200, one line ×5, 21250; P01 6+5 → 422 INVALID_QUANTITY |
+| Compare catalogue before/after valid and rejected validation | No stock reservation/change; no order or slot created | API dry run: `/api/products` byte-identical before and after all requests (the app has no order/slot endpoints yet) |
 | Correct an invalid cart and resubmit | Error clears; success is visible and keyboard/screen-reader feedback works | Pending integrated UI |
 
 API examples (inspect current catalogue first):
@@ -69,7 +69,20 @@ curl -i -H "Content-Type: application/json" -d '{"items":[{"productId":"P01","qu
 curl -i -H "Content-Type: application/json" -d '{"items":[{"productId":"P01","quantity":1.5}]}' http://127.0.0.1:8080/api/cart/validate
 ```
 
-Expected API statuses: 200 for an available valid item; 422 / INVALID_QUANTITY for the fractional quantity. These examples are planned review steps, not new execution evidence.
+Expected API statuses: 200 for an available valid item; 422 / INVALID_QUANTITY for the fractional quantity.
+
+### 3.1 Technical dry run (not a stakeholder demonstration)
+
+Executed by Selim Kara (AI-assisted) on 2026-12-01 against merged main `20c426eee61fa6a66726fc541e37d0dbb16db6d2` in a Linux container with OpenJDK 21.0.13 and Maven:
+
+| Check | Actual result |
+| --- | --- |
+| `mvn -B clean verify` | Exit 0; 59 tests, 0 failures, 0 errors, 0 skipped (AppTest 4, CatalogueTest 11, CatalogueApiTest 5, CartValidatorTest 16, CartApiTest 23) |
+| `node --test frontend/tests/*.test.mjs` | 1 test, 1 pass, 0 fail (starter test on main; GDS-05 UI is not merged) |
+| `java -jar target/grocery-delivery.jar` + `scripts/smoke-test.sh` | Health endpoint and homepage passed |
+| API walkthrough (table above) | All nine requests returned the expected status and error code; catalogue unchanged |
+
+Raw output: [evidence/sprint1-api-dry-run.log](evidence/sprint1-api-dry-run.log). Docker, the browser UI and accessibility behaviour were **not** exercised. This rehearsal checks that the increment is demonstrable; it is not client feedback, acceptance or a Sprint Review.
 
 Demonstration record: date/time **pending**; client/role-player and role **pending**; presenter **Selim Kara (planned)**; attendees **pending**; revision/environment/run URL **pending**; evidence location **pending**. If only the API is demonstrated, record that limitation and do not mark the integrated browser flow complete.
 
@@ -95,7 +108,8 @@ Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before
 
 ## 6. Completion checklist
 
-- [ ] Recheck current main, #22 and #7; attach exact revision and CI run.
+- [x] Technical API dry run on main `20c426e` recorded (section 3.1).
+- [ ] Recheck current main, #22 and #7 on the demo day; attach exact revision and CI run.
 - [ ] Run the demonstration with an actual client or role-player.
 - [ ] Record attendees, observations and sourced feedback.
 - [ ] Record the final Sprint Goal outcome and unfinished scope.
