@@ -34,6 +34,7 @@ public final class App {
         }
 
         HttpServer server = HttpServer.create(address, 0);
+        server.createContext("/api/cart/validate", new CartApi(catalogue));
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {
