@@ -1,6 +1,6 @@
 # Software Requirements Specification
 
-Version 0.2 — 30 November 2026 — GDS-03 — Lead: Selim Kara
+Version 0.3 — 1 December 2026 — GDS-03 — Lead: Selim Kara
 
 **Status: proposed baseline, awaiting stakeholder review.** This document specifies intended MVP behaviour; it does not claim that the scaffold implements it or that planned tests have passed. Client confirmation and independent review remain outstanding. GDS-03 must stay open until review findings are recorded and resolved.
 
@@ -12,11 +12,12 @@ Sources inspected:
 - [GDS-03 acceptance criteria](https://github.com/uzunbugra/grocery-delivery-site/issues/3).
 - [Scrum plan at 9592ce2](https://github.com/uzunbugra/grocery-delivery-site/blob/9592ce2/docs/SCRUM.md) and [README](https://github.com/uzunbugra/grocery-delivery-site/blob/9592ce2/README.md).
 - [GDS-02 stakeholder draft at 15c82b2](https://github.com/uzunbugra/grocery-delivery-site/blob/15c82b2/docs/STAKEHOLDERS.md), especially RC1–RC6 and A1–A7. This draft is not approved client evidence.
+- [Ownership correction #24](https://github.com/uzunbugra/grocery-delivery-site/issues/24) and [proposed cancellation policy PR #25](https://github.com/uzunbugra/grocery-delivery-site/pull/25), inspected on 1 December 2026; API mapping and identity mechanism remain proposed.
 - [GDS-06 acceptance criteria](https://github.com/uzunbugra/grocery-delivery-site/issues/6).
 
 No interview or course-guide review is claimed here. Course-specific metadata must be checked against the original guide before approval.
 
-Inside: seeded catalogue, cart validation, stock reservation, slot allocation, simulated order placement/cancellation and order status. Outside: real payments, live delivery integration, route optimisation, courier tracking, POS integration and an administration UI. No real customer, address or payment data is required for the demo. Authentication and order ownership need a separate decision before any public or real-data deployment.
+Inside: seeded catalogue, cart validation, stock reservation, slot allocation, simulated order placement/cancellation and order status. Outside: real payments, live delivery integration, route optimisation, courier tracking, POS integration and an administration UI. No real customer, address or payment data is required for the demo. Cancellation ownership is required even in the synthetic demo (SR-10/SR-11). A9 proposes the trusted identity boundary; authentication/session implementation needs Product Owner confirmation before integration or any public/real-data deployment.
 
 Glossary: available stock = units not reserved by active orders; slot capacity = maximum active orders in a delivery window (proposed); validation = read-only check; placement = atomic reservation and order creation; cancellation = atomic transition and release; NFR = non-functional requirement.
 
@@ -36,7 +37,7 @@ See [STAKEHOLDERS.md section 2 at the reviewed GDS-02 draft](https://github.com/
 
 ## 2. Requirement metadata and unresolved decisions
 
-All requirements below have status **Proposed**, version **0.2**, author **Selim Kara**, and date **2026-11-30**. They have no approval or verification result yet. Priority uses Must/Should; type distinguishes functional (FR), business rule (BR), data (DR), quality (QR) and process constraint (PR). Sources, rationale, accountable engineering role and planned verification are recorded below and in section 9. The Product Owner and client role-player approve business rules; a peer reviews technical feasibility.
+All requirements below have status **Proposed**, version **0.3**, author **Selim Kara**, and date **2026-12-01**. They have no approval or verification result yet. Priority uses Must/Should; type distinguishes functional (FR), business rule (BR), data (DR), quality (QR) and process constraint (PR). Sources, rationale, accountable engineering role and planned verification are recorded below and in section 9. The Product Owner and client role-player approve business rules; a peer reviews technical feasibility.
 
 | Assumption | Proposed rule | Decision owner / affected IDs |
 | --- | --- | --- |
@@ -48,6 +49,7 @@ All requirements below have status **Proposed**, version **0.2**, author **Selim
 | A6 | Catalogue shows in-stock/out-of-stock rather than exact counts. | Client + Product Owner / SR-01 |
 | A7 | Client feedback is available weekly; no meeting has been confirmed in this document. | Product Owner / review record |
 | A8 | Prices use one configured currency and integer minor units; no discounts, fees or real payment capture in MVP. Currency needs confirmation. | Client + Product Owner / SR-01, SR-08 |
+| A9 | Proposed identity boundary: the server obtains a verified caller ID from a server-managed, authenticated session bound to a synthetic customer. Placement persists that ID as the immutable order owner. Never trust an owner/caller ID from request body, query, path or a client-controlled header as authentication. The exact session/authentication mechanism is pending Product Owner confirmation. Until verified identity is available, reject cancellation with no mutation. Unknown-order and unauthorized outcomes use the same public ORDER_NOT_FOUND response to avoid disclosing ownership/existence, including for cancelled orders. | Product Owner + backend integration lead; [#24](https://github.com/uzunbugra/grocery-delivery-site/issues/24), PR #25 / SR-08, SR-10, SR-11 |
 
 Different capacities per slot remain a **change candidate**, not an approved baseline rule: evaluate in [GDS-13](https://github.com/uzunbugra/grocery-delivery-site/issues/13), implement only after approval in [GDS-14](https://github.com/uzunbugra/grocery-delivery-site/issues/14). Do not silently turn assumptions into client decisions.
 
@@ -60,7 +62,7 @@ Different capacities per slot remain a **change candidate**, not an approved bas
 | UR-03 | A customer shall receive an actionable reason when cart validation or checkout fails. | FR / Must | RC2, RC3; correct invalid choices. | UR-01, UR-02 | Test V-03 against DT-01 and demonstration SC-01 |
 | UR-04 | A customer shall be able to select an available delivery window and place a simulated order. | FR / Must | RC4, RC5; obtain feasible delivery. | UR-01, UR-02, UR-03 | Integration test V-04 and demonstration SC-02 |
 | UR-05 | A customer shall be able to view an order reference, items, total, slot and status. | FR / Should | Stakeholder draft section 4, unnumbered Should row (order details); understand the outcome. | UR-04 | Test V-05 and demonstration SC-02/SC-03 |
-| UR-06 | A customer shall be able to cancel an eligible order and see the resulting status. | FR / Must | RC6; release unneeded reservations. | UR-04, UR-05 | Integration test V-06 and demonstration SC-03 |
+| UR-06 | A customer shall be able to cancel their own eligible order and see the resulting status. | FR / Must | RC6; release unneeded reservations. | UR-04, UR-05 | Integration test V-06 and demonstration SC-03 |
 
 ## 4. System requirements
 
@@ -73,10 +75,10 @@ Different capacities per slot remain a **change candidate**, not an approved bas
 | SR-05 | return a documented machine-readable error code and human-readable reason identifying the affected product or slot where applicable, and display it while preserving editable cart contents. Proposed codes: INVALID_CART, UNKNOWN_PRODUCT, INVALID_QUANTITY, INSUFFICIENT_STOCK, SLOT_UNAVAILABLE, ORDER_NOT_FOUND, CANCELLATION_NOT_ALLOWED. Exact HTTP/API schema is agreed before integration. | FR / Must | UR-03, Scrum integration risk; consistent recovery. | Backend + frontend | SR-03, SR-04 | API/UI test V-03 for error codes, reason and retained cart |
 | SR-06 | list configured delivery windows with stable IDs, start/end times and current availability; reject unknown or already-started windows at placement. | FR / Must | UR-04, A3; avoid unusable slots. | Backend + frontend | A3 | Test V-04 for known, unknown, future and started slots |
 | SR-07 | prevent active reservations exceeding either available product units or configured slot capacity, including concurrent requests for the final unit or place. | BR / Must | UR-04, RC4, RC5; no overselling. | Backend reservation | SR-03, SR-04, SR-06, A3 | Contention test V-04/V-08 for final stock unit and slot place |
-| SR-08 | revalidate the submitted cart and slot at placement, compute totals from server prices in integer minor units, and create one order with its stock and slot reservations atomically; on failure commit none of these changes. | BR / Must | UR-04, A5, A8; stale availability cannot authorise an order. | Backend orders | SR-01, SR-03–SR-07, A5, A8 | Integration test V-04 for server totals, atomic commit/rollback |
+| SR-08 | revalidate the submitted cart and slot at placement, compute totals from server prices in integer minor units, and create one order with its stock and slot reservations and immutable owner ID from verified server identity atomically (A9); on failure commit none of these changes. | BR / Must | UR-04, A5, A8; stale availability cannot authorise an order. | Backend orders | SR-01, SR-03–SR-07, A5, A8 | Integration test V-04 for server totals, atomic commit/rollback |
 | SR-09 | return a unique reference for a successful order and retrieve its items, quantities, price snapshot, total, currency, slot and status; unknown references return ORDER_NOT_FOUND. | FR / Should | UR-05; inspect the committed result. | Backend + frontend | SR-08 | Test V-05 for unique reference, snapshot and missing order |
-| SR-10 | accept cancellation of an existing PLACED order only before its slot start, atomically set CANCELLED and restore exactly that order's stock and one slot place. | BR / Must | UR-06, RC6, A4; consistent release. | Backend orders | SR-07, SR-08, SR-09, A4 | Integration test V-06 for atomic release before cutoff |
-| SR-11 | make repeated cancellation of CANCELLED orders return the cancelled outcome without releasing resources again; reject unknown references and cancellation at/after slot start without mutation. | BR / Must | UR-06, A4; prevent double release. | Backend orders | SR-09, SR-10, A4 | Test V-06/V-08 for repeats, concurrent cancel and cutoff boundaries |
+| SR-10 | obtain verified caller identity only from the trusted server context (A9), check it against the persisted order owner before any state/cutoff/repeat outcome, and accept first cancellation only for that owner's PLACED order before slot start; atomically set CANCELLED and restore exactly the order's stock and one slot place. Missing/unverified identity cannot authorise cancellation. | BR / Must | UR-06, RC6, A4, A9, GDS-10/#24; owner-only release. | Backend orders | SR-07, SR-08, SR-09, A4, A9 | Integration test V-06 for owner success, spoofed/missing identity and unchanged state for non-owners | 
+| SR-11 | return the existing CANCELLED outcome without another release only after ownership is verified. Unknown references and unauthorized callers (including missing/unverified identity or a non-owner repeating cancellation of a CANCELLED order) receive the same proposed public ORDER_NOT_FOUND outcome; neither may reveal cancelled status or change order, stock or slot usage. Reject an owner’s first cancellation at/after slot start with CANCELLATION_NOT_ALLOWED and no mutation. | BR / Must | UR-06, A4, A9, #24; prevent double release and unauthorized disclosure. | Backend orders | SR-09, SR-10, A4, A9 | Test V-06/V-08 for owner repeats, unauthorized repeats after success, missing/spoofed identity and cutoff boundaries |
 | SR-12 | preserve committed orders, stock and slot reservations across an ordinary service restart, and expose no partially committed placement/cancellation after restart. Crash recovery guarantees require validation of the chosen persistence mechanism. | DR / Must | Scrum persistence focus; avoid losing committed reservations. | Backend persistence | SR-08, SR-10, SR-11 | Restart integration test V-05/V-06 for persisted state and atomicity |
 
 ## 5. Measurable non-functional requirements
@@ -103,7 +105,7 @@ Precondition: synthetic P1 is priced at 250 minor units and has 2 available unit
 Precondition: P1 has 1 unit; future slot S1 has 2 free places. Two independent customers submit quantity 1 simultaneously. Expected: one committed order, one stock rejection; P1 availability becomes 0; S1 usage increases by exactly 1. Repeat with P1 stock 2 and S1 one free place: exactly one success and one slot rejection. A previously successful validation does not override these checks. Maps: UR-04–UR-05; SR-06–SR-09; UC-04–UC-06; IM-01.
 
 ### SC-03 — Cancel and recover
-Precondition: a PLACED order reserves 2 units and one future slot place. Cancel before slot start. Expected: CANCELLED, stock increases by 2 and slot usage decreases by 1 atomically. Repeat cancellation concurrently: no further release. Restart service and retrieve the order: CANCELLED persists. Separate fixtures at slot start and after it reject cancellation without mutation. Unknown reference returns ORDER_NOT_FOUND. Maps: UR-05–UR-06; SR-09–SR-12; UC-06–UC-07; SM-01.
+Precondition: a PLACED order owned by synthetic customer A reserves 2 units and one future slot place. Use server-verified sessions for A and non-owner B (A9). A cancels before slot start. Expected: CANCELLED, stock increases by 2 and slot usage decreases by 1 atomically. Repeat cancellation concurrently: no further release. Restart service and retrieve the order: CANCELLED persists. Separate fixtures at slot start and after it reject cancellation without mutation. Unknown reference returns ORDER_NOT_FOUND. Before and after A’s successful cancellation, B attempts cancellation: same public ORDER_NOT_FOUND, no order/status disclosure and no change to any order, stock or slot usage. Repeat with absent/unverified identity and with a request-body/query/header owner ID forged as A: neither overrides the trusted server identity. Snapshot all three resources before/after every rejection; also verify concurrent owner/non-owner attempts preserve the same invariants. Maps: UR-05–UR-06; SR-09–SR-12; UC-06–UC-07; SM-01.
 
 ## 7. Form-based operation specifications
 
@@ -114,13 +116,13 @@ Precondition: a PLACED order reserves 2 units and one future slot place. Cancel 
 | Function | Place order. |
 | Description | Create a simulated order by reserving the complete cart and one delivery-slot place as one atomic operation. |
 | Inputs | Cart lines (product ID, quantity) and selected delivery-slot ID. Client totals are not authoritative. |
-| Source | Customer submits the current browser cart and slot through the web UI/API. Prices, current stock, slot times and capacity come from server configuration/persistence (A1, A3, A8). |
+| Source | Verified caller ID comes from trusted server session context (A9); the server stores it as owner. Customer submits the current browser cart and slot through the web UI/API. Prices, current stock, slot times and capacity come from server configuration/persistence (A1, A3, A8). |
 | Outputs | Success: unique order reference, PLACED status, item/price snapshot, total/currency and slot. Failure: documented error code and actionable reason; no confirmed order. |
 | Destination | Response to the customer UI; committed order and reservations to the transactional store. |
-| Action | Aggregate duplicate IDs; reject empty/unknown/invalid cart data (A2); protect/read current stock and slot; reject started/full/unknown slots (A3); recalculate prices (A8); revalidate stock (A5); reserve all units and one place; create PLACED order; commit together. Any failure rolls back the whole operation. |
+| Action | Aggregate duplicate IDs; reject empty/unknown/invalid cart data (A2); protect/read current stock and slot; reject started/full/unknown slots (A3); recalculate prices (A8); revalidate stock (A5); reserve all units and one place; create PLACED order with the verified caller as owner (A9); commit together. Any failure rolls back the whole operation. |
 | Requirements | UR-03–UR-05; SR-03–SR-09, SR-12; NFR-02. Model IM-01; SC-02; checks V-03–V-05/V-08. |
-| Pre-condition | The service/store is available and synthetic configuration exists. Successful placement requires a non-empty known-product cart with aggregated integer quantities 1–10, sufficient current stock and a future slot with free capacity. Invalid input must be rejected, rather than assumed away. |
-| Post-condition | Success: exactly one new order is PLACED; each product's available stock is reduced by its ordered quantity; slot usage increases by one; totals match server prices. Failure: orders, stock and slot usage are unchanged. |
+| Pre-condition | The service/store is available, verified server-side caller identity exists (A9), and synthetic configuration exists. Successful placement requires a non-empty known-product cart with aggregated integer quantities 1–10, sufficient current stock and a future slot with free capacity. Invalid input must be rejected, rather than assumed away. |
+| Post-condition | Success: exactly one new order is PLACED and bound to its verified owner; each product's available stock is reduced by its ordered quantity; slot usage increases by one; totals match server prices. Failure: orders, stock and slot usage are unchanged. |
 | Side effects | On committed success only, persistent order creation and stock/slot reservation; no real payment or delivery call. Validation alone has no side effects. Lost-response retry policy remains Q-04. |
 
 ### F-02 — Cancel order
@@ -129,14 +131,14 @@ Precondition: a PLACED order reserves 2 units and one future slot place. Cancel 
 | --- | --- |
 | Function | Cancel order. |
 | Description | Cancel an eligible simulated order and release its reservations exactly once. |
-| Inputs | Order reference; server current time is used for the cancellation cutoff. |
-| Source | Customer cancellation request from the order screen/API; persisted order, reserved quantities and slot start time from the server (A3, A4). |
-| Outputs | Success/repeat: reference and CANCELLED outcome. Failure: ORDER_NOT_FOUND or CANCELLATION_NOT_ALLOWED, with reason; no false cancellation confirmation. |
+| Inputs | Order reference and server-verified caller context (not a caller-supplied owner ID); server current time is used for the cancellation cutoff. |
+| Source | Trusted server-managed session supplies verified caller ID (proposed A9); request fields cannot establish identity. Customer supplies the order reference through the screen/API; persisted order, reserved quantities and slot start time from the server (A3, A4). |
+| Outputs | Success/repeat: reference and CANCELLED outcome. Failure: ORDER_NOT_FOUND (same public outcome for unknown order and unauthorized identity) or CANCELLATION_NOT_ALLOWED, with reason; no false cancellation confirmation. |
 | Destination | Response to customer UI; atomic status and reservation update to the transactional store. |
-| Action | Read/protect the order and reservations in one transaction. Reject unknown reference. If already CANCELLED, return that outcome without another release. Otherwise, compare server time with slot start (A4); at/after start reject without mutation. Before start, change PLACED to CANCELLED, restore that order's product units and release one slot place; commit together. |
-| Requirements | UR-05–UR-06; SR-09–SR-12; NFR-02. Models SM-01/IM-02; SC-03; checks V-05/V-06/V-08. |
-| Pre-condition | The service/store is available. A state-changing success requires an existing PLACED order and current time strictly before its slot start. Unknown or ineligible orders follow explicit rejection paths. An already CANCELLED order follows the idempotent repeat path. |
-| Post-condition | First success: order is CANCELLED, its stock restored and slot usage decreased by one atomically. Repeat: same cancelled outcome and no resource change. Unknown/late rejection or failed transaction: previous persisted state remains unchanged. |
+| Action | Read/protect the order and reservations in one transaction. Reject absent/unverified identity, unknown reference or owner mismatch before checking state or returning a repeat result; use the same public ORDER_NOT_FOUND response and no mutation (A9). If caller owns the order and it is already CANCELLED, return that outcome without another release. Otherwise, compare server time with slot start (A4); at/after start reject without mutation. Before start, change PLACED to CANCELLED, restore that order's product units and release one slot place; commit together. |
+| Requirements | UR-05–UR-06; SR-09–SR-12, A9, #24; NFR-02. Models SM-01/IM-02; SC-03; checks V-05/V-06/V-08. |
+| Pre-condition | The service/store is available. A state-changing success requires an existing PLACED order belonging to the verified caller and current time strictly before its slot start. Unknown or ineligible orders follow explicit rejection paths. An already CANCELLED order follows the idempotent repeat path only for its verified owner; a non-owner still receives the unauthorized/unknown outcome. |
+| Post-condition | First success: order is CANCELLED, its stock restored and slot usage decreased by one atomically. Owner repeat: same cancelled outcome and no resource change. Unauthorized/unknown/late rejection or failed transaction: previous persisted state remains unchanged. |
 | Side effects | On the first committed cancellation only, persistent status update and release of reserved stock/slot. No second release on retries; no real refund or courier call. |
 
 ### UI notes (supporting detail)
@@ -213,7 +215,8 @@ sequenceDiagram
   participant API as Order service
   participant Store as Transactional store
   C->>UI: Submit cart and slot
-  UI->>API: Place order
+  UI->>API: Place order with server-verified session context (A9)
+  API->>API: Require verified caller identity, reject if unavailable
   API->>Store: Begin transaction, read and protect stock/slot
   API->>API: Validate IDs, quantities, current prices and slot time
   alt Invalid cart or unavailable stock/slot
@@ -221,7 +224,7 @@ sequenceDiagram
     API-->>UI: Documented error, no order/reservation
     UI-->>C: Explain reason, preserve cart
   else All rules hold
-    API->>Store: Reserve stock and slot, create PLACED order
+    API->>Store: Reserve stock and slot, create PLACED order with verified owner ID
     API->>Store: Commit all changes
     Store-->>API: Committed reference and snapshot
     API-->>UI: Order reference, details and status
@@ -250,6 +253,7 @@ classDiagram
   }
   class Order {
     +String orderReference
+    +String ownerId
     +OrderStatus status
     +long totalMinor
     +String currency
@@ -282,42 +286,50 @@ classDiagram
 
 Trace: SR-01–SR-04 (Product/Cart/CartLine), SR-07–SR-09 (Order/OrderLine/DeliverySlot), SR-10–SR-12 (retained cancellation state and reservation invariants). A2 limits aggregated quantity; A3 defines capacity units; A8 defines money representation. Initial uniform capacity is configured identically for every slot; different values require GDS-13 approval.
 
-### IM-02 — Cancellation interaction, including rejection
+### IM-02 — Cancellation interaction, including ownership rejection
 
-The transaction/concurrency boundary protects the status check and release together. A repeat sees the committed CANCELLED state and cannot release twice. Late cancellation uses server time and rejects exactly at slot start as well as after it (A4).
+The server derives verified caller identity from the trusted session context (proposed A9), not from caller-supplied identity fields. The transaction protects ownership/state checks and resource release together. Ownership is checked before returning the CANCELLED repeat outcome. Unknown orders and unauthorized callers have the same proposed public ORDER_NOT_FOUND response; this remains a Product Owner decision tracked in #24.
 
 ```mermaid
 sequenceDiagram
   actor C as Customer
   participant UI as Web UI
   participant API as Order service
+  participant Session as Trusted server session context
   participant Store as Transactional store
   C->>UI: Cancel order reference
   UI->>API: Cancellation request
-  API->>Store: Begin transaction, read and protect order/reservations
-  Store-->>API: Existing order and slot, or not found
-  alt Unknown reference
-    API->>Store: Roll back
-    API-->>UI: ORDER_NOT_FOUND, no mutation
-    UI-->>C: Show failure, no cancellation confirmation
-  else Already CANCELLED
-    API->>Store: End transaction without resource updates
-    API-->>UI: Existing CANCELLED outcome
-    UI-->>C: Show cancelled status
-  else PLACED and server time at or after slot start
-    API->>Store: Roll back
-    API-->>UI: CANCELLATION_NOT_ALLOWED, no mutation
-    UI-->>C: Explain cutoff, retain current status
-  else PLACED and before slot start
-    API->>Store: Set CANCELLED, restore reserved stock, release one place
-    API->>Store: Commit all changes atomically
-    Store-->>API: Committed cancelled outcome
-    API-->>UI: Reference and CANCELLED status
-    UI-->>C: Show confirmed cancellation
+  API->>Session: Resolve verified caller identity
+  Session-->>API: Verified caller ID or unavailable
+  alt Missing or unverified identity
+    API-->>UI: ORDER_NOT_FOUND, no mutation or order disclosure
+    UI-->>C: Generic cancellation failure
+  else Verified caller available
+    API->>Store: Begin transaction, read and protect order/reservations
+    Store-->>API: Order owner and state, or not found
+    alt Unknown order or caller differs from persisted owner
+      API->>Store: Roll back without updates
+      API-->>UI: ORDER_NOT_FOUND, same outcome even if order is CANCELLED
+      UI-->>C: Generic failure without order or status disclosure
+    else Verified owner and already CANCELLED
+      API->>Store: End transaction without resource updates
+      API-->>UI: Existing CANCELLED outcome
+      UI-->>C: Show cancelled status
+    else Verified owner, PLACED and server time at or after slot start
+      API->>Store: Roll back
+      API-->>UI: CANCELLATION_NOT_ALLOWED, no mutation
+      UI-->>C: Explain cutoff, retain current status
+    else Verified owner, PLACED and before slot start
+      API->>Store: Set CANCELLED, restore reserved stock, release one place
+      API->>Store: Commit all changes atomically
+      Store-->>API: Committed cancelled outcome
+      API-->>UI: Reference and CANCELLED status
+      UI-->>C: Show confirmed cancellation
+    end
   end
 ```
 
-Trace: F-02, UR-05–UR-06, SR-09–SR-12, NFR-02, SC-03 and V-05/V-06/V-08; implementation issues GDS-10 and GDS-12. On transactional failure, roll back all changes; never display success without a confirmed committed outcome.
+Trace: F-02, UR-05–UR-06, SR-08–SR-12, A9, NFR-02, SC-03 and V-05/V-06/V-08; implementation issues GDS-09/GDS-10/GDS-12 and requirements correction #24. On transactional failure, roll back all changes. A non-owner cannot obtain a repeat-success result after the owner cancels, and never releases reservations.
 
 ## 9. Traceability and verification plan
 
@@ -330,7 +342,7 @@ Every test ID here names a planned check, not an existing automated test. Implem
 | UR-03 | SR-03, SR-04, SR-05 | UC-03; DT-01; UI-01; SC-01 | [GDS-06](https://github.com/uzunbugra/grocery-delivery-site/issues/6), [GDS-07](https://github.com/uzunbugra/grocery-delivery-site/issues/7) | V-03: every D1–D5 row, duplicate IDs, invalid quantities, unknown IDs, unchanged state, UI error association |
 | UR-04 | SR-06, SR-07, SR-08 | UC-04–UC-05; IM-01; F-01; UI-02; SC-02 | [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-11](https://github.com/uzunbugra/grocery-delivery-site/issues/11), [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12) | V-04: unknown/past/full slots, competing last item/slot, server totals, rollback |
 | UR-05 | SR-09, SR-12 | UC-06; SM-01; F-01/F-02; UI-02; SC-02–SC-03 | [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12) | V-05: unique reference, snapshot, unknown reference, restart persistence |
-| UR-06 | SR-10, SR-11, SR-12 | UC-07; SM-01; IM-02; F-02; UI-02; SC-03 | [GDS-10](https://github.com/uzunbugra/grocery-delivery-site/issues/10), [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12) | V-06: before/at/after start, repeated and concurrent cancel, exact release, restart |
+| UR-06 | SR-10, SR-11, SR-12 | UC-07; SM-01; IM-02; F-02; UI-02; SC-03 | [GDS-10](https://github.com/uzunbugra/grocery-delivery-site/issues/10), [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12) | V-06: owner before/at/after start, owner repeats, non-owner attempts before and after success, missing/spoofed identity, concurrent owner/non-owner, unchanged order/stock/slot on rejection, exact release, restart |
 
 | Quality requirement | Planned measurement / evidence issue | Related functional requirements |
 | --- | --- | --- |
@@ -353,20 +365,22 @@ Review checklist: validate business rules with the role-player; check completene
 
 | Open question | Owner | Resolution needed before |
 | --- | --- | --- |
-| Q-01: Confirm A1–A8, especially per-product limit, cancellation cutoff, stock visibility, currency and meaning of capacity. | Product Owner + client | Baseline approval / affected implementation |
+| Q-01: Confirm A1–A9, especially per-product limit, cancellation cutoff, stock visibility, currency, meaning of capacity, trusted identity source and public unauthorized outcome. | Product Owner + client | Baseline approval / affected implementation |
 | Q-02: Confirm precise error schema and API routes; keep the documented codes consistent across frontend/backend. | Backend + frontend leads | Integration |
 | Q-03: Confirm persistence choice and ordinary-restart versus crash-recovery guarantees. | Backend persistence lead | SR-12 acceptance |
 | Q-04: Agree placement retry/idempotency policy and how customers recover a reference after a lost response. Until then a timeout is an unknown outcome, not a safe retry. | Backend order lead + Product Owner | Checkout implementation |
+| Q-06: Confirm A9 with the Product Owner and backend integration lead: server-managed verified identity, owner binding at placement and identical public error for unknown/unauthorized cancellation. No authentication mechanism is claimed as implemented; fail closed until a verified caller is available. | Product Owner + backend integration lead; #24/#25 | Order/cancellation integration |
 | Q-05: Obtain the original course-guide DOCX from the Product Owner and cross-check the entire SRS. The review supplied the missing structure and metadata; a full direct guide check is still pending. | Selim Kara + Product Owner | Baseline approval |
 
 Record actual review findings in this format: date; reviewer and role; exact revision reviewed; affected IDs; finding; decision and rationale; owner; resolution PR; confirmation. Do not replace pending fields with invented meeting or approval evidence.
 
-Change procedure: keep requirement IDs stable; propose a change with source, reason and affected UR/SR/NFR, model, test and issue IDs; obtain client/Product Owner decision; update the version and traceability; execute revised regression checks; retain before/after revisions and results. GDS-13/GDS-14 track the slot-capacity candidate. No requirement changes or completed reviews are claimed by this initial draft.
+Change procedure: keep requirement IDs stable; propose a change with source, reason and affected UR/SR/NFR, model, test and issue IDs; obtain client/Product Owner decision; update the version and traceability; execute revised regression checks; retain before/after revisions and results. GDS-13/GDS-14 track the slot-capacity candidate. Versions 0.2 and 0.3 record review-driven documentation corrections; no client-approved business-rule change or completed stakeholder approval is claimed.
 
 | Version | Date | Change | Approval |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-30 | Initial proposed SRS, models, scenarios, forms and verification map for GDS-03 | Pending stakeholder and independent review |
 | 0.2 | 2026-11-30 | Address Uğur’s PR #21 review: CD-01, IM-02, operation forms, per-requirement metadata, stakeholders/interfaces and structured change log; correct UR-05 source. | Pending stakeholder and independent review |
+| 0.3 | 2026-12-01 | Address #24: trusted identity proposal A9, placement owner binding, owner-only cancellation/repeat and unchanged resources on unauthorized requests; align SR-08/SR-10/SR-11, F-01/F-02, CD-01/IM-01/IM-02 and SC-03/V-06. | Identity mechanism and public error mapping proposed; Product Owner/peer review pending |
 
 ### Requirement change log
 
@@ -375,6 +389,7 @@ These entries distinguish document corrections from proposed business-rule chang
 | Request ID | Requester | Reason | Affected requirements | Impact | Decision | Implementation status |
 | --- | --- | --- | --- | --- | --- | --- |
 | DOC-REV-01 | Uğur Kurt, [PR #21 review](https://github.com/uzunbugra/grocery-delivery-site/pull/21#pullrequestreview-6117059212) | Align SRS with reported guide sections 3–4: complete UML, operation forms, metadata, interfaces and traceability. | UR-01–UR-06, SR-01–SR-12, NFR-01–NFR-04 (documentation/verification detail); UR-05 source correction. | Documentation only; no application behaviour or approved business rule changed. | Adopted into proposed version 0.2 in response to review; client/independent baseline approval remains pending. | Documented in this PR; peer re-review pending. |
+| DOC-REV-02 | Buğra Uzun, [#24](https://github.com/uzunbugra/grocery-delivery-site/issues/24) | GDS-10 already requires unauthorized cancellation to leave resources unchanged, but the SRS omitted ownership, especially on repeats. | UR-06, SR-08/SR-10/SR-11, A9, F-01/F-02, CD-01/IM-01/IM-02, SC-03/V-06 | Clarifies existing ownership acceptance criterion; requires trusted caller integration and owner persistence under GDS-09/GDS-10. No runtime behaviour changed by this documentation PR. | Existing unauthorized no-mutation criterion incorporated; A9 identity mechanism/public error mapping proposed pending Product Owner confirmation. | SRS updated in version 0.3; review and actual implementation/integration tests pending. |
 | CHG-CAND-01 | Scrum plan / GDS-02 document analysis; no client request recorded yet | Evaluate different capacities per delivery slot. | A3, UR-04, SR-06–SR-08, NFR-02; CD-01, IM-01, F-01, SC-02, V-04/V-08. | Requires slot-specific configuration, full-slot/concurrency regression and updated requirements evidence; estimate in GDS-13. | Pending client/Product Owner decision under GDS-13; not approved or implemented as a change. | Candidate only; GDS-14 implementation waits for approval. |
 
 AI assistance: this draft and its consistency check were prepared with Codex assistance at Selim Kara’s request. No stakeholder statements, test results, meetings or approvals were generated as evidence. Human review and actual verification remain required.
