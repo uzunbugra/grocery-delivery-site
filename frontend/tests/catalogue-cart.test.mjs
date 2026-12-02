@@ -782,3 +782,34 @@ test('pressing product-card Add at quantity limit 10 preserves valid line, total
   assert.match(summary.textContent, /10/);
   assert.match(doc.getElementById('live-status').textContent, /10/);
 });
+
+test('catalogue and cart format prices using the configured currency minor-unit scale (JPY, KWD, TRY)', async () => {
+  const { doc, GroceryApp } = await loadFrontendHarness();
+  const app = GroceryApp.createGroceryApp({
+    document: doc,
+    fetchImpl: async () => jsonResponse({
+      currency: 'JPY',
+      products: [
+        { productId: 'P01', name: 'Whole milk 1 L', unitPriceMinor: 4250, currency: 'JPY', inStock: true }
+      ]
+    })
+  });
+  await app.loadCatalogue();
+
+  const card = doc.querySelector('[data-product-card="P01"]');
+  assert.match(card.textContent, /\b4250\s*JPY\b/);
+  assert.doesNotMatch(card.textContent, /42\.50\s*JPY/);
+
+  const addBtn = doc.querySelector('[data-action="add-to-cart"][data-product-id="P01"]');
+  addBtn.click();
+  addBtn.click();
+
+  const cartLine = doc.querySelector('#cart-list > li[data-product-id="P01"]');
+  assert.match(cartLine.textContent, /4250\s*JPY each/);
+  assert.match(doc.querySelector('[data-line-total="P01"]').textContent, /^8500\s*JPY$/);
+  assert.match(doc.querySelector('[data-cart-total-value]').textContent, /^8500\s*JPY$/);
+
+  assert.equal(GroceryApp.formatMoney(1250, 'KWD'), '1.250 KWD');
+  assert.equal(GroceryApp.formatMoney(4250, 'TRY'), '42.50 TRY');
+  assert.equal(GroceryApp.formatMoney(0, 'JPY'), '0 JPY');
+});
