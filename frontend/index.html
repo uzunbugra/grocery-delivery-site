@@ -342,7 +342,7 @@
             <div class="panel-header">
               <h2 id="cart-heading" tabindex="-1">Your Cart</h2>
             </div>
-            <p class="notice-note">Quantities must be whole numbers from 1 to 10 per product.</p>
+            <p id="cart-limit-note" class="notice-note">Quantities must be whole numbers from 1 to 5 per product.</p>
             <div id="cart-error-summary" class="alert-box" role="alert" aria-live="assertive" hidden></div>
             <div id="cart-region">
               <p id="cart-empty" class="state-box" role="status" tabindex="-1">Your cart is empty.</p>
@@ -357,7 +357,7 @@
         'use strict';
 
         var MIN_QUANTITY = 1;
-        var MAX_QUANTITY = 10;
+        var MAX_QUANTITY = 5;
         var DEFAULT_CURRENCY = 'TRY';
 
         function getCurrencyFractionDigits(currencyCode) {
@@ -460,7 +460,7 @@
             return {
               valid: false,
               code: 'INVALID_QUANTITY',
-              message: 'INVALID_QUANTITY: Enter a whole number from 1 to 10.'
+              message: 'Enter a whole number from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + '.'
             };
           }
           var parsed = Number(trimmed);
@@ -468,7 +468,7 @@
             return {
               valid: false,
               code: 'INVALID_QUANTITY',
-              message: 'INVALID_QUANTITY: Quantity must be between 1 and 10.'
+              message: 'Quantity must be between ' + MIN_QUANTITY + ' and ' + MAX_QUANTITY + '.'
             };
           }
           return {
@@ -516,9 +516,14 @@
 
           var catalogueRegion = doc.getElementById('catalogue-region');
           var reloadBtn = doc.getElementById('reload-catalogue-btn');
+          var cartLimitNote = doc.getElementById('cart-limit-note');
           var cartRegion = doc.getElementById('cart-region');
           var cartErrorSummary = doc.getElementById('cart-error-summary');
           var liveStatus = doc.getElementById('live-status');
+
+          if (cartLimitNote) {
+            cartLimitNote.textContent = 'Quantities must be whole numbers from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + ' per product.';
+          }
 
           var state = {
             catalogueStatus: 'idle',
@@ -527,7 +532,8 @@
             productById: new Map(),
             cartOrder: [],
             cartLines: new Map(),
-            cartLevelError: null
+            cartLevelError: null,
+            cartLevelErrorCode: null
           };
 
           function announce(message) {
@@ -626,6 +632,7 @@
           function renderCartErrorSummary() {
             if (!cartErrorSummary) return;
             var messages = [];
+            var summaryCode = state.cartLevelError ? state.cartLevelErrorCode : null;
             if (state.cartLevelError) {
               messages.push(state.cartLevelError);
             }
@@ -636,18 +643,27 @@
                 var product = state.productById.get(pid);
                 var label = product ? product.name : pid;
                 messages.push(label + ': ' + line.error);
+                if (!summaryCode && line.errorCode) {
+                  summaryCode = line.errorCode;
+                }
               }
             }
 
             if (messages.length === 0) {
               cartErrorSummary.hidden = true;
               cartErrorSummary.setAttribute('hidden', '');
+              cartErrorSummary.removeAttribute('data-error-code');
               cartErrorSummary.replaceChildren();
               return;
             }
 
             cartErrorSummary.hidden = false;
             cartErrorSummary.removeAttribute('hidden');
+            if (summaryCode) {
+              cartErrorSummary.setAttribute('data-error-code', summaryCode);
+            } else {
+              cartErrorSummary.removeAttribute('data-error-code');
+            }
             var nodes = [];
             for (var j = 0; j < messages.length; j += 1) {
               nodes.push(createEl(doc, 'p', null, messages[j]));
@@ -788,6 +804,7 @@
                   id: errId,
                   className: 'field-error',
                   role: 'alert',
+                  'data-error-code': line.error ? line.errorCode : null,
                   hidden: !line.error
                 },
                 line.error || ''
@@ -836,10 +853,16 @@
               if (line.error) {
                 errEl.hidden = false;
                 errEl.removeAttribute('hidden');
+                if (line.errorCode) {
+                  errEl.setAttribute('data-error-code', line.errorCode);
+                } else {
+                  errEl.removeAttribute('data-error-code');
+                }
                 errEl.textContent = line.error;
               } else {
                 errEl.hidden = true;
                 errEl.setAttribute('hidden', '');
+                errEl.removeAttribute('data-error-code');
                 errEl.textContent = '';
               }
             }
@@ -902,23 +925,26 @@
             var id = String(productId || '').trim();
             var product = state.productById.get(id);
             if (!product) {
-              state.cartLevelError = 'UNKNOWN_PRODUCT: Product "' + id + '" was not found in the catalogue.';
+              state.cartLevelErrorCode = 'UNKNOWN_PRODUCT';
+              state.cartLevelError = 'Product "' + id + '" is not available in the catalogue.';
               renderCartErrorSummary();
               announce(state.cartLevelError);
               return false;
             }
             if (!product.inStock) {
-              state.cartLevelError = 'OUT_OF_STOCK: "' + product.name + '" is currently out of stock.';
+              state.cartLevelErrorCode = 'INSUFFICIENT_STOCK';
+              state.cartLevelError = '"' + product.name + '" is currently out of stock.';
               renderCartErrorSummary();
               announce(state.cartLevelError);
               return false;
             }
 
             state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
             var existing = state.cartLines.get(id);
             if (!existing) {
               state.cartOrder.push(id);
-              state.cartLines.set(id, { quantity: 1, rawValue: '1', error: null });
+              state.cartLines.set(id, { quantity: 1, rawValue: '1', error: null, errorCode: null });
               renderCart();
               emitCartChanged();
               announce('Added ' + product.name + ' to cart.');
@@ -927,7 +953,8 @@
 
             var nextQty = existing.quantity + 1;
             if (nextQty > MAX_QUANTITY) {
-              state.cartLevelError = 'INVALID_QUANTITY: ' + product.name + ' is already at the maximum quantity of ' + MAX_QUANTITY + '.';
+              state.cartLevelErrorCode = 'INVALID_QUANTITY';
+              state.cartLevelError = product.name + ' is already at the maximum of ' + MAX_QUANTITY + ' units per order.';
               renderCartErrorSummary();
               announce(state.cartLevelError);
               return false;
@@ -936,6 +963,7 @@
             existing.quantity = nextQty;
             existing.rawValue = String(nextQty);
             existing.error = null;
+            existing.errorCode = null;
             renderCart();
             emitCartChanged();
             announce('Updated ' + product.name + ' quantity to ' + nextQty + '.');
@@ -947,12 +975,14 @@
             var product = state.productById.get(productId);
             if (!line || !product) return false;
             state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
             var fallback = delta > 0 ? MIN_QUANTITY - 1 : MIN_QUANTITY + 1;
             var baseQty = line.error ? fallback : line.quantity;
             var nextQty = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, baseQty + delta));
             line.quantity = nextQty;
             line.rawValue = String(nextQty);
             line.error = null;
+            line.errorCode = null;
             if (!updateCartLineInPlace(productId)) {
               renderCart();
             }
@@ -973,13 +1003,16 @@
             var line = state.cartLines.get(productId);
             if (!line) return false;
             state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
             line.rawValue = String(rawValue === undefined || rawValue === null ? '' : rawValue);
             var result = validateQuantityInput(line.rawValue);
             if (result.valid) {
               line.quantity = result.quantity;
               line.error = null;
+              line.errorCode = null;
             } else {
               line.error = result.message;
+              line.errorCode = result.code;
             }
             if (!updateCartLineInPlace(productId)) {
               renderCart();
@@ -1002,6 +1035,7 @@
             if (idx === -1) return false;
             var product = state.productById.get(productId);
             state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
             state.cartOrder.splice(idx, 1);
             state.cartLines.delete(productId);
             renderCart();
@@ -1082,10 +1116,10 @@
               decrementQuantity(pid);
             } else if (event.key === 'Home') {
               event.preventDefault();
-              setQuantityInput(pid, '1');
+              setQuantityInput(pid, String(MIN_QUANTITY));
             } else if (event.key === 'End') {
               event.preventDefault();
-              setQuantityInput(pid, '10');
+              setQuantityInput(pid, String(MAX_QUANTITY));
             }
           }
 
