@@ -797,7 +797,7 @@ test('catalogue and cart format prices using the configured currency minor-unit 
   await app.loadCatalogue();
 
   const card = doc.querySelector('[data-product-card="P01"]');
-  assert.match(card.textContent, /\b4250\s*JPY\b/);
+  assert.equal(card.querySelector('.product-price').textContent, '4250 JPY');
   assert.doesNotMatch(card.textContent, /42\.50\s*JPY/);
 
   const addBtn = doc.querySelector('[data-action="add-to-cart"][data-product-id="P01"]');

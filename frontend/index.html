@@ -360,13 +360,36 @@
         var MAX_QUANTITY = 10;
         var DEFAULT_CURRENCY = 'TRY';
 
+        function getCurrencyFractionDigits(currencyCode) {
+          try {
+            var opts = new Intl.NumberFormat('en-US', {
+              style: 'currency',
+              currency: currencyCode
+            }).resolvedOptions();
+            if (typeof opts.maximumFractionDigits === 'number') {
+              return opts.maximumFractionDigits;
+            }
+          } catch (err) {
+            // Fall back to 2 decimals for unrecognized currency codes
+          }
+          return 2;
+        }
+
         function formatMoney(minorUnits, currency) {
           var code = typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : DEFAULT_CURRENCY;
           var amount = Number(minorUnits);
           if (!Number.isFinite(amount) || amount < 0) {
             amount = 0;
           }
-          return (amount / 100).toFixed(2) + ' ' + code;
+          amount = Math.round(amount);
+          var digits = getCurrencyFractionDigits(code);
+          if (digits === 0) {
+            return String(amount) + ' ' + code;
+          }
+          var divisor = Math.pow(10, digits);
+          var whole = Math.floor(amount / divisor);
+          var frac = String(amount % divisor).padStart(digits, '0');
+          return whole + '.' + frac + ' ' + code;
         }
 
         function normalizeProduct(raw, fallbackCurrency) {
