@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // NFR-01 load test (GDS-17, SRS V-07).
 //
-// For 20 seeded products and 10 concurrent clients, after warm-up, catalogue and cart-validation
+// For 100 seeded products and 10 concurrent clients, after warm-up, catalogue and cart-validation
 // requests shall each have p95 response time <= 500 ms and zero server errors across 1,000 requests
 // per operation on a documented local Docker environment. Business rejections are counted separately.
 //
 // Usage: node scripts/nfr01-load-test.mjs [--base-url URL] [--requests 1000] [--concurrency 10]
 //          [--warmup 50] [--p95-limit-ms 500] [--out target/nfr01] [--container NAME]
+//          [--expected-products 100]
+// The assessed run needs the 100-product seed in scripts/fixtures/nfr01-products-100.csv (#38).
 // Exit code: 0 when both operations pass, 1 when a threshold fails, 2 on a setup error.
 // Uses only Node.js built-ins (Node 22+).
 
@@ -26,28 +28,38 @@ export const DEFAULTS = Object.freeze({
   timeoutMs: 10_000,
   out: path.join('target', 'nfr01'),
   container: null,
+  expectedProducts: 100,
 });
 
-export const EXPECTED_PRODUCTS = 20;
+/** NFR-01 catalogue size for the assessed run (SRS v0.4, #32; client interview #20). */
+export const EXPECTED_PRODUCTS = DEFAULTS.expectedProducts;
 
-/** Cart bodies cycled by request index: mostly valid carts plus deterministic business rejections. */
+/** Per-product quantity limit agreed in CR-01 (#35). Valid carts stay at or under it. */
+export const MAX_QUANTITY = 5;
+
+/**
+ * Cart bodies cycled by request index. Each states the outcome it must produce: 'ok' for a valid cart,
+ * or the business error code of a documented rejection. A response that does not match counts as
+ * unexpected, so a valid cart that is wrongly rejected cannot hide among the business rejections.
+ * Valid carts also use products P21-P100, so they only pass against the 100-product seed.
+ */
 export const CART_MIX = Object.freeze([
-  { items: [{ productId: 'P01', quantity: 2 }] },
-  { items: [{ productId: 'P03', quantity: 1 }, { productId: 'P13', quantity: 4 }] },
-  { items: [{ productId: 'P05', quantity: 3 }, { productId: 'P05', quantity: 2 }] },
-  { items: [{ productId: 'P19', quantity: 1 }, { productId: 'P20', quantity: 10 }] },
-  { items: [{ productId: 'P11', quantity: 2 }, { productId: 'P12', quantity: 2 }, { productId: 'P16', quantity: 1 }] },
-  { items: [{ productId: 'P02', quantity: 1 }] },
-  { items: [{ productId: 'P04', quantity: 5 }] },
-  { items: [{ productId: 'P08', quantity: 2 }] },
-  { items: [{ productId: 'P10', quantity: 1 }] }, // out of stock: INSUFFICIENT_STOCK (422)
-  { items: [{ productId: 'P01', quantity: 11 }] }, // above the limit: INVALID_QUANTITY (422)
+  { expect: 'ok', items: [{ productId: 'P01', quantity: 2 }] },
+  { expect: 'ok', items: [{ productId: 'P03', quantity: 1 }, { productId: 'P13', quantity: 4 }] },
+  { expect: 'ok', items: [{ productId: 'P05', quantity: 3 }, { productId: 'P05', quantity: 2 }] },
+  { expect: 'ok', items: [{ productId: 'P19', quantity: 1 }, { productId: 'P20', quantity: 5 }] },
+  { expect: 'ok', items: [{ productId: 'P11', quantity: 2 }, { productId: 'P12', quantity: 2 }, { productId: 'P16', quantity: 1 }] },
+  { expect: 'ok', items: [{ productId: 'P27', quantity: 1 }, { productId: 'P64', quantity: 3 }] },
+  { expect: 'ok', items: [{ productId: 'P45', quantity: 5 }] },
+  { expect: 'ok', items: [{ productId: 'P100', quantity: 2 }, { productId: 'P08', quantity: 2 }] },
+  { expect: 'INSUFFICIENT_STOCK', items: [{ productId: 'P10', quantity: 1 }] }, // out of stock (422)
+  { expect: 'INVALID_QUANTITY', items: [{ productId: 'P01', quantity: MAX_QUANTITY + 1 }] }, // above the cap (422)
 ]);
 
 export function parseArgs(argv) {
   const options = { ...DEFAULTS };
   const numeric = { '--requests': 'requests', '--concurrency': 'concurrency', '--warmup': 'warmup',
-    '--p95-limit-ms': 'p95LimitMs', '--timeout-ms': 'timeoutMs' };
+    '--p95-limit-ms': 'p95LimitMs', '--timeout-ms': 'timeoutMs', '--expected-products': 'expectedProducts' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = argv[i + 1];
@@ -85,15 +97,21 @@ export function percentile(samples, p) {
 
 /**
  * Classifies one response. Server errors are 5xx statuses, network failures and timeouts.
- * Business rejections are documented 422 cart outcomes. Anything else unexpected is listed apart.
+ * Business rejections are 422 cart outcomes whose code matches the cart's expected code.
+ * Anything else, including a valid cart that is rejected or a rejection with the wrong code,
+ * is unexpected and fails the run.
  */
-export function classify(operation, status, body) {
+export function classify(operation, status, body, expect = undefined) {
   if (status === null || status >= 500) return 'server_error';
   if (operation === 'catalogue') {
     return status === 200 && Array.isArray(body?.products) ? 'ok' : 'unexpected';
   }
-  if (status === 200 && body?.valid === true) return 'ok';
-  if (status === 422 && body?.valid === false && typeof body?.error?.code === 'string') return 'business_rejection';
+  if (status === 200 && body?.valid === true) {
+    return expect === undefined || expect === 'ok' ? 'ok' : 'unexpected';
+  }
+  if (status === 422 && body?.valid === false && typeof body?.error?.code === 'string') {
+    return expect === undefined || expect === body.error.code ? 'business_rejection' : 'unexpected';
+  }
   return 'unexpected';
 }
 
@@ -135,18 +153,20 @@ function requestFor(operation, index, baseUrl) {
   if (operation === 'catalogue') {
     return { url: `${baseUrl}/api/products`, init: { method: 'GET' } };
   }
+  const cart = CART_MIX[index % CART_MIX.length];
   return {
     url: `${baseUrl}/api/cart/validate`,
+    expect: cart.expect,
     init: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(CART_MIX[index % CART_MIX.length]),
+      body: JSON.stringify({ items: cart.items }),
     },
   };
 }
 
 async function timedRequest(operation, index, options) {
-  const { url, init } = requestFor(operation, index, options.baseUrl);
+  const { url, init, expect } = requestFor(operation, index, options.baseUrl);
   const started = performance.now();
   let status = null;
   let body = null;
@@ -164,7 +184,7 @@ async function timedRequest(operation, index, options) {
     error = e.name === 'TimeoutError' ? 'timeout' : (e.cause?.code ?? e.message);
   }
   const latencyMs = performance.now() - started;
-  return { operation, index, status, latencyMs, outcome: classify(operation, status, body),
+  return { operation, index, status, latencyMs, outcome: classify(operation, status, body, expect),
     errorCode: body?.error?.code ?? null, error };
 }
 
@@ -224,7 +244,7 @@ export function formatReport(result) {
   const lines = [
     `NFR-01 load test against ${result.config.baseUrl}`,
     `${result.config.concurrency} clients, ${result.config.requests} requests per operation after ${result.config.warmup} warm-up requests`,
-    `Products in catalogue: ${result.catalogueProducts} (expected ${EXPECTED_PRODUCTS})`,
+    `Products in catalogue: ${result.catalogueProducts} (expected ${result.config.expectedProducts})`,
     '',
     '| Operation | Requests | OK | Business rejections | Server errors | Unexpected | p50 ms | p95 ms | p99 ms | Max ms | Result |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -241,7 +261,7 @@ export async function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);
   if (options.help) {
     console.log('Usage: node scripts/nfr01-load-test.mjs [--base-url URL] [--requests N] [--concurrency N] '
-      + '[--warmup N] [--p95-limit-ms MS] [--out DIR] [--container NAME]');
+      + '[--warmup N] [--p95-limit-ms MS] [--out DIR] [--container NAME] [--expected-products N]');
     return 0;
   }
   const environment = describeEnvironment(options);
@@ -253,8 +273,9 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const catalogue = await (await fetch(`${options.baseUrl}/api/products`)).json();
   const catalogueProducts = catalogue.products.length;
-  if (catalogueProducts !== EXPECTED_PRODUCTS) {
-    console.warn(`Warning: the catalogue has ${catalogueProducts} products, NFR-01 specifies ${EXPECTED_PRODUCTS}.`);
+  if (catalogueProducts !== options.expectedProducts) {
+    console.warn(`Warning: the catalogue has ${catalogueProducts} products, expected ${options.expectedProducts}. `
+      + 'Start the service with CATALOGUE_SEED_FILE pointing at scripts/fixtures/nfr01-products-100.csv.');
   }
 
   const operations = [];
@@ -272,7 +293,7 @@ export async function main(argv = process.argv.slice(2)) {
     environment: { ...environment, finishedAt: new Date().toISOString() },
     catalogueProducts,
     operations,
-    pass: operations.every((o) => o.pass) && catalogueProducts === EXPECTED_PRODUCTS,
+    pass: operations.every((o) => o.pass) && catalogueProducts === options.expectedProducts,
   };
   mkdirSync(options.out, { recursive: true });
   writeFileSync(path.join(options.out, 'samples.csv'), toCsv(samples));
