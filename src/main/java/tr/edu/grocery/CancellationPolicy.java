@@ -1,10 +1,13 @@
 package tr.edu.grocery;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
 final class CancellationPolicy {
+    private static final Duration CANCELLATION_LEAD_TIME = Duration.ofHours(1);
+
     private CancellationPolicy() {
     }
 
@@ -36,6 +39,7 @@ final class CancellationPolicy {
         if (order.status() == OrderStatus.CANCELLED) {
             return Decision.ALREADY_CANCELLED;
         }
-        return now.isBefore(order.slotStart()) ? Decision.CANCEL : Decision.CANCELLATION_NOT_ALLOWED;
+        Instant cutoff = order.slotStart().minus(CANCELLATION_LEAD_TIME);
+        return now.isAfter(cutoff) ? Decision.CANCELLATION_NOT_ALLOWED : Decision.CANCEL;
     }
 }
