@@ -231,6 +231,20 @@ Link each decision to the affected issue, as the Scrum plan requires. Add a row 
 | --- | --- | --- | --- | --- |
 | 2026-12-01 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | The client confirmed the interview answers as recorded in section 7.3. | Interview record accepted; A1 to A9 updated as in section 10. | #2, #3 |
 | 2026-12-01 | Uğur Kurt (Product Owner) | Client asked for accounts and sign-in, with customers seeing and cancelling only their own orders (Q14). | **A9 decided:** sign-in with seeded synthetic customer accounts; no registration page and no real personal data. | A9, RC9, #24, #3 |
+| 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Approved CR-02: evening windows 17:00–20:00 take 3 orders, others 4. | Accepted; implemented in GDS-14. | A3, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40), #13, #14 |
+| 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q1 (section 9.1): after the delivery window, the order stays "Placed" with the note "Delivery window ended". Not "Completed", because the courier may be late. | **FB-01:** no completed or delivered state. "My orders" shows "Delivery window ended" next to a PLACED order whose window end has passed. | UR-05, SR-09, SM-01, #12 |
+| 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q2 (section 9.1): cancelled orders stay in "My orders" as "Cancelled", so the customer can check that the cancellation went through. | **FB-02:** cancelled orders stay listed with the status "Cancelled". | UR-05, UR-06, SR-09, SR-14, SM-01, #12 |
+
+### 9.1 Weekly questions
+
+The client answers 1–2 short questions a week in the same chat (Q17). Original Turkish answers are kept verbatim; the English is a translation.
+
+**Week 1, 2026-12-03.** Questions asked by Uğur Kurt; answers by Sıla Karaköse.
+
+| ID | Question | Answer (original) | Answer (English) |
+| --- | --- | --- | --- |
+| W1-Q1 | The site has no store admin screen, so nobody can mark an order as delivered. After the delivery window, should the order (a) show "Completed" automatically, (b) stay "Placed" with no delivery status, or (c) something else? | C. Teslimat saati geçince sipariş “Verildi” olarak kalsın ve yanında “Teslimat aralığı sona erdi” yazsın. Kurye gecikmiş olabilir, o yüzden “Tamamlandı” demeyelim. | C. After the delivery time, the order stays "Placed" with "Delivery window ended" next to it. The courier may be late, so do not say "Completed". |
+| W1-Q2 | Should cancelled orders (a) stay in "My orders" as "Cancelled", (b) be removed, or (c) stay for a while and then be removed? | A. İptal edilen siparişler listede “İptal edildi” olarak kalsın. Müşteri sonradan iptalin gerçekleştiğini kontrol edebilsin. | A. Cancelled orders stay in the list as "Cancelled", so the customer can later check that the cancellation went through. |
 
 ## 10. Assumptions
 
