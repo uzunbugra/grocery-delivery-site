@@ -1,13 +1,13 @@
 # Order API proposal
 
-Draft for [Q-02 and Q-04 (#43)](https://github.com/uzunbugra/grocery-delivery-site/issues/43). Alper, Yusuf and Uğur review the routes, fields and error mapping before integration. The session implementation is tracked in [#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42). Requirements are in [the SRS](SRS.md), including SR-06–SR-15, RF-01, RF-02 and FB-01.
+Draft for [Q-02 and Q-04 (#43)](https://github.com/uzunbugra/grocery-delivery-site/issues/43). Alper, Yusuf and Uğur review the routes, fields and error mapping before integration. The session implementation is tracked in [#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42). Requirements are in [the SRS](SRS.md), including SR-06–SR-15, RF-01, RF-02, FB-01 and FB-02.
 
 ## Routes and identity
 
 | Method and path | Input | Success |
 | --- | --- | --- |
 | `POST /api/orders` | JSON cart, slot and delivery contact | `201` with the committed order and a `Location: /api/orders/{reference}` header |
-| `GET /api/orders` | Server session | `200` with `{"orders":[]}` for an empty list, or the caller's orders in newest-first order |
+| `GET /api/orders` | Server session | `200` with `{"orders":[]}` for an empty list, or the caller's orders in newest-first order, including cancelled orders (FB-02) |
 | `GET /api/orders/{reference}` | Server session and order reference | `200` with the order |
 | `POST /api/orders/{reference}/cancel` | Server session and order reference, empty body | `200` with the cancelled order, including on an authorized repeat |
 
@@ -51,11 +51,15 @@ Placement, detail and cancellation return the same order shape. The list wraps t
     "start": "2026-12-09T18:00:00+03:00",
     "end": "2026-12-09T19:00:00+03:00"
   },
-  "deliveryWindowEnded": false
+  "deliveryWindowEnded": false,
+  "cancellableUntil": "2026-12-09T17:00:00+03:00",
+  "canCancel": true
 }
 ```
 
 Timestamps carry the Europe/Istanbul offset. Order status is `PLACED` or `CANCELLED`. The server derives `deliveryWindowEnded` from its current time at or after `slot.end`. The UI displays cancellation status first, then the delivery-window-ended label for a placed order whose window has ended. Order responses omit the server's owner ID, delivery address and phone.
+
+The server returns `cancellableUntil` as the slot start minus one hour. It sets `canCancel` for an owned `PLACED` order when the server clock is at or before that cutoff. The UI can use this flag when rendering the cancel button and the timestamp to display the deadline. The flag reflects the response time. The cancellation endpoint checks eligibility again before committing.
 
 ## Errors and cart recovery
 
@@ -96,4 +100,4 @@ For Q-04, disable repeated placement submits while a request is pending. If the 
 
 ## Integration sign-off
 
-After agreement, link the accepted contract from [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-10](https://github.com/uzunbugra/grocery-delivery-site/issues/10), [GDS-11](https://github.com/uzunbugra/grocery-delivery-site/issues/11) and [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12). Verify a successful placement and readback, a multi-product stock and slot rejection, owner-only access, cutoff and repeat cancellation, and readback of a committed order after replacing the container on the same volume.
+After agreement, link the accepted contract from [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-10](https://github.com/uzunbugra/grocery-delivery-site/issues/10), [GDS-11](https://github.com/uzunbugra/grocery-delivery-site/issues/11) and [GDS-12](https://github.com/uzunbugra/grocery-delivery-site/issues/12). Verify a successful placement and readback, a multi-product stock and slot rejection, owner-only access, cancelled orders retained in the list, the cutoff flag at and just after the boundary, cutoff and repeat cancellation, and readback of a committed order after replacing the container on the same volume.
