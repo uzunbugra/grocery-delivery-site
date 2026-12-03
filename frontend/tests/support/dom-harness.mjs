@@ -119,6 +119,18 @@ class MockElement extends MockNode {
     }
   }
 
+  get checked() {
+    return Boolean(this._checked);
+  }
+
+  set checked(val) {
+    this._checked = Boolean(val);
+  }
+
+  get name() {
+    return this._attrs.get('name') || '';
+  }
+
   get value() {
     return this._value;
   }
@@ -156,6 +168,8 @@ class MockElement extends MockNode {
       this._value = strVal;
     } else if (key === 'tabindex') {
       this.tabIndex = Number(strVal);
+    } else if (key === 'checked') {
+      this._checked = true;
     }
   }
 
@@ -250,7 +264,21 @@ class MockElement extends MockNode {
 
   click() {
     if (this.disabled) return;
+    // Like a browser: clicking a radio checks it, unchecks its group and fires change.
+    const isRadio = this.tagName === 'INPUT' && this.type === 'radio';
+    const changed = isRadio && !this.checked;
+    if (isRadio) {
+      for (const other of this.ownerDocument.querySelectorAll('input')) {
+        if (other !== this && other.type === 'radio' && other.name === this.name) {
+          other.checked = false;
+        }
+      }
+      this.checked = true;
+    }
     this.dispatchEvent({ type: 'click', bubbles: true });
+    if (changed) {
+      this.dispatchEvent({ type: 'change', bubbles: true });
+    }
   }
 
   focus() {

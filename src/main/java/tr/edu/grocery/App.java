@@ -25,6 +25,11 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
+        return createServer(address, catalogue, new SlotSchedule(java.time.Clock.systemUTC(), slotId -> 0));
+    }
+
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, SlotSchedule slots)
+            throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
