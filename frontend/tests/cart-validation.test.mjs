@@ -118,11 +118,14 @@ test('insufficient stock marks the affected line, keeps every quantity editable 
   assert.equal(inline.hidden, false);
   assert.match(inline.textContent, /not available/i);
   assert.match(inline.textContent, /reduce the quantity or remove/i);
+  assert.equal(inline.getAttribute('data-error-code'), 'INSUFFICIENT_STOCK');
+  assert.doesNotMatch(inline.textContent, /INSUFFICIENT_STOCK/, 'codes stay out of customer text');
 
   const summary = errorSummary(doc);
   assert.equal(summary.hidden, false);
   assert.equal(summary.getAttribute('role'), 'alert');
   assert.match(summary.textContent, /Whole milk 1 L/, 'the summary names the affected product');
+  assert.equal(summary.getAttribute('data-error-code'), 'INSUFFICIENT_STOCK');
 
   assert.equal(input.value, '4', 'requested quantity is preserved');
   assert.equal(input.disabled, false, 'quantity stays editable');
@@ -174,9 +177,9 @@ test('any cart change after a successful check removes the outdated confirmation
 test('each documented rejection code gets an actionable message (DT-01)', async () => {
   const cases = [
     {
-      response: rejection('INVALID_QUANTITY', 'Quantity must be an integer from 1 to 10', 'P2'),
+      response: rejection('INVALID_QUANTITY', 'Quantity must be an integer from 1 to 5', 'P2'),
       line: 'P2',
-      expected: /whole number from 1 to 10/i
+      expected: /whole number from 1 to 5/i
     },
     {
       response: rejection('UNKNOWN_PRODUCT', 'Unknown product', 'P2'),
