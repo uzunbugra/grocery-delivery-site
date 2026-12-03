@@ -7,7 +7,7 @@ The course asks for at least two meaningful changes, one of them to a rule that 
 | Change | Rule | Implemented before the change? | Status |
 | --- | --- | --- | --- |
 | [CR-01](#cr-01-per-product-limit-10--5) (SRS CHG-01, [#35](https://github.com/uzunbugra/grocery-delivery-site/issues/35)) | Per-product quantity limit 10 → 5 | **Yes**: the backend shipped with 10 in GDS-06 ([#28](https://github.com/uzunbugra/grocery-delivery-site/pull/28)). The GDS-05 frontend branch (#22) also had 10 but entered `main` with 5. | Implemented and regression-tested |
-| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | No; the uniform capacity of 4 is only in open PRs: GDS-12 (#39) and the GDS-09 store (#29) | Accepted; planned in GDS-14 (#14). Approval evidence pending. |
+| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | No; the uniform capacity of 4 is only in open PRs: GDS-12 (#39) and the GDS-09 store (#29) | Accepted with written approval (STAKEHOLDERS 9.3); planned in GDS-14 (#14). |
 
 CHG-02 to CHG-05 in the SRS also come from the client interview. They changed team assumptions before those rules were implemented, so this file treats them as elicitation results, not as change requests. The team still has to agree on this (see the review of #32).
 
