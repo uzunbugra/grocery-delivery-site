@@ -18,18 +18,22 @@ import static tr.edu.grocery.CancellationPolicy.OrderStatus.PLACED;
 
 class CancellationPolicyTest {
     private static final String OWNER = "customer-1";
-    private static final Instant SLOT_START = Instant.parse("2026-12-14T12:00:00Z");
+    // An 18:00 Istanbul delivery can still be cancelled at 17:00 Istanbul.
+    private static final Instant SLOT_START = Instant.parse("2026-12-14T15:00:00Z");
+    private static final Instant CUTOFF = Instant.parse("2026-12-14T14:00:00Z");
 
-    @Test
-    void allowsOwnerToCancelJustBeforeSlotStart() {
-        assertEquals(CANCEL, CancellationPolicy.evaluate(OWNER, order(PLACED), SLOT_START.minusNanos(1)));
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 0})
+    void allowsOwnerToCancelAtOrBeforeTheOneHourCutoff(long secondsFromCutoff) {
+        assertEquals(CANCEL,
+                CancellationPolicy.evaluate(OWNER, order(PLACED), CUTOFF.plusSeconds(secondsFromCutoff)));
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {0, 1})
-    void rejectsPlacedOrderAtOrAfterSlotStart(long secondsAfterStart) {
+    @ValueSource(longs = {1, 3600, 3601})
+    void rejectsFirstCancellationAfterTheOneHourCutoff(long secondsFromCutoff) {
         assertEquals(CANCELLATION_NOT_ALLOWED,
-                CancellationPolicy.evaluate(OWNER, order(PLACED), SLOT_START.plusSeconds(secondsAfterStart)));
+                CancellationPolicy.evaluate(OWNER, order(PLACED), CUTOFF.plusSeconds(secondsFromCutoff)));
     }
 
     @Test
@@ -48,9 +52,9 @@ class CancellationPolicyTest {
     @NullAndEmptySource
     @ValueSource(strings = {" ", "customer-2"})
     void hidesOrdersFromUnverifiedCallersAndOtherCustomers(String requesterId) {
-        Instant beforeStart = SLOT_START.minusSeconds(1);
-        assertEquals(ORDER_NOT_FOUND, CancellationPolicy.evaluate(requesterId, order(PLACED), beforeStart));
-        assertEquals(ORDER_NOT_FOUND, CancellationPolicy.evaluate(requesterId, order(CANCELLED), beforeStart));
+        Instant eligibleTime = CUTOFF.minusSeconds(1);
+        assertEquals(ORDER_NOT_FOUND, CancellationPolicy.evaluate(requesterId, order(PLACED), eligibleTime));
+        assertEquals(ORDER_NOT_FOUND, CancellationPolicy.evaluate(requesterId, order(CANCELLED), eligibleTime));
     }
 
     private Optional<CancellationPolicy.OrderSnapshot> order(CancellationPolicy.OrderStatus status) {
