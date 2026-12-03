@@ -1,0 +1,56 @@
+# Sprint 2 progress report (week three) — GDS-13
+
+**Status: first snapshot, 2026-12-03, before Sprint 2 starts (7 December).** The week-three report is due in Sprint 2, week 1 (7–13 December). This snapshot records the state the sprint starts from. Update section 5 at the end of week three with the results actually measured then. No measurement, review or client feedback below is claimed beyond the linked evidence.
+
+Prepared by Uğur Kurt (Product Owner). Work item: [GDS-13 #13](https://github.com/uzunbugra/grocery-delivery-site/issues/13). Sprint Goal ([SCRUM.md](SCRUM.md)): place and cancel an order while preserving stock and slot limits when requests compete.
+
+## 1. Requirement changes
+
+| Change | Status | Record |
+| --- | --- | --- |
+| CR-01: limit 10 → 5 (changes an implemented rule) | Backend and cart merged; validation message in #33 (review) | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-01-per-product-limit-10--5) |
+| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Approved by the client on 2026-12-03; GDS-14 implements it | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
+
+## 2. Integration status of Sprint 2 work
+
+| Item | Owner | Evidence on 2026-12-03 | Blocked by |
+| --- | --- | --- | --- |
+| GDS-09 placement with atomic stock and slot reservation | Alper Tekin | Draft [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29): `OrderPlacement`, in-memory and SQLite stores; PR reports 502/502 tests. No placement route yet. | ADR-0001 agreement; Q-02 route and error format |
+| GDS-10 cancellation and release | Buğra Uzun | Draft [#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25): cancellation policy; PR reports 13/13 Java tests | #29; #24 identity decision; CHG-02 (cutoff 1 h before slot start) not yet in the policy |
+| GDS-11 checkout and stale availability | Yusuf Eren Bozkurt | Not started (no PR) | Placement route from #29, Q-02 |
+| GDS-12 slot selection, order details, cancellation UI | Uğur Kurt | Draft [#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39): `GET /api/slots` and slot choice in the cart, Java 71/71, frontend 29/29 locally. Order details and cancel are not started. | #33 (base); #29 and #25 routes for the rest |
+| GDS-13 rule changes and this report | Uğur Kurt | This PR | — |
+| GDS-14 implement an approved slot rule change | Selim Kara | CR-02 approved, ready to plan | #29 and #39 merged |
+
+Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32), approved, waiting to merge) and GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), in review).
+
+## 3. Early NFR results
+
+| NFR | Target (SRS) | Result so far | Source |
+| --- | --- | --- | --- |
+| NFR-01 performance | p95 ≤ 500 ms, no server errors, 10 clients, 1,000 requests per operation | Preliminary, not the assessed release: catalogue p95 8.48 ms, cart validation p95 51.24 ms, 0 server errors (revision `20c426e`, local Docker). Finding: about 40–50 ms extra delay on cart validation, likely because `TCP_NODELAY` is off; with it on, p95 was 7.75 ms. The team has not decided on the fix. | Draft [#31](https://github.com/uzunbugra/grocery-delivery-site/pull/31) (GDS-17) |
+| NFR-02 integrity | 100 races for the last unit and the last slot place: exactly one success | PR reports, for both stores: one success in each of 100 races for the last unit and for the last slot place; 5 of 32 customers succeed for 5 units. A controlled fault (lock removed, not committed) made all 201 contention tests fail. Duplicate cancellation (100 pairs) not tested yet. | Draft [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29) (GDS-09) |
+| NFR-03 accessibility | Keyboard-only run, accessible names, errors associated or announced | Partial, not the recorded acceptance run: cart quantity errors are linked with `aria-describedby` and focus moves to them (#33); slot choice works with the arrow keys and full slots are labelled in text (#39). Checkout and cancellation do not exist yet. | #33, #39 manual checks |
+| NFR-04 installability | Clean setup in ≤ 10 minutes | Not measured yet (GDS-16, Sprint 3) | — |
+
+## 4. Risks and decisions needed
+
+| Risk or decision | Owner | Next step |
+| --- | --- | --- |
+| Q-02 route and error format for placement is not agreed. GDS-11 and the rest of GDS-12 depend on it. | Buğra (integration) with Alper and Yusuf | Agree in the first Daily Scrum of Sprint 2 |
+| #29 is large and still a draft (ADR-0001, Dockerfile and CI changes) | Alper, review by Buğra | Review ADR-0001 early in Sprint 2 |
+| CHG-02 cutoff (1 h before slot start) is not yet in the cancellation policy (#25) | Buğra | Update #25 tests before wiring |
+| CR-02 needs the slot seed in the SQLite store to change; an existing database keeps old capacities | Selim (GDS-14) | Decide migration or reset in GDS-14 |
+| Sign-in (A9) is decided but has no implementation owner | Product Owner | Assign at Sprint 2 Planning |
+
+## 5. Week-three results (to fill in by 13 December)
+
+| Item | Result |
+| --- | --- |
+| Integrated placement on `main` (route, test deployment) | |
+| Integration tests run (names, results) | |
+| NFR-01 / NFR-02 rerun on the integrated revision | |
+| Client feedback this week (date, question, answer) | |
+| Changes to the Sprint Backlog | |
+
+AI assistance: this report was drafted with AI assistance for Uğur Kurt from the linked PRs and issues. Results are quoted from those PRs; this report did not rerun them.
