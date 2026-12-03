@@ -23,6 +23,16 @@ abstract class OrderPlacementContract {
     /** Inside the one-hour lead time (SR-06, #44): previously offered, now too close to book. */
     static final DeliverySlot SOON = new DeliverySlot("S3", NOW.plusSeconds(1800), NOW.plusSeconds(5400), 4);
     static final DeliverySlot ALMOST_AN_HOUR = new DeliverySlot("S4", NOW.plusSeconds(3599), NOW.plusSeconds(7199), 4);
+    // Booking horizon (SR-06, #47). NOW is 10 December 12:00 in Istanbul (UTC+3): today and the next 2 days.
+    /** Last window of the last permitted day: 12 December 19:00-20:00 Istanbul. */
+    static final DeliverySlot LAST_DAY = new DeliverySlot("S-20261212-19",
+            Instant.parse("2026-12-12T16:00:00Z"), Instant.parse("2026-12-12T17:00:00Z"), 4);
+    /** 13 December 12:00 Istanbul: the case reproduced in #47. */
+    static final DeliverySlot TOO_FAR = new DeliverySlot("S-20261213-12",
+            Instant.parse("2026-12-13T09:00:00Z"), Instant.parse("2026-12-13T10:00:00Z"), 4);
+    /** 13 December 00:00 Istanbul, still 12 December in UTC: the Istanbul calendar date decides. */
+    static final DeliverySlot ISTANBUL_MIDNIGHT = new DeliverySlot("S-20261213-00",
+            Instant.parse("2026-12-12T21:00:00Z"), Instant.parse("2026-12-12T22:00:00Z"), 4);
     static final Catalogue CATALOGUE = new Catalogue("TRY", List.of(
             new Product("P1", "Milk", 250, 2),
             new Product("P2", "Olives", 900, 0),
@@ -35,7 +45,8 @@ abstract class OrderPlacementContract {
 
     @BeforeEach
     void setUp() {
-        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL, SOON, ALMOST_AN_HOUR));
+        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL, SOON, ALMOST_AN_HOUR,
+                LAST_DAY, TOO_FAR, ISTANBUL_MIDNIGHT));
         placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -158,6 +169,36 @@ abstract class OrderPlacementContract {
 
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
         assertEquals(1, store.slotUsage("S3"));
+    }
+
+    /** Regression for #47: the Istanbul calendar horizon is rechecked at placement for stored slots. */
+    @Test
+    void acceptsASlotOnTheLastDayOfTheBookingHorizon() {
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S-20261212-19"));
+
+        assertEquals("S-20261212-19", order.slotId());
+        assertEquals(1, store.slotUsage("S-20261212-19"));
+    }
+
+    @Test
+    void rejectsStoredSlotsAfterTheLastDayOfTheBookingHorizon() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-12",
+                List.of(new CartLine("P3", 1)), "S-20261213-12");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-00",
+                List.of(new CartLine("P3", 1)), "S-20261213-00");
+        assertEquals(0, store.slotUsage("S-20261213-12"));
+        assertEquals(0, store.slotUsage("S-20261213-00"));
+    }
+
+    @Test
+    void rechecksTheHorizonWithTheServerClockAtPlacement() {
+        // On 11 December the 13 December slot is inside the horizon; on 10 December it is not.
+        Clock nextDay = Clock.fixed(NOW.plusSeconds(24 * 3600), ZoneOffset.UTC);
+        placed(new OrderPlacement(CATALOGUE, store, nextDay).place("a", List.of(new CartLine("P3", 1)), "S-20261213-12"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-12",
+                List.of(new CartLine("P3", 1)), "S-20261213-12");
+        assertEquals(1, store.slotUsage("S-20261213-12"));
     }
 
     @Test
