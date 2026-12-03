@@ -1,6 +1,7 @@
 package tr.edu.grocery;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,6 +17,11 @@ import java.util.Objects;
 public final class OrderPlacement {
     /** One source for the per-product cap so placement and cart validation cannot drift (CR-01, #35). */
     static final int MAX_QUANTITY = CartValidator.MAX_QUANTITY;
+    /**
+     * A slot can be booked only if it starts at least this long after the server time at placement
+     * (SR-06, A3, #44). The same rule decides which windows are offered (GDS-12, #39).
+     */
+    static final Duration LEAD_TIME = Duration.ofHours(1);
 
     private final Catalogue catalogue;
     private final ReservationStore store;
@@ -92,6 +98,10 @@ public final class OrderPlacement {
         }
         if (!now.isBefore(slot.start())) {
             return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " has already started.", slotId);
+        }
+        if (slot.start().isBefore(now.plus(LEAD_TIME))) {
+            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
+                    + " starts in less than one hour and can no longer be booked.", slotId);
         }
         for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
             int available = tx.availableStock(entry.getKey());
