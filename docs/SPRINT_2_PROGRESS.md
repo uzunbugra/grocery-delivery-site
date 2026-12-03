@@ -18,18 +18,23 @@ Client clarifications that do not change an existing rule (weekly questions, 202
 
 Both refine the GDS-12 acceptance criterion "the order page reflects completion or cancellation".
 
+Client review of SRS v0.4 (revision `a353194`, 2026-12-03, [STAKEHOLDERS.md section 9.2](STAKEHOLDERS.md#92-client-review-of-srs-v04)): approved with two clarifications.
+
+- **RF-01** confirms SR-13: if the chosen window fills before confirmation, no order is created and the customer chooses another window.
+- **RF-02** changes a documented boundary: cancellation is also allowed exactly 1 hour before slot start. A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 say "strictly before" and must say "at or before". The policy in #25 rejects at the cutoff, so its boundary test must change.
+
 ## 2. Integration status of Sprint 2 work
 
 | Item | Owner | Evidence on 2026-12-03 | Blocked by |
 | --- | --- | --- | --- |
 | GDS-09 placement with atomic stock and slot reservation | Alper Tekin | Draft [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29): `OrderPlacement`, in-memory and SQLite stores; PR reports 502/502 tests. No placement route yet. | ADR-0001 agreement; Q-02 route and error format |
-| GDS-10 cancellation and release | Buğra Uzun | Draft [#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25): cancellation policy; PR reports 13/13 Java tests | #29; #24 identity decision; CHG-02 (cutoff 1 h before slot start) not yet in the policy |
+| GDS-10 cancellation and release | Buğra Uzun | Draft [#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25): cancellation policy; PR reports 13/13 Java tests | #29; #24 identity decision; CHG-02 (cutoff 1 h before slot start, inclusive per RF-02) not yet in the policy |
 | GDS-11 checkout and stale availability | Yusuf Eren Bozkurt | Not started (no PR) | Placement route from #29, Q-02 |
 | GDS-12 slot selection, order details, cancellation UI | Uğur Kurt | Draft [#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39): `GET /api/slots` and slot choice in the cart, Java 71/71, frontend 29/29 locally. Order details and cancel are not started; their display rules are now settled by FB-01 and FB-02. | #33 (base); #29 and #25 routes for the rest |
 | GDS-13 rule changes and this report | Uğur Kurt | This PR | — |
 | GDS-14 implement an approved slot rule change | Selim Kara | CR-02 approved, ready to plan | #29 and #39 merged |
 
-Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32), approved, waiting to merge) and GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), in review).
+Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32), approved by the Product Owner and reviewed by the client with RF-01 and RF-02; RF-02 must be applied, then merge) and GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), in review).
 
 ## 3. Early NFR results
 
@@ -46,7 +51,8 @@ Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/g
 | --- | --- | --- |
 | Q-02 route and error format for placement is not agreed. GDS-11 and the rest of GDS-12 depend on it. | Buğra (integration) with Alper and Yusuf | Agree in the first Daily Scrum of Sprint 2 |
 | #29 is large and still a draft (ADR-0001, Dockerfile and CI changes) | Alper, review by Buğra | Review ADR-0001 early in Sprint 2 |
-| CHG-02 cutoff (1 h before slot start) is not yet in the cancellation policy (#25) | Buğra | Update #25 tests before wiring |
+| CHG-02 cutoff (1 h before slot start) is not yet in the cancellation policy (#25). RF-02 makes the cutoff inclusive: cancelling exactly 1 h before succeeds, 1 h minus 1 s before is rejected. | Buğra | Update #25 boundary tests before wiring |
+| RF-02 is not yet in the SRS | Selim (GDS-03) | Change A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 in #32 before merge, or in v0.5 |
 | CR-02 needs the slot seed in the SQLite store to change; an existing database keeps old capacities | Selim (GDS-14) | Decide migration or reset in GDS-14 |
 | Sign-in (A9) is decided but has no implementation owner | Product Owner | Assign at Sprint 2 Planning |
 

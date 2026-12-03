@@ -234,6 +234,7 @@ Link each decision to the affected issue, as the Scrum plan requires. Add a row 
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Approved CR-02: evening windows 17:00–20:00 take 3 orders, others 4. | Accepted; implemented in GDS-14. | A3, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40), #13, #14 |
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q1 (section 9.1): after the delivery window, the order stays "Placed" with the note "Delivery window ended". Not "Completed", because the courier may be late. | **FB-01:** no completed or delivered state. "My orders" shows "Delivery window ended" next to a PLACED order whose window end has passed. | UR-05, SR-09, SM-01, #12 |
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q2 (section 9.1): cancelled orders stay in "My orders" as "Cancelled", so the customer can check that the cancellation went through. | **FB-02:** cancelled orders stay listed with the status "Cancelled". | UR-05, UR-06, SR-09, SR-14, SM-01, #12 |
+| 2026-12-03 | Sıla Karaköse (client role-player and independent reviewer), Uğur Kurt (Product Owner) | Review of SRS v0.4 at revision `a353194` (PR #32), through a Turkish summary of the business rules (section 9.2). Approved with two clarifications; the other items are correct. | **RF-01:** confirms SR-13. If the chosen window fills before confirmation, no order is created and the customer chooses another window. **RF-02:** cancellation is also allowed **exactly** 1 hour before slot start (the cutoff is inclusive), and the freed place goes to another customer while the window is still open. The SRS must change "strictly before the cutoff" to "at or before". | RF-01: SR-06, SR-13, UR-03. RF-02: A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03, V-06, #10, #12, PR #25, #32 |
 
 ### 9.1 Weekly questions
 
@@ -245,6 +246,24 @@ The client answers 1–2 short questions a week in the same chat (Q17). Original
 | --- | --- | --- | --- |
 | W1-Q1 | The site has no store admin screen, so nobody can mark an order as delivered. After the delivery window, should the order (a) show "Completed" automatically, (b) stay "Placed" with no delivery status, or (c) something else? | C. Teslimat saati geçince sipariş “Verildi” olarak kalsın ve yanında “Teslimat aralığı sona erdi” yazsın. Kurye gecikmiş olabilir, o yüzden “Tamamlandı” demeyelim. | C. After the delivery time, the order stays "Placed" with "Delivery window ended" next to it. The courier may be late, so do not say "Completed". |
 | W1-Q2 | Should cancelled orders (a) stay in "My orders" as "Cancelled", (b) be removed, or (c) stay for a while and then be removed? | A. İptal edilen siparişler listede “İptal edildi” olarak kalsın. Müşteri sonradan iptalin gerçekleştiğini kontrol edebilsin. | A. Cancelled orders stay in the list as "Cancelled", so the customer can later check that the cancellation went through. |
+
+### 9.2 Client review of SRS v0.4
+
+On 2026-12-03 Uğur Kurt sent Sıla Karaköse a Turkish summary of the SRS v0.4 business rules, at revision `a353194` of PR #32 (A1–A9 and UR-01–UR-06), in ten items: catalogue, quantity limit, cart and confirmation, delivery windows, cancellation, price and payment, accounts, My orders, address and phone, error messages. It also said that CR-02, FB-01 and FB-02 would be added in the next version. The question was: "Are these rules correct? If not, give the item number and the correct rule."
+
+Answer (original):
+
+> Merhaba! 🙂 SRS 0.4 özetini iki küçük netleştirmeyle onaylıyorum.
+>
+> 4. Teslimat saatleri: Müşterinin seçtiği aralık siparişi onaylayana kadar dolarsa sipariş oluşturulmasın. Müşteriden başka bir aralık seçmesi istensin.
+>
+> 5. İptal: Tam bir saat kala da iptal edilebilsin. Örneğin 18.00–19.00 siparişi 17.00’de iptal edilebilir. Boşalan yer, aralık hâlâ yeni siparişe açıksa başka bir müşteriye sunulsun.
+>
+> Diğer maddeler uygun. Notta saydığınız üç değişikliğin bir sonraki sürüme eklenmesi de uygun.
+
+Answer (English): I approve the SRS 0.4 summary with two small clarifications. (4) If the window the customer chose fills before they confirm, no order is created and the customer is asked to choose another window. (5) Cancellation is also allowed exactly one hour before; for example, an 18:00–19:00 order can be cancelled at 17:00. The freed place is offered to another customer if the window is still open for new orders. The other items are fine. Adding the three changes listed in the note in the next version is also fine.
+
+Findings: RF-01 and RF-02 in the table above. RF-02 changes the cutoff boundary in A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 from exclusive to inclusive. With the one-hour lead time (A3), a window is still bookable exactly 1 hour before it starts, so a place freed at 17:00 can be booked for the 18:00 window at once.
 
 ## 10. Assumptions
 
