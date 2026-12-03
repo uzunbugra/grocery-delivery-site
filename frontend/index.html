@@ -4,11 +4,1399 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Grocery Delivery Site</title>
+    <style>
+      :root {
+        --bg: #f6f8f7;
+        --surface: #ffffff;
+        --surface-muted: #f0f4f2;
+        --text: #15221b;
+        --text-muted: #4a5d52;
+        --border: #cdd8d1;
+        --primary: #146c43;
+        --primary-hover: #0f5534;
+        --danger: #b42318;
+        --danger-bg: #fef3f2;
+        --danger-border: #fecdca;
+        --focus: #0f5cc0;
+        --badge-in-bg: #e7f6ec;
+        --badge-in-text: #0f5534;
+        --badge-out-bg: #f2f4f7;
+        --badge-out-text: #475467;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 1rem;
+        top: -4rem;
+        background: var(--text);
+        color: #ffffff;
+        padding: 0.6rem 1rem;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 600;
+        z-index: 100;
+      }
+
+      .skip-link:focus {
+        top: 1rem;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.5rem 1.25rem 3rem;
+      }
+
+      h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.9rem;
+        line-height: 1.2;
+      }
+
+      .page-subtitle {
+        margin: 0 0 1.25rem;
+        color: var(--text-muted);
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      @media (max-width: 820px) {
+        .workspace-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+      }
+
+      .panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+
+      .panel-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        padding: 0.45rem 0.85rem;
+        font-weight: 600;
+        transition: background-color 0.15s ease;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+
+      .btn-secondary {
+        background: var(--surface-muted);
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: #e2e9e5;
+      }
+
+      .btn-danger {
+        background: #ffffff;
+        color: var(--danger);
+        border-color: var(--danger-border);
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: var(--danger-bg);
+      }
+
+      .catalogue-list,
+      .cart-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .catalogue-list {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      }
+
+      .product-card,
+      .cart-line {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.95rem;
+        background: var(--surface);
+      }
+
+      .product-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+
+      .product-title {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+
+      .product-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .product-price {
+        font-weight: 700;
+        font-size: 1.05rem;
+      }
+
+      .stock-badge {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .stock-badge.in-stock {
+        background: var(--badge-in-bg);
+        color: var(--badge-in-text);
+      }
+
+      .stock-badge.out-of-stock {
+        background: var(--badge-out-bg);
+        color: var(--badge-out-text);
+      }
+
+      .state-box {
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        padding: 1.25rem;
+        background: var(--surface-muted);
+      }
+
+      .alert-box {
+        border: 1px solid var(--danger-border);
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .alert-box p {
+        margin: 0 0 0.5rem;
+      }
+
+      .alert-box p:last-child {
+        margin-bottom: 0;
+      }
+
+      .cart-line-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .cart-line-name {
+        font-weight: 700;
+      }
+
+      .cart-line-unit {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      .cart-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        margin-top: 0.5rem;
+      }
+
+      .qty-input {
+        width: 4.25rem;
+        padding: 0.4rem 0.5rem;
+        font: inherit;
+        text-align: center;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+
+      .qty-input[aria-invalid="true"] {
+        border-color: var(--danger);
+        background: var(--danger-bg);
+      }
+
+      .field-error {
+        margin: 0.45rem 0 0;
+        color: var(--danger);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .cart-summary {
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+
+      .notice-note {
+        margin: 0 0 0.85rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
+      .cart-actions {
+        margin-top: 1rem;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .validation-result:empty {
+        display: none;
+      }
+
+      .validation-result {
+        margin-top: 0.85rem;
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--text);
+      }
+
+      .validation-result[data-result="valid"] {
+        border-color: var(--primary);
+        background: var(--badge-in-bg);
+        color: var(--badge-in-text);
+        font-weight: 600;
+      }
+
+      .validation-result[data-result="valid"]::before {
+        content: "\2713\00a0";
+      }
+
+      .validation-result[data-result="invalid"] {
+        border-color: var(--danger-border);
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+
+      #cart-section[aria-busy="true"] .cart-list {
+        opacity: 0.7;
+      }
+    </style>
   </head>
   <body>
+    <a class="skip-link" href="#catalogue-section">Skip to catalogue</a>
     <main>
       <h1>Grocery Delivery Site</h1>
-      <p>The grocery catalogue will be available in the first sprint increment.</p>
+      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate">
+        <p id="non-reservation-note" class="page-subtitle">
+          Simulated local grocery delivery store. Editing or validating your cart does not reserve stock or delivery slots.
+        </p>
+        <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+
+        <div class="workspace-grid">
+          <section id="catalogue-section" class="panel" aria-labelledby="catalogue-heading">
+            <div class="panel-header">
+              <h2 id="catalogue-heading">Product Catalogue</h2>
+              <button id="reload-catalogue-btn" class="btn-secondary" type="button">Refresh catalogue</button>
+            </div>
+            <div id="catalogue-region" aria-live="polite">
+              <p class="state-box">Loading grocery catalogue…</p>
+            </div>
+          </section>
+
+          <aside id="cart-section" class="panel" aria-labelledby="cart-heading">
+            <div class="panel-header">
+              <h2 id="cart-heading" tabindex="-1">Your Cart</h2>
+            </div>
+            <p id="cart-limit-note" class="notice-note">Quantities must be whole numbers from 1 to 5 per product.</p>
+            <div id="cart-error-summary" class="alert-box" role="alert" aria-live="assertive" hidden></div>
+            <div id="cart-region">
+              <p id="cart-empty" class="state-box" role="status" tabindex="-1">Your cart is empty.</p>
+            </div>
+            <div class="cart-actions">
+              <button id="validate-cart-btn" class="btn-primary" type="button" disabled>Check cart</button>
+            </div>
+            <div id="cart-validation-result" class="validation-result" role="status" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
     </main>
+
+    <script id="grocery-app-script">
+      (function (root) {
+        'use strict';
+
+        var MIN_QUANTITY = 1;
+        var MAX_QUANTITY = 5;
+        var DEFAULT_CURRENCY = 'TRY';
+
+        function getCurrencyFractionDigits(currencyCode) {
+          try {
+            var opts = new Intl.NumberFormat('en-US', {
+              style: 'currency',
+              currency: currencyCode
+            }).resolvedOptions();
+            if (typeof opts.maximumFractionDigits === 'number') {
+              return opts.maximumFractionDigits;
+            }
+          } catch (err) {
+            // Fall back to 2 decimals for unrecognized currency codes
+          }
+          return 2;
+        }
+
+        function formatMoney(minorUnits, currency) {
+          var code = typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : DEFAULT_CURRENCY;
+          var amount = Number(minorUnits);
+          if (!Number.isFinite(amount) || amount < 0) {
+            amount = 0;
+          }
+          amount = Math.round(amount);
+          var digits = getCurrencyFractionDigits(code);
+          if (digits === 0) {
+            return String(amount) + ' ' + code;
+          }
+          var divisor = Math.pow(10, digits);
+          var whole = Math.floor(amount / divisor);
+          var frac = String(amount % divisor).padStart(digits, '0');
+          return whole + '.' + frac + ' ' + code;
+        }
+
+        function normalizeProduct(raw, fallbackCurrency) {
+          if (!raw || typeof raw !== 'object') {
+            return null;
+          }
+          var productId = raw.productId !== undefined ? raw.productId : raw.id;
+          if (productId === undefined || productId === null || String(productId).trim() === '') {
+            return null;
+          }
+          var name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : String(productId);
+          var rawPrice = raw.unitPriceMinor !== undefined ? raw.unitPriceMinor : raw.priceMinor;
+          var unitPriceMinor = Number.isInteger(rawPrice) && rawPrice >= 0 ? rawPrice : Math.max(0, Math.round(Number(rawPrice) || 0));
+          var currency = typeof raw.currency === 'string' && raw.currency.trim()
+            ? raw.currency.trim().toUpperCase()
+            : (fallbackCurrency || DEFAULT_CURRENCY);
+
+          var inStock;
+          if (typeof raw.inStock === 'boolean') {
+            inStock = raw.inStock;
+          } else if (typeof raw.available === 'boolean') {
+            inStock = raw.available;
+          } else if (typeof raw.availableStock === 'number') {
+            inStock = raw.availableStock > 0;
+          } else {
+            inStock = false;
+          }
+
+          return {
+            productId: String(productId).trim(),
+            name: name,
+            unitPriceMinor: unitPriceMinor,
+            currency: currency,
+            inStock: inStock
+          };
+        }
+
+        function normalizeCataloguePayload(payload) {
+          var list = [];
+          var fallbackCurrency = DEFAULT_CURRENCY;
+          if (Array.isArray(payload)) {
+            list = payload;
+          } else if (payload && typeof payload === 'object' && Array.isArray(payload.products)) {
+            list = payload.products;
+            if (typeof payload.currency === 'string' && payload.currency.trim()) {
+              fallbackCurrency = payload.currency.trim().toUpperCase();
+            }
+          } else {
+            throw new Error('Malformed catalogue payload');
+          }
+
+          var seen = new Set();
+          var normalized = [];
+          for (var i = 0; i < list.length; i += 1) {
+            var item = normalizeProduct(list[i], fallbackCurrency);
+            if (item && !seen.has(item.productId)) {
+              seen.add(item.productId);
+              normalized.push(item);
+            }
+          }
+          return normalized;
+        }
+
+        function validateQuantityInput(rawValue) {
+          var raw = String(rawValue === undefined || rawValue === null ? '' : rawValue);
+          var trimmed = raw.trim();
+          if (!trimmed || !/^\d+$/.test(trimmed)) {
+            return {
+              valid: false,
+              code: 'INVALID_QUANTITY',
+              message: 'Enter a whole number from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + '.'
+            };
+          }
+          var parsed = Number(trimmed);
+          if (!Number.isInteger(parsed) || parsed < MIN_QUANTITY || parsed > MAX_QUANTITY) {
+            return {
+              valid: false,
+              code: 'INVALID_QUANTITY',
+              message: 'Quantity must be between ' + MIN_QUANTITY + ' and ' + MAX_QUANTITY + '.'
+            };
+          }
+          return {
+            valid: true,
+            quantity: parsed,
+            code: null,
+            message: null
+          };
+        }
+
+        function createEl(doc, tag, attrs, text) {
+          var el = doc.createElement(tag);
+          if (attrs) {
+            var keys = Object.keys(attrs);
+            for (var i = 0; i < keys.length; i += 1) {
+              var k = keys[i];
+              var v = attrs[k];
+              if (v === undefined || v === null || v === false) continue;
+              if (k === 'className') {
+                el.className = v;
+              } else if (k === 'disabled') {
+                el.disabled = Boolean(v);
+              } else if (k === 'hidden') {
+                el.hidden = Boolean(v);
+                if (v) el.setAttribute('hidden', '');
+              } else if (k === 'value') {
+                el.value = String(v);
+              } else {
+                el.setAttribute(k, String(v));
+              }
+            }
+          }
+          if (text !== undefined && text !== null) {
+            el.textContent = String(text);
+          }
+          return el;
+        }
+
+        function createGroceryApp(options) {
+          var opts = options || {};
+          var doc = opts.document || root.document;
+          var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
+          var appRoot = doc.getElementById('app');
+          var apiUrl = opts.apiUrl || (appRoot && appRoot.getAttribute('data-catalogue-url')) || '/api/products';
+          var validateUrl = opts.validateUrl || (appRoot && appRoot.getAttribute('data-validate-url')) || '/api/cart/validate';
+
+          var catalogueRegion = doc.getElementById('catalogue-region');
+          var reloadBtn = doc.getElementById('reload-catalogue-btn');
+          var cartSection = doc.getElementById('cart-section');
+          var cartLimitNote = doc.getElementById('cart-limit-note');
+          var cartRegion = doc.getElementById('cart-region');
+          var cartErrorSummary = doc.getElementById('cart-error-summary');
+          var liveStatus = doc.getElementById('live-status');
+          var validateBtn = doc.getElementById('validate-cart-btn');
+          var validationResult = doc.getElementById('cart-validation-result');
+
+          if (cartLimitNote) {
+            cartLimitNote.textContent = 'Quantities must be whole numbers from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + ' per product.';
+          }
+
+          var state = {
+            catalogueStatus: 'idle',
+            catalogueError: null,
+            products: [],
+            productById: new Map(),
+            cartOrder: [],
+            cartLines: new Map(),
+            cartLevelError: null,
+            cartLevelErrorCode: null,
+            // GDS-07: result of the last server check of the current cart.
+            // status: idle | pending | valid | invalid | failed
+            cartVersion: 0,
+            validation: { status: 'idle', message: '', error: null, errorCode: null }
+          };
+
+          // A line shows its local input error first, otherwise the server's verdict.
+          function lineMessage(line) {
+            return line.error || line.serverError || null;
+          }
+
+          function lineErrorCode(line) {
+            if (line.error) return line.errorCode || null;
+            return line.serverError ? line.serverErrorCode || null : null;
+          }
+
+          function announce(message) {
+            if (liveStatus) {
+              liveStatus.textContent = message;
+            }
+          }
+
+          function emitCartChanged() {
+            invalidateValidation();
+            if (appRoot && typeof appRoot.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
+              appRoot.dispatchEvent(new root.CustomEvent('grocery:cart-changed', {
+                bubbles: true,
+                detail: { items: getCartPayload() }
+              }));
+            }
+          }
+
+          function renderCatalogue() {
+            if (!catalogueRegion) return;
+
+            if (state.catalogueStatus === 'loading') {
+              catalogueRegion.setAttribute('aria-busy', 'true');
+              if (reloadBtn) reloadBtn.disabled = true;
+              catalogueRegion.replaceChildren(
+                createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Loading grocery catalogue…')
+              );
+              return;
+            }
+
+            catalogueRegion.removeAttribute('aria-busy');
+            if (reloadBtn) reloadBtn.disabled = false;
+
+            if (state.catalogueStatus === 'error') {
+              var errBox = createEl(doc, 'div', { className: 'alert-box', role: 'alert' });
+              errBox.appendChild(createEl(doc, 'p', null, state.catalogueError || 'Could not load the grocery catalogue.'));
+              errBox.appendChild(
+                createEl(doc, 'button', {
+                  type: 'button',
+                  className: 'btn-secondary',
+                  'data-action': 'retry-catalogue'
+                }, 'Retry loading catalogue')
+              );
+              catalogueRegion.replaceChildren(errBox);
+              return;
+            }
+
+            if (state.products.length === 0) {
+              catalogueRegion.replaceChildren(
+                createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'No products are currently available in the catalogue.')
+              );
+              return;
+            }
+
+            var listEl = createEl(doc, 'ul', { id: 'catalogue-list', className: 'catalogue-list' });
+            for (var i = 0; i < state.products.length; i += 1) {
+              var product = state.products[i];
+              var card = createEl(doc, 'li', {
+                className: 'product-card',
+                'data-product-card': product.productId
+              });
+
+              card.appendChild(createEl(doc, 'h3', { className: 'product-title' }, product.name));
+
+              var meta = createEl(doc, 'div', { className: 'product-meta' });
+              meta.appendChild(createEl(doc, 'span', { className: 'product-price' }, formatMoney(product.unitPriceMinor, product.currency)));
+              meta.appendChild(
+                createEl(
+                  doc,
+                  'span',
+                  { className: 'stock-badge ' + (product.inStock ? 'in-stock' : 'out-of-stock') },
+                  product.inStock ? 'In stock' : 'Out of stock'
+                )
+              );
+              card.appendChild(meta);
+
+              var addBtn = createEl(
+                doc,
+                'button',
+                {
+                  type: 'button',
+                  className: 'btn-primary',
+                  'data-action': 'add-to-cart',
+                  'data-product-id': product.productId,
+                  disabled: !product.inStock,
+                  'aria-label': product.inStock ? 'Add ' + product.name + ' to cart' : product.name + ' is out of stock'
+                },
+                product.inStock ? 'Add to cart' : 'Unavailable'
+              );
+              card.appendChild(addBtn);
+              listEl.appendChild(card);
+            }
+
+            catalogueRegion.replaceChildren(listEl);
+          }
+
+          function renderCartErrorSummary() {
+            if (!cartErrorSummary) return;
+            var messages = [];
+            var summaryCode = state.cartLevelError ? state.cartLevelErrorCode : null;
+            if (state.cartLevelError) {
+              messages.push(state.cartLevelError);
+            }
+            if (state.validation.error) {
+              messages.push(state.validation.error);
+              if (!summaryCode) {
+                summaryCode = state.validation.errorCode;
+              }
+            }
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              if (line && lineMessage(line)) {
+                var product = state.productById.get(pid);
+                var label = product ? product.name : pid;
+                messages.push(label + ': ' + lineMessage(line));
+                if (!summaryCode && lineErrorCode(line)) {
+                  summaryCode = lineErrorCode(line);
+                }
+              }
+            }
+
+            if (messages.length === 0) {
+              cartErrorSummary.hidden = true;
+              cartErrorSummary.setAttribute('hidden', '');
+              cartErrorSummary.removeAttribute('data-error-code');
+              cartErrorSummary.replaceChildren();
+              return;
+            }
+
+            cartErrorSummary.hidden = false;
+            cartErrorSummary.removeAttribute('hidden');
+            if (summaryCode) {
+              cartErrorSummary.setAttribute('data-error-code', summaryCode);
+            } else {
+              cartErrorSummary.removeAttribute('data-error-code');
+            }
+            var nodes = [];
+            for (var j = 0; j < messages.length; j += 1) {
+              nodes.push(createEl(doc, 'p', null, messages[j]));
+            }
+            cartErrorSummary.replaceChildren.apply(cartErrorSummary, nodes);
+          }
+
+          function computeCartTotals() {
+            var totalMinor = 0;
+            var currency = DEFAULT_CURRENCY;
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              var product = state.productById.get(pid);
+              if (line && product) {
+                currency = product.currency;
+                if (!line.error && Number.isInteger(line.quantity)) {
+                  totalMinor += product.unitPriceMinor * line.quantity;
+                }
+              }
+            }
+            return { totalMinor: totalMinor, currency: currency };
+          }
+
+          function renderCart() {
+            if (!cartRegion) return;
+            renderCartErrorSummary();
+
+            renderValidation();
+
+            if (state.cartOrder.length === 0) {
+              cartRegion.replaceChildren(
+                createEl(doc, 'p', { id: 'cart-empty', className: 'state-box', role: 'status', tabindex: '-1' }, 'Your cart is empty.')
+              );
+              return;
+            }
+
+            var listEl = createEl(doc, 'ul', { id: 'cart-list', className: 'cart-list' });
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              var product = state.productById.get(pid);
+              if (!line || !product) continue;
+
+              var li = createEl(doc, 'li', { className: 'cart-line', 'data-product-id': pid });
+              var top = createEl(doc, 'div', { className: 'cart-line-top' });
+              top.appendChild(createEl(doc, 'span', { className: 'cart-line-name' }, product.name));
+              var lineTotalText = !line.error && Number.isInteger(line.quantity)
+                ? formatMoney(product.unitPriceMinor * line.quantity, product.currency)
+                : '—';
+              top.appendChild(createEl(doc, 'span', { className: 'cart-line-total', 'data-line-total': pid }, lineTotalText));
+              li.appendChild(top);
+
+              li.appendChild(
+                createEl(doc, 'div', { className: 'cart-line-unit' }, formatMoney(product.unitPriceMinor, product.currency) + ' each')
+              );
+
+              var inputId = 'qty-' + pid;
+              var errId = 'qty-error-' + pid;
+              var controls = createEl(doc, 'div', { className: 'cart-controls' });
+
+              controls.appendChild(
+                createEl(doc, 'label', { for: inputId, className: 'sr-only' }, 'Quantity for ' + product.name)
+              );
+
+              var numericQty = Number.isInteger(line.quantity) ? line.quantity : MIN_QUANTITY;
+              controls.appendChild(
+                createEl(
+                  doc,
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn-secondary',
+                    'data-action': 'decrement',
+                    'data-product-id': pid,
+                    disabled: !line.error && numericQty <= MIN_QUANTITY,
+                    'aria-label': 'Decrease quantity of ' + product.name
+                  },
+                  '−'
+                )
+              );
+
+              var inputAttrs = {
+                id: inputId,
+                className: 'qty-input',
+                type: 'number',
+                inputmode: 'numeric',
+                min: MIN_QUANTITY,
+                max: MAX_QUANTITY,
+                step: 1,
+                'data-action': 'quantity-input',
+                'data-product-id': pid,
+                value: line.rawValue
+              };
+              if (lineMessage(line)) {
+                inputAttrs['aria-invalid'] = 'true';
+                inputAttrs['aria-describedby'] = errId;
+              }
+              var qtyInput = createEl(doc, 'input', inputAttrs);
+              qtyInput.value = line.rawValue;
+              controls.appendChild(qtyInput);
+
+              controls.appendChild(
+                createEl(
+                  doc,
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn-secondary',
+                    'data-action': 'increment',
+                    'data-product-id': pid,
+                    disabled: !line.error && numericQty >= MAX_QUANTITY,
+                    'aria-label': 'Increase quantity of ' + product.name
+                  },
+                  '+'
+                )
+              );
+
+              controls.appendChild(
+                createEl(
+                  doc,
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn-danger',
+                    'data-action': 'remove',
+                    'data-product-id': pid,
+                    'aria-label': 'Remove ' + product.name + ' from cart'
+                  },
+                  'Remove'
+                )
+              );
+
+              li.appendChild(controls);
+
+              var inlineErr = createEl(
+                doc,
+                'p',
+                {
+                  id: errId,
+                  className: 'field-error',
+                  role: 'alert',
+                  'data-error-code': lineErrorCode(line),
+                  hidden: !lineMessage(line)
+                },
+                lineMessage(line) || ''
+              );
+              li.appendChild(inlineErr);
+              listEl.appendChild(li);
+            }
+
+            var totals = computeCartTotals();
+            var summaryRow = createEl(doc, 'div', { id: 'cart-total', className: 'cart-summary' });
+            summaryRow.appendChild(createEl(doc, 'span', null, 'Estimated total'));
+            summaryRow.appendChild(createEl(doc, 'span', { 'data-cart-total-value': 'true' }, formatMoney(totals.totalMinor, totals.currency)));
+
+            cartRegion.replaceChildren(listEl, summaryRow);
+          }
+
+          function updateCartLineInPlace(productId) {
+            var line = state.cartLines.get(productId);
+            var product = state.productById.get(productId);
+            if (!line || !product || !cartRegion) return false;
+
+            var li = cartRegion.querySelector('li[data-product-id="' + productId + '"]');
+            if (!li) return false;
+
+            var input = li.querySelector('[data-action="quantity-input"]');
+            var errEl = doc.getElementById('qty-error-' + productId);
+            var decBtn = li.querySelector('[data-action="decrement"]');
+            var incBtn = li.querySelector('[data-action="increment"]');
+            var lineTotalEl = li.querySelector('[data-line-total="' + productId + '"]');
+            var cartTotalEl = cartRegion.querySelector('[data-cart-total-value]');
+
+            if (input) {
+              if (input.value !== line.rawValue) {
+                input.value = line.rawValue;
+              }
+              if (lineMessage(line)) {
+                input.setAttribute('aria-invalid', 'true');
+                input.setAttribute('aria-describedby', 'qty-error-' + productId);
+              } else {
+                input.removeAttribute('aria-invalid');
+                input.removeAttribute('aria-describedby');
+              }
+            }
+
+            if (errEl) {
+              if (lineMessage(line)) {
+                errEl.hidden = false;
+                errEl.removeAttribute('hidden');
+                if (lineErrorCode(line)) {
+                  errEl.setAttribute('data-error-code', lineErrorCode(line));
+                } else {
+                  errEl.removeAttribute('data-error-code');
+                }
+                errEl.textContent = lineMessage(line);
+              } else {
+                errEl.hidden = true;
+                errEl.setAttribute('hidden', '');
+                errEl.removeAttribute('data-error-code');
+                errEl.textContent = '';
+              }
+            }
+
+            var numericQty = Number.isInteger(line.quantity) ? line.quantity : MIN_QUANTITY;
+            if (decBtn) decBtn.disabled = !line.error && numericQty <= MIN_QUANTITY;
+            if (incBtn) incBtn.disabled = !line.error && numericQty >= MAX_QUANTITY;
+
+            if (lineTotalEl) {
+              lineTotalEl.textContent = !line.error && Number.isInteger(line.quantity)
+                ? formatMoney(product.unitPriceMinor * line.quantity, product.currency)
+                : '—';
+            }
+
+            if (cartTotalEl) {
+              var totals = computeCartTotals();
+              cartTotalEl.textContent = formatMoney(totals.totalMinor, totals.currency);
+            }
+
+            renderCartErrorSummary();
+            return true;
+          }
+
+          async function loadCatalogue() {
+            if (typeof fetchFn !== 'function') {
+              state.catalogueStatus = 'error';
+              state.catalogueError = 'Catalogue service client is unavailable.';
+              renderCatalogue();
+              return;
+            }
+
+            state.catalogueStatus = 'loading';
+            state.catalogueError = null;
+            renderCatalogue();
+
+            try {
+              var response = await fetchFn(apiUrl, { headers: { Accept: 'application/json' } });
+              if (!response || !response.ok) {
+                throw new Error('Catalogue request failed with status ' + (response ? response.status : 'unknown'));
+              }
+              var payload = await response.json();
+              var products = normalizeCataloguePayload(payload);
+              state.products = products;
+              state.productById = new Map();
+              for (var i = 0; i < products.length; i += 1) {
+                state.productById.set(products[i].productId, products[i]);
+              }
+              state.catalogueStatus = 'ready';
+              renderCatalogue();
+              announce('Catalogue loaded with ' + products.length + ' products.');
+            } catch (err) {
+              state.catalogueStatus = 'error';
+              state.catalogueError = 'Could not load the grocery catalogue. Please check your connection and retry.';
+              renderCatalogue();
+              announce('Catalogue failed to load.');
+            }
+          }
+
+          function addProduct(productId) {
+            var id = String(productId || '').trim();
+            var product = state.productById.get(id);
+            if (!product) {
+              state.cartLevelErrorCode = 'UNKNOWN_PRODUCT';
+              state.cartLevelError = 'Product "' + id + '" is not available in the catalogue.';
+              renderCartErrorSummary();
+              announce(state.cartLevelError);
+              return false;
+            }
+            if (!product.inStock) {
+              state.cartLevelErrorCode = 'INSUFFICIENT_STOCK';
+              state.cartLevelError = '"' + product.name + '" is currently out of stock.';
+              renderCartErrorSummary();
+              announce(state.cartLevelError);
+              return false;
+            }
+
+            state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
+            var existing = state.cartLines.get(id);
+            if (!existing) {
+              state.cartOrder.push(id);
+              state.cartLines.set(id, { quantity: 1, rawValue: '1', error: null, errorCode: null });
+              renderCart();
+              emitCartChanged();
+              announce('Added ' + product.name + ' to cart.');
+              return true;
+            }
+
+            var nextQty = existing.quantity + 1;
+            if (nextQty > MAX_QUANTITY) {
+              state.cartLevelErrorCode = 'INVALID_QUANTITY';
+              state.cartLevelError = product.name + ' is already at the maximum of ' + MAX_QUANTITY + ' units per order.';
+              renderCartErrorSummary();
+              announce(state.cartLevelError);
+              return false;
+            }
+
+            existing.quantity = nextQty;
+            existing.rawValue = String(nextQty);
+            existing.error = null;
+            existing.errorCode = null;
+            renderCart();
+            emitCartChanged();
+            announce('Updated ' + product.name + ' quantity to ' + nextQty + '.');
+            return true;
+          }
+
+          function stepQuantity(productId, delta) {
+            var line = state.cartLines.get(productId);
+            var product = state.productById.get(productId);
+            if (!line || !product) return false;
+            state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
+            var fallback = delta > 0 ? MIN_QUANTITY - 1 : MIN_QUANTITY + 1;
+            var baseQty = line.error ? fallback : line.quantity;
+            var nextQty = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, baseQty + delta));
+            line.quantity = nextQty;
+            line.rawValue = String(nextQty);
+            line.error = null;
+            line.errorCode = null;
+            if (!updateCartLineInPlace(productId)) {
+              renderCart();
+            }
+            emitCartChanged();
+            announce('Updated ' + product.name + ' quantity to ' + nextQty + '.');
+            return true;
+          }
+
+          function incrementQuantity(productId) {
+            return stepQuantity(productId, 1);
+          }
+
+          function decrementQuantity(productId) {
+            return stepQuantity(productId, -1);
+          }
+
+          function setQuantityInput(productId, rawValue) {
+            var line = state.cartLines.get(productId);
+            if (!line) return false;
+            state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
+            line.rawValue = String(rawValue === undefined || rawValue === null ? '' : rawValue);
+            var result = validateQuantityInput(line.rawValue);
+            if (result.valid) {
+              line.quantity = result.quantity;
+              line.error = null;
+              line.errorCode = null;
+            } else {
+              line.error = result.message;
+              line.errorCode = result.code;
+            }
+            if (!updateCartLineInPlace(productId)) {
+              renderCart();
+            }
+            emitCartChanged();
+            return result.valid;
+          }
+
+          function focusAfterRemoval(removedIndex) {
+            var target = state.cartOrder.length > 0
+              ? doc.getElementById('qty-' + state.cartOrder[Math.min(removedIndex, state.cartOrder.length - 1)])
+              : (doc.getElementById('cart-empty') || doc.getElementById('cart-heading'));
+            if (target && typeof target.focus === 'function') {
+              target.focus();
+            }
+          }
+
+          function removeProduct(productId) {
+            var idx = state.cartOrder.indexOf(productId);
+            if (idx === -1) return false;
+            var product = state.productById.get(productId);
+            state.cartLevelError = null;
+            state.cartLevelErrorCode = null;
+            state.cartOrder.splice(idx, 1);
+            state.cartLines.delete(productId);
+            renderCart();
+            emitCartChanged();
+            focusAfterRemoval(idx);
+            if (product) {
+              announce('Removed ' + product.name + ' from cart.');
+            }
+            return true;
+          }
+
+          function getCartPayload() {
+            var payload = [];
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              if (line && !line.error && Number.isInteger(line.quantity)) {
+                payload.push({ productId: pid, quantity: line.quantity });
+              }
+            }
+            return payload;
+          }
+
+          // ---- GDS-07: server cart validation results ----
+
+          var SERVER_MESSAGES = {
+            INSUFFICIENT_STOCK: 'The requested quantity is not available. Reduce the quantity or remove the item to continue.',
+            INVALID_QUANTITY: 'Enter a whole number from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + '.',
+            UNKNOWN_PRODUCT: 'This product is no longer in the catalogue. Remove it to continue.',
+            INVALID_CART: 'Your cart could not be checked. Add at least one product and try again.'
+          };
+          var TRANSPORT_FAILURE = 'We could not check your cart. Please try again.';
+          var LOCAL_ERRORS_FIRST = 'Fix the highlighted quantities before checking your cart.';
+
+          function renderValidation() {
+            var v = state.validation;
+            if (validateBtn) {
+              validateBtn.disabled = state.cartOrder.length === 0 || v.status === 'pending';
+            }
+            if (cartSection) {
+              if (v.status === 'pending') {
+                cartSection.setAttribute('aria-busy', 'true');
+              } else {
+                cartSection.removeAttribute('aria-busy');
+              }
+            }
+            if (validationResult) {
+              if (v.status === 'idle') {
+                validationResult.removeAttribute('data-result');
+              } else {
+                validationResult.setAttribute('data-result', v.status);
+              }
+              validationResult.textContent = v.message;
+            }
+          }
+
+          function setValidation(status, message, error, errorCode) {
+            state.validation = {
+              status: status,
+              message: message || '',
+              error: error || null,
+              errorCode: error ? errorCode || null : null
+            };
+            renderValidation();
+            renderCartErrorSummary();
+          }
+
+          // Any cart change makes the last server answer outdated: clear it and the line verdicts.
+          function invalidateValidation() {
+            state.cartVersion += 1;
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              if (line && line.serverError) {
+                line.serverError = null;
+                line.serverErrorCode = null;
+                updateCartLineInPlace(pid);
+              }
+            }
+            setValidation('idle');
+          }
+
+          function focusQuantity(productId) {
+            var input = doc.getElementById('qty-' + productId);
+            if (input && typeof input.focus === 'function') {
+              input.focus();
+            }
+          }
+
+          function applyRejection(error) {
+            var code = error && typeof error.code === 'string' ? error.code : '';
+            var serverText = error && typeof error.message === 'string' && error.message.trim()
+              ? error.message.trim()
+              : SERVER_MESSAGES.INVALID_CART;
+            var message = SERVER_MESSAGES[code] || serverText;
+            var productId = error && typeof error.productId === 'string' ? error.productId : null;
+            var line = productId ? state.cartLines.get(productId) : null;
+
+            if (line && code !== 'INVALID_CART') {
+              line.serverError = message;
+              line.serverErrorCode = code || null;
+              updateCartLineInPlace(productId);
+              setValidation('invalid', 'Your cart needs a change before checkout. See the highlighted item.');
+              focusQuantity(productId);
+            } else {
+              setValidation('invalid', 'Your cart needs a change before checkout.', message, code || 'INVALID_CART');
+            }
+            announce('Cart check found a problem.');
+          }
+
+          async function validateCart() {
+            if (state.cartOrder.length === 0 || state.validation.status === 'pending') {
+              return;
+            }
+
+            var firstInvalid = null;
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var candidate = state.cartLines.get(state.cartOrder[i]);
+              if (candidate && candidate.error) {
+                firstInvalid = state.cartOrder[i];
+                break;
+              }
+            }
+            if (firstInvalid) {
+              setValidation('invalid', '', LOCAL_ERRORS_FIRST);
+              focusQuantity(firstInvalid);
+              return;
+            }
+
+            if (typeof fetchFn !== 'function') {
+              setValidation('failed', '', TRANSPORT_FAILURE);
+              return;
+            }
+
+            var version = state.cartVersion;
+            setValidation('pending', 'Checking your cart…');
+
+            var response = null;
+            var body = null;
+            try {
+              response = await fetchFn(validateUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ items: getCartPayload() })
+              });
+              try {
+                body = await response.json();
+              } catch (parseError) {
+                body = null;
+              }
+            } catch (networkError) {
+              response = null;
+            }
+
+            if (version !== state.cartVersion) {
+              return; // the cart changed while we waited; this answer is about an older cart
+            }
+
+            if (response && response.ok && body && body.valid === true) {
+              var total = formatMoney(body.totalMinor, body.currency);
+              setValidation(
+                'valid',
+                'Your cart is valid. Total: ' + total + '. Items are not reserved until you place your order.'
+              );
+              announce('Your cart is valid.');
+            } else if (response && response.status === 422 && body && body.error) {
+              applyRejection(body.error);
+            } else {
+              setValidation('failed', '', TRANSPORT_FAILURE);
+              announce('Cart check failed.');
+            }
+          }
+
+          function getState() {
+            return {
+              catalogueStatus: state.catalogueStatus,
+              productCount: state.products.length,
+              cart: getCartPayload()
+            };
+          }
+
+          function handleCatalogueClick(event) {
+            var target = event.target;
+            if (!target || typeof target.getAttribute !== 'function') return;
+            var action = target.getAttribute('data-action');
+            if (action === 'retry-catalogue') {
+              loadCatalogue();
+            } else if (action === 'add-to-cart') {
+              addProduct(target.getAttribute('data-product-id'));
+            }
+          }
+
+          function handleCartClick(event) {
+            var target = event.target;
+            if (!target || typeof target.getAttribute !== 'function') return;
+            var action = target.getAttribute('data-action');
+            var pid = target.getAttribute('data-product-id');
+            if (!action || !pid) return;
+            if (action === 'increment') {
+              incrementQuantity(pid);
+            } else if (action === 'decrement') {
+              decrementQuantity(pid);
+            } else if (action === 'remove') {
+              removeProduct(pid);
+            }
+          }
+
+          function handleCartInput(event) {
+            var target = event.target;
+            if (!target || typeof target.getAttribute !== 'function') return;
+            if (target.getAttribute('data-action') === 'quantity-input') {
+              setQuantityInput(target.getAttribute('data-product-id'), target.value);
+            }
+          }
+
+          function handleCartKeydown(event) {
+            var target = event.target;
+            if (!target || typeof target.getAttribute !== 'function') return;
+            if (target.getAttribute('data-action') !== 'quantity-input') return;
+            var pid = target.getAttribute('data-product-id');
+            if (!pid) return;
+
+            if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              incrementQuantity(pid);
+            } else if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              decrementQuantity(pid);
+            } else if (event.key === 'Home') {
+              event.preventDefault();
+              setQuantityInput(pid, String(MIN_QUANTITY));
+            } else if (event.key === 'End') {
+              event.preventDefault();
+              setQuantityInput(pid, String(MAX_QUANTITY));
+            }
+          }
+
+          if (reloadBtn) {
+            reloadBtn.addEventListener('click', loadCatalogue);
+          }
+          if (catalogueRegion) {
+            catalogueRegion.addEventListener('click', handleCatalogueClick);
+          }
+          if (cartRegion) {
+            cartRegion.addEventListener('click', handleCartClick);
+            cartRegion.addEventListener('input', handleCartInput);
+            cartRegion.addEventListener('keydown', handleCartKeydown);
+          }
+          if (validateBtn) {
+            validateBtn.addEventListener('click', function () {
+              validateCart();
+            });
+          }
+
+          renderCart();
+
+          return {
+            loadCatalogue: loadCatalogue,
+            addProduct: addProduct,
+            incrementQuantity: incrementQuantity,
+            decrementQuantity: decrementQuantity,
+            setQuantityInput: setQuantityInput,
+            removeProduct: removeProduct,
+            validateCart: validateCart,
+            getCartPayload: getCartPayload,
+            getState: getState
+          };
+        }
+
+        root.GroceryApp = {
+          formatMoney: formatMoney,
+          normalizeProduct: normalizeProduct,
+          normalizeCataloguePayload: normalizeCataloguePayload,
+          validateQuantityInput: validateQuantityInput,
+          createGroceryApp: createGroceryApp
+        };
+
+        if (!root.__GROCERY_TEST_MODE__ && typeof root.window !== 'undefined' && root.document) {
+          var start = function () {
+            var app = createGroceryApp({ document: root.document });
+            root.GroceryApp.instance = app;
+            app.loadCatalogue();
+          };
+          if (root.document.readyState === 'loading') {
+            root.document.addEventListener('DOMContentLoaded', start);
+          } else {
+            start();
+          }
+        }
+      })(typeof globalThis !== 'undefined' ? globalThis : window);
+    </script>
   </body>
 </html>
