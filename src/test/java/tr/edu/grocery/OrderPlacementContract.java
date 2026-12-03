@@ -55,10 +55,10 @@ abstract class OrderPlacementContract {
 
     @Test
     void aggregatesDuplicateProductLines() {
-        Order order = placed(placement.place("c", List.of(new CartLine("P3", 4), new CartLine("P3", 3)), "S1"));
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 3), new CartLine("P3", 2)), "S1"));
 
-        assertEquals(List.of(new OrderLine("P3", "Rice", 7, 1100)), order.lines());
-        assertEquals(13, store.availableStock("P3"));
+        assertEquals(List.of(new OrderLine("P3", "Rice", 5, 1100)), order.lines());
+        assertEquals(15, store.availableStock("P3"));
     }
 
     @Test
@@ -81,12 +81,38 @@ abstract class OrderPlacementContract {
     }
 
     @Test
-    void rejectsQuantitiesOutsideOneToTen() {
+    void usesTheSameFiveUnitCapAsCartValidation() {
+        assertEquals(5, OrderPlacement.MAX_QUANTITY);
+        assertEquals(CartValidator.MAX_QUANTITY, OrderPlacement.MAX_QUANTITY);
+    }
+
+    @Test
+    void rejectsQuantitiesOutsideOneToFive() {
         assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 0)), "S1");
         assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", -1)), "S1");
-        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 11)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 6)), "S1");
         assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
-                List.of(new CartLine("P3", 6), new CartLine("P3", 5)), "S1");
+                List.of(new CartLine("P3", 3), new CartLine("P3", 3)), "S1");
+    }
+
+    /** Regression for #37: an out-of-range line must be rejected before duplicate lines are summed. */
+    @Test
+    void rejectsOversizedLinesBeforeAggregatingDuplicates() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", Integer.MAX_VALUE), new CartLine("P3", 1)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", Integer.MAX_VALUE), new CartLine("P3", Integer.MAX_VALUE)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", 1), new CartLine("P3", Integer.MIN_VALUE)), "S1");
+        assertEquals(0, store.slotUsage("S1"));
+    }
+
+    @Test
+    void reportsTheFiveUnitCapInTheRejectionReason() {
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
+                placement.place("customer", List.of(new CartLine("P3", 6)), "S1"));
+
+        assertTrue(rejected.reason().contains("1 to 5"), rejected.reason());
     }
 
     @Test
