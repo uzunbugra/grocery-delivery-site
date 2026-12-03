@@ -8,8 +8,8 @@ Prepared by Uğur Kurt (Product Owner). Work item: [GDS-13 #13](https://github.c
 
 | Change | Status | Record |
 | --- | --- | --- |
-| CR-01: limit 10 → 5 (changes an implemented rule) | Backend and cart merged; validation message in #33 (review) | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-01-per-product-limit-10--5) |
-| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Approved by the client on 2026-12-03; GDS-14 implements it | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
+| CR-01: limit 10 → 5 (changes the backend rule shipped in #28) | Implemented: backend #34, cart #22, validation message #33, all merged | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-01-per-product-limit-10--5) |
+| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Accepted on 2026-12-03; planned in GDS-14 (#14). Approval evidence pending. | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
 
 Client clarifications that do not change an existing rule (weekly questions, 2026-12-03, [STAKEHOLDERS.md section 9.1](STAKEHOLDERS.md#91-weekly-questions)):
 
@@ -21,20 +21,20 @@ Both refine the GDS-12 acceptance criterion "the order page reflects completion 
 Client review of SRS v0.4 (revision `a353194`, 2026-12-03, [STAKEHOLDERS.md section 9.2](STAKEHOLDERS.md#92-client-review-of-srs-v04)): approved with two clarifications.
 
 - **RF-01** confirms SR-13: if the chosen window fills before confirmation, no order is created and the customer chooses another window.
-- **RF-02** changes a documented boundary: cancellation is also allowed exactly 1 hour before slot start. A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 say "strictly before" and must say "at or before". The policy in #25 rejects at the cutoff, so its boundary test must change.
+- **RF-02** confirms [#36](https://github.com/uzunbugra/grocery-delivery-site/issues/36), which was found from interview Q12 during the review of #32: cancellation is also allowed exactly 1 hour before slot start. SRS v0.4 (A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03, V-06) rejects at that boundary and must allow it. The policy in #25 still uses slot start as the cutoff. It already allows cancelling exactly 1 hour before, but it also allows cancelling during the last hour before slot start, which must be rejected.
 
 ## 2. Integration status of Sprint 2 work
 
 | Item | Owner | Evidence on 2026-12-03 | Blocked by |
 | --- | --- | --- | --- |
 | GDS-09 placement with atomic stock and slot reservation | Alper Tekin | Draft [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29): `OrderPlacement`, in-memory and SQLite stores; PR reports 502/502 tests. No placement route yet. | ADR-0001 agreement; Q-02 route and error format |
-| GDS-10 cancellation and release | Buğra Uzun | Draft [#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25): cancellation policy; PR reports 13/13 Java tests | #29; #24 identity decision; CHG-02 (cutoff 1 h before slot start, inclusive per RF-02) not yet in the policy |
-| GDS-11 checkout and stale availability | Yusuf Eren Bozkurt | Not started (no PR) | Placement route from #29, Q-02 |
-| GDS-12 slot selection, order details, cancellation UI | Uğur Kurt | Draft [#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39): `GET /api/slots` and slot choice in the cart, Java 71/71, frontend 29/29 locally. Order details and cancel are not started; their display rules are now settled by FB-01 and FB-02. | #33 (base); #29 and #25 routes for the rest |
+| GDS-10 cancellation and release | Buğra Uzun | Draft [#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25): cancellation policy, which allows cancelling until slot start; PR reports 13/13 Java tests | #29; sign-in (#42); cutoff of slot start − 1 h, inclusive (#36), not yet in the policy |
+| GDS-11 checkout and stale availability | Yusuf Eren Bozkurt | Not started (no PR) | Placement route from #29, Q-02 (#43) |
+| GDS-12 slot selection, order details, cancellation UI | Uğur Kurt | [#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39), in review: `GET /api/slots` and slot choice in the cart, Java 71/71, frontend 29/29 locally. Order details and cancel are not started; their display rules are now settled by FB-01 and FB-02. | #29 and #25 routes, Q-02 (#43), sign-in (#42) |
 | GDS-13 rule changes and this report | Uğur Kurt | This PR | — |
-| GDS-14 implement an approved slot rule change | Selim Kara | CR-02 approved, ready to plan | #29 and #39 merged |
+| GDS-14 implement an approved slot rule change | Selim Kara | CR-02 accepted and planned; approval evidence pending | #29 and #39 merged |
 
-Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32), approved by the Product Owner and reviewed by the client with RF-01 and RF-02; RF-02 must be applied, then merge) and GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), in review).
+Sprint 1 items: GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33)) was merged on 2026-12-03. GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32)) is still open. It was approved by the Product Owner and reviewed by the client (RF-01, RF-02), but changes were requested to apply #36 before merge.
 
 ## 3. Early NFR results
 
@@ -49,12 +49,12 @@ Sprint 1 items still open: GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/g
 
 | Risk or decision | Owner | Next step |
 | --- | --- | --- |
-| Q-02 route and error format for placement is not agreed. GDS-11 and the rest of GDS-12 depend on it. | Buğra (integration) with Alper and Yusuf | Agree in the first Daily Scrum of Sprint 2 |
+| Q-02 route and error format for placement is not agreed ([#43](https://github.com/uzunbugra/grocery-delivery-site/issues/43)). GDS-11 and the rest of GDS-12 depend on it. | Proposed: Buğra (integration) with Alper and Yusuf | Confirm the owner at Sprint 2 Planning; agree by 9 December |
 | #29 is large and still a draft (ADR-0001, Dockerfile and CI changes) | Alper, review by Buğra | Review ADR-0001 early in Sprint 2 |
-| CHG-02 cutoff (1 h before slot start) is not yet in the cancellation policy (#25). RF-02 makes the cutoff inclusive: cancelling exactly 1 h before succeeds, 1 h minus 1 s before is rejected. | Buğra | Update #25 boundary tests before wiring |
-| RF-02 is not yet in the SRS | Selim (GDS-03) | Change A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 in #32 before merge, or in v0.5 |
+| The cancellation policy in #25 uses slot start as the cutoff, so it still allows cancelling in the last hour. The cutoff must be slot start − 1 h, inclusive ([#36](https://github.com/uzunbugra/grocery-delivery-site/issues/36)). For an 18:00 slot, 17:00:00 is allowed and 17:00:01 is rejected. | Buğra | Add fixed-clock tests just before, at and just after the cutoff (#36) |
+| #36 is not yet in the SRS | Selim (GDS-03) | Change A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03 and V-06 in #32 before merge |
 | CR-02 needs the slot seed in the SQLite store to change; an existing database keeps old capacities | Selim (GDS-14) | Decide migration or reset in GDS-14 |
-| Sign-in (A9) is decided but has no implementation owner | Product Owner | Assign at Sprint 2 Planning |
+| Sign-in (A9) is decided but has no implementation owner. The ownership specification (#24) is closed, but no work item covered the implementation until [#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42). | Product Owner | Assign #42 at Sprint 2 Planning |
 
 ## 5. Week-three results (to fill in by 13 December)
 

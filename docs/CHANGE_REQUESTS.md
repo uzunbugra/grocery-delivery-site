@@ -6,8 +6,8 @@ The course asks for at least two meaningful changes, one of them to a rule that 
 
 | Change | Rule | Implemented before the change? | Status |
 | --- | --- | --- | --- |
-| [CR-01](#cr-01-per-product-limit-10--5) (SRS CHG-01, [#35](https://github.com/uzunbugra/grocery-delivery-site/issues/35)) | Per-product quantity limit 10 → 5 | **Yes**: GDS-05 and GDS-06 shipped with 10 | Implemented and regression-tested |
-| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | Partly: the uniform capacity of 4 is in GDS-12 (#39) and the GDS-09 store (#29) | Approved; implementation in GDS-14 |
+| [CR-01](#cr-01-per-product-limit-10--5) (SRS CHG-01, [#35](https://github.com/uzunbugra/grocery-delivery-site/issues/35)) | Per-product quantity limit 10 → 5 | **Yes**: the backend shipped with 10 in GDS-06 ([#28](https://github.com/uzunbugra/grocery-delivery-site/pull/28)). The GDS-05 frontend branch (#22) also had 10 but entered `main` with 5. | Implemented and regression-tested |
+| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | No; the uniform capacity of 4 is only in open PRs: GDS-12 (#39) and the GDS-09 store (#29) | Accepted; planned in GDS-14 (#14). Approval evidence pending. |
 
 CHG-02 to CHG-05 in the SRS also come from the client interview. They changed team assumptions before those rules were implemented, so this file treats them as elicitation results, not as change requests. The team still has to agree on this (see the review of #32).
 
@@ -25,7 +25,7 @@ As agreed with the client (interview Q17): the Product Owner sends the current r
 | --- | --- |
 | Requester | Sıla Karaköse, client role-player (store manager) |
 | Date and source | 2026-12-01, client interview Q4 ([STAKEHOLDERS.md, section 7.3](STAKEHOLDERS.md); original notes in [interviews/](interviews/2026-12-01-client-interview.tr.md)) |
-| Original rule | A customer may order 1 to 10 units of one product per order (A2, SR-03). Implemented in GDS-06 (`CartValidator`) and GDS-05 (cart editor). |
+| Original rule | A customer may order 1 to 10 units of one product per order (A2, SR-03). Implemented and shipped in GDS-06 (`CartValidator`, [#28](https://github.com/uzunbugra/grocery-delivery-site/pull/28), merged 2026-12-01). The GDS-05 cart editor branch (#22) also used 10, but it was changed to 5 before it merged, so the frontend on `main` never had 10. |
 | Approved rule | At most **5 sales units** of the same product per order, for all products in the first version (for example 5 packs of 10 eggs) |
 | Reason | So more neighbours can buy: spread limited stock across more customers |
 | Decision | Client decision in the interview. Accepted by the Product Owner, Uğur Kurt, on 2026-12-01 (A2 marked Changed in STAKEHOLDERS.md section 10). |
@@ -58,8 +58,8 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 | Part | PR | Red | Green | Regression |
 | --- | --- | --- | --- | --- |
 | Backend (GDS-06) | [#34](https://github.com/uzunbugra/grocery-delivery-site/pull/34), merged 2026-12-01 | `092b9d4`: 63 cases, 4 failures and 1 error, all a quantity of 6 still accepted | `f2a4e20`: 63/63 | JAR: quantity 5 → 200, 6 → 422 `INVALID_QUANTITY` ([CART_VALIDATION.md](CART_VALIDATION.md)) |
-| Frontend cart (GDS-05) | [#22](https://github.com/uzunbugra/grocery-delivery-site/pull/22), merged 2026-12-02 | `83a11f3`: tests changed to 5 | `c38ab8c` | Frontend suite passed in CI |
-| Frontend validation result (GDS-07) | [#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), in review | Test changed to "1 to 5" in `b8a0b5f` | `b8a0b5f` | 2026-12-03: frontend 20/20, backend 63/63; browser: 6 shows "Quantity must be between 1 and 5." and sends nothing |
+| Frontend cart (GDS-05) | [#22](https://github.com/uzunbugra/grocery-delivery-site/pull/22), merged 2026-12-02 | `83a11f3`: tests changed to 5 on the branch, before merge | `c38ab8c` | Frontend suite passed in CI |
+| Frontend validation result (GDS-07) | [#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33), merged 2026-12-03 | Test changed to "1 to 5" in `b8a0b5f` | `b8a0b5f` | 2026-12-03: frontend 20/20, backend 63/63; browser: 6 shows "Quantity must be between 1 and 5." and sends nothing |
 
 ## CR-02: evening delivery windows take 3 orders
 
@@ -70,7 +70,8 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 | Original rule | One-hour windows 10:00–20:00, **4 orders in every window** (A3, interview Q10). Capacity is the same for all windows. |
 | Approved rule | The evening windows **17:00–18:00, 18:00–19:00 and 19:00–20:00 take at most 3 orders**. All other windows keep 4. |
 | Reason | Basis in the interview (Q10): the manager and the delivery worker set capacity at about 15 minutes per order for the trip, delivery and return, and the limit of busy hours can be reconsidered if deliveries cannot keep up. **To add:** the client's own reason, quoted from the approving message. |
-| Decision | Approved by the client. Accepted by the Product Owner on 2026-12-03. Implementation is assigned to GDS-14 (Selim Kara). |
+| Decision | Approved by the client and accepted by the Product Owner on 2026-12-03. Planned in GDS-14 ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14), Selim Kara). |
+| Approval evidence | **Pending.** The client's approving message is to be attached here. Until then, the approval rests on the Product Owner's report. |
 | Affected IDs | A3, UR-04, SR-06, SR-07, SR-08, NFR-02; models CD-01 (`DeliverySlot.capacity`) and IM-01; F-01; SC-02; V-04, V-08 |
 | Affected code | `SlotSchedule.CAPACITY` in GDS-12 ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)) becomes capacity per window. The slot seed of the GDS-09 store ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)) needs the same capacities. `DeliverySlot` already has a capacity per slot, so its shape does not change. |
 | Impact | Daily capacity goes from 40 to 37 orders. Existing tests that assume 4 for every window must be replaced for the evening windows. Placement, full-slot display and the contention tests must use the capacity of the window, not a constant. Changing a seed value does not overwrite stored data in the SQLite store (#29), so an existing database needs a migration or a reset; GDS-14 has to decide which. |
@@ -93,6 +94,6 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 
 ### Status
 
-Approved; not implemented. GDS-14 implements it after #29 and #39 are merged, then runs the full regression and records the results here. The approving chat message should be kept with the final evidence.
+Accepted and planned in GDS-14; not implemented. GDS-14 implements it after #29 and #39 are merged, then runs the full regression and records the results here. Approval evidence is pending: attach the client's message before GDS-14 starts.
 
 AI assistance: this record was drafted with AI assistance for Uğur Kurt from the interview notes, the PRs listed above and the Product Owner's report of the client's decision. The test results quoted were actually executed in the PRs they link.
