@@ -69,9 +69,9 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 | Date and source | Approved by Sıla Karaköse, client role-player, on 2026-12-03 in reply to the Product Owner's message (interview Q17 procedure) |
 | Original rule | One-hour windows 10:00–20:00, **4 orders in every window** (A3, interview Q10). Capacity is the same for all windows. |
 | Approved rule | The evening windows **17:00–18:00, 18:00–19:00 and 19:00–20:00 take at most 3 orders**. All other windows keep 4. |
-| Reason | Basis in the interview (Q10): the manager and the delivery worker set capacity at about 15 minutes per order for the trip, delivery and return, and the limit of busy hours can be reconsidered if deliveries cannot keep up. **To add:** the client's own reason, quoted from the approving message. |
+| Reason | Client's own reason: traffic between 17:00 and 20:00 can make deliveries take longer, so a limit of 3 orders per hour leaves room for delays. It builds on interview Q10: capacity is set at about 15 minutes per order, and the limit of busy hours can be reconsidered if deliveries cannot keep up. |
 | Decision | Approved by the client and accepted by the Product Owner on 2026-12-03. Planned in GDS-14 ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14), Selim Kara). |
-| Approval evidence | **Pending.** The client's approving message is to be attached here. Until then, the approval rests on the Product Owner's report. |
+| Approval evidence | The client's written approval, received by the Product Owner on 2026-12-03 and quoted verbatim in [STAKEHOLDERS.md section 9.3](STAKEHOLDERS.md#93-cr-02-approval). |
 | Affected IDs | A3, UR-04, SR-06, SR-07, SR-08, NFR-02; models CD-01 (`DeliverySlot.capacity`) and IM-01; F-01; SC-02; V-04, V-08 |
 | Affected code | `SlotSchedule.CAPACITY` in GDS-12 ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)) becomes capacity per window. The slot seed of the GDS-09 store ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)) needs the same capacities. `DeliverySlot` already has a capacity per slot, so its shape does not change. |
 | Impact | Daily capacity goes from 40 to 37 orders. Existing tests that assume 4 for every window must be replaced for the evening windows. Placement, full-slot display and the contention tests must use the capacity of the window, not a constant. Changing a seed value does not overwrite stored data in the SQLite store (#29), so an existing database needs a migration or a reset; GDS-14 has to decide which. |
@@ -94,6 +94,6 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 
 ### Status
 
-Accepted and planned in GDS-14; not implemented. GDS-14 implements it after #29 and #39 are merged, then runs the full regression and records the results here. Approval evidence is pending: attach the client's message before GDS-14 starts.
+Accepted and planned in GDS-14; not implemented. GDS-14 implements it after #29 and #39 are merged, then runs the full regression and records the results here. The client's written approval is recorded in STAKEHOLDERS.md section 9.3.
 
 AI assistance: this record was drafted with AI assistance for Uğur Kurt from the interview notes, the PRs listed above and the Product Owner's report of the client's decision. The test results quoted were actually executed in the PRs they link.
