@@ -16,7 +16,8 @@ class CartApiTest {
     private static HttpClient client;
     @BeforeAll static void start() throws Exception {
         server = App.createServer(new InetSocketAddress("127.0.0.1", 0), new Catalogue("TRY", List.of(
-                new Product("P1", "Apple", 250, 8), new Product("P2", "Milk", 500, 0))));
+                new Product("P1", "Apple", 250, 8), new Product("P2", "Milk", 500, 0),
+                new Product("P3", "Bread", 400, 3))));
         server.start(); client = HttpClient.newHttpClient();
     }
     @AfterAll static void stop() { if (server != null) server.stop(0); if (client != null) client.close(); }
@@ -28,7 +29,7 @@ class CartApiTest {
         assertEquals(500, json.get("totalMinor").getAsLong());
         assertEquals("TRY", json.get("currency").getAsString());
     }
-    @ParameterizedTest @ValueSource(strings={"0","-1","1.5","11","null","\"2\"","true","1e100"})
+    @ParameterizedTest @ValueSource(strings={"0","-1","1.5","6","11","null","\"2\"","true","1e100"})
     void rejectsInvalidJsonQuantities(String quantity) throws Exception {
         assertError(422, "INVALID_QUANTITY", post("{\"items\":[{\"productId\":\"P1\",\"quantity\":"+quantity+"}]}"));
     }
@@ -47,14 +48,16 @@ class CartApiTest {
         assertError(422,"INVALID_CART",post("{\"items\":["+String.join(",",java.util.Collections.nCopies(101,item))+"]}"));
     }
     @Test void aggregatesDuplicatesBeforeStockCheck() throws Exception {
-        assertError(422,"INSUFFICIENT_STOCK",post("{\"items\":[{\"productId\":\"P1\",\"quantity\":5},{\"productId\":\"P1\",\"quantity\":4}]}"));
+        assertError(422,"INSUFFICIENT_STOCK",post("{\"items\":[{\"productId\":\"P3\",\"quantity\":2},{\"productId\":\"P3\",\"quantity\":2}]}"));
+        assertError(422,"INVALID_QUANTITY",post("{\"items\":[{\"productId\":\"P1\",\"quantity\":3},{\"productId\":\"P1\",\"quantity\":3}]}"));
     }
     @Test void validationAndRejectionLeaveCatalogueUnchanged() throws Exception {
         String before=request("GET","/api/products",null,null).body();
         post("{\"items\":[{\"productId\":\"P1\",\"quantity\":2}]}");
         assertError(422,"INSUFFICIENT_STOCK",post("{\"items\":[{\"productId\":\"P2\",\"quantity\":1}]}"));
         assertEquals(before,request("GET","/api/products",null,null).body());
-        assertEquals(200,post("{\"items\":[{\"productId\":\"P1\",\"quantity\":8}]}").statusCode());
+        assertEquals(200,post("{\"items\":[{\"productId\":\"P1\",\"quantity\":5}]}").statusCode());
+        assertEquals(200,post("{\"items\":[{\"productId\":\"P3\",\"quantity\":3}]}").statusCode());
     }
     @Test void rejectsWrongMediaTypeAndLargeBody() throws Exception {
         assertError(415,"UNSUPPORTED_MEDIA_TYPE",request("POST","/api/cart/validate","{}","text/plain"));
