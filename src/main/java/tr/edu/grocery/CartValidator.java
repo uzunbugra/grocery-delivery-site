@@ -8,7 +8,7 @@ import java.util.Map;
 
 /** Read-only cart validation against a catalogue snapshot. */
 public final class CartValidator {
-    public static final int MAX_QUANTITY = 10; // Proposed SRS A2; confirm at client interview.
+    public static final int MAX_QUANTITY = 5; // SRS A2: client interview 2026-12-01, Q4.
     public static final int MAX_LINES = 100;
     private CartValidator() { }
     public record Line(String productId, BigDecimal quantity) { }
@@ -63,7 +63,7 @@ public final class CartValidator {
     }
 
     private static Result invalidQuantity(Catalogue catalogue, String productId) {
-        return reject(catalogue, "INVALID_QUANTITY", "Quantity must be an integer from 1 to 10 per product", productId);
+        return reject(catalogue, "INVALID_QUANTITY", "Quantity must be an integer from 1 to " + MAX_QUANTITY + " per product", productId);
     }
 
     static Result reject(Catalogue catalogue, String code, String message, String productId) {

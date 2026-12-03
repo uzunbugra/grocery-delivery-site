@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CartValidatorTest {
     private final Catalogue catalogue = new Catalogue("TRY", List.of(
-            new Product("P1", "Apple", 250, 8), new Product("P2", "Milk", 500, 0)));
+            new Product("P1", "Apple", 250, 8), new Product("P2", "Milk", 500, 0),
+            new Product("P3", "Bread", 400, 3)));
 
     private CartValidator.Line line(String id, String quantity) {
         return new CartValidator.Line(id, quantity == null ? null : new BigDecimal(quantity));
@@ -19,24 +20,35 @@ class CartValidatorTest {
 
     @Test void acceptsStockBoundaryAndComputesServerTotalWithoutChangingStock() {
         var before = catalogue.products();
-        var result = CartValidator.validate(catalogue, List.of(line("P1", "8")));
+        var result = CartValidator.validate(catalogue, List.of(line("P3", "3")));
         assertTrue(result.valid());
-        assertEquals(2000, result.totalMinor());
+        assertEquals(1200, result.totalMinor());
         assertEquals("TRY", result.currency());
-        assertEquals(List.of(new CartValidator.Item("P1", 8, 2000)), result.items());
+        assertEquals(List.of(new CartValidator.Item("P3", 3, 1200)), result.items());
         assertNull(result.error());
         assertEquals(before, catalogue.products());
-        assertEquals(8, catalogue.find("P1").orElseThrow().availableStock());
+        assertEquals(3, catalogue.find("P3").orElseThrow().availableStock());
     }
 
     @ParameterizedTest @NullAndEmptySource
     void rejectsEmptyCart(List<CartValidator.Line> lines) { assertCode("INVALID_CART", lines); }
 
-    @ParameterizedTest @ValueSource(strings = {"0", "-1", "1.5", "11", "1e100"})
+    @ParameterizedTest @ValueSource(strings = {"0", "-1", "1.5", "6", "11", "1e100"})
     void rejectsInvalidQuantity(String quantity) {
         assertCode("INVALID_QUANTITY", List.of(line("P1", quantity)));
     }
 
+    @Test void acceptsClientLimitOfFiveSalesUnitsPerProduct() {
+        // Client interview Q4 (A2): at most 5 sales units of one product per order.
+        var result = CartValidator.validate(catalogue, List.of(line("P1", "5")));
+        assertTrue(result.valid());
+        assertEquals(List.of(new CartValidator.Item("P1", 5, 1250)), result.items());
+    }
+    @Test void quantityErrorStatesTheLimitOfFive() {
+        var result = CartValidator.validate(catalogue, List.of(line("P1", "6")));
+        assertEquals("INVALID_QUANTITY", result.error().code());
+        assertTrue(result.error().message().contains("1 to 5"), result.error().message());
+    }
     @Test void rejectsMissingQuantity() { assertCode("INVALID_QUANTITY", List.of(line("P1", null))); }
     @Test void rejectsUnknownIdBeforeQuantityErrors() {
         assertCode("UNKNOWN_PRODUCT", List.of(line("P1", "0"), line("missing", "1")));
@@ -44,7 +56,7 @@ class CartValidatorTest {
     @Test void rejectsNullLine() { assertCode("INVALID_CART", Arrays.asList((CartValidator.Line) null)); }
     @Test void rejectsNullId() { assertCode("UNKNOWN_PRODUCT", List.of(line(null, "1"))); }
     @Test void rejectsInsufficientAndZeroStock() {
-        assertCode("INSUFFICIENT_STOCK", List.of(line("P1", "9")));
+        assertCode("INSUFFICIENT_STOCK", List.of(line("P3", "4")));
         assertCode("INSUFFICIENT_STOCK", List.of(line("P2", "1")));
     }
     @Test void aggregatesDuplicateProductLines() {
@@ -53,8 +65,8 @@ class CartValidatorTest {
         assertEquals(List.of(new CartValidator.Item("P1", 5, 1250)), result.items());
     }
     @Test void duplicatesCannotBypassStockOrQuantityLimit() {
-        assertCode("INSUFFICIENT_STOCK", List.of(line("P1", "5"), line("P1", "4")));
-        assertCode("INVALID_QUANTITY", List.of(line("P1", "6"), line("P1", "5")));
+        assertCode("INSUFFICIENT_STOCK", List.of(line("P3", "2"), line("P3", "2")));
+        assertCode("INVALID_QUANTITY", List.of(line("P1", "3"), line("P1", "3")));
         assertCode("INVALID_QUANTITY", List.of(line("P1", "2"), line("P1", "-1")));
     }
     @Test void rejectsOverflowRatherThanWrappingPrice() {
