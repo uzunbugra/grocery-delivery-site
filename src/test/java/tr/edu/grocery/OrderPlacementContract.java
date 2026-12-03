@@ -20,6 +20,9 @@ abstract class OrderPlacementContract {
     static final DeliverySlot FUTURE = new DeliverySlot("S1", NOW.plusSeconds(3600), NOW.plusSeconds(7200), 2);
     static final DeliverySlot STARTED = new DeliverySlot("S0", NOW, NOW.plusSeconds(3600), 5);
     static final DeliverySlot FULL = new DeliverySlot("S2", NOW.plusSeconds(7200), NOW.plusSeconds(10800), 0);
+    /** Inside the one-hour lead time (SR-06, #44): previously offered, now too close to book. */
+    static final DeliverySlot SOON = new DeliverySlot("S3", NOW.plusSeconds(1800), NOW.plusSeconds(5400), 4);
+    static final DeliverySlot ALMOST_AN_HOUR = new DeliverySlot("S4", NOW.plusSeconds(3599), NOW.plusSeconds(7199), 4);
     static final Catalogue CATALOGUE = new Catalogue("TRY", List.of(
             new Product("P1", "Milk", 250, 2),
             new Product("P2", "Olives", 900, 0),
@@ -32,7 +35,7 @@ abstract class OrderPlacementContract {
 
     @BeforeEach
     void setUp() {
-        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL));
+        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL, SOON, ALMOST_AN_HOUR));
         placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -127,6 +130,34 @@ abstract class OrderPlacementContract {
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S9", List.of(new CartLine("P3", 1)), "S9");
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S0", List.of(new CartLine("P3", 1)), "S0");
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S2", List.of(new CartLine("P3", 1)), "S2");
+    }
+
+    /** Regression for #44: SR-06 lead time is rechecked with the server clock at placement. */
+    @Test
+    void rejectsSlotsStartingLessThanOneHourFromNow() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S4", List.of(new CartLine("P3", 1)), "S4");
+        assertEquals(0, store.slotUsage("S3"));
+        assertEquals(0, store.slotUsage("S4"));
+    }
+
+    @Test
+    void acceptsASlotStartingExactlyOneHourFromNow() {
+        assertEquals(NOW.plusSeconds(3600), FUTURE.start(), "S1 starts exactly at the lead-time boundary");
+
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertEquals("S1", order.slotId());
+        assertEquals(1, store.slotUsage("S1"));
+    }
+
+    @Test
+    void rechecksTheLeadTimeForASlotThatWasBookableEarlier() {
+        Clock earlier = Clock.fixed(NOW.minusSeconds(1800), ZoneOffset.UTC);
+        placed(new OrderPlacement(CATALOGUE, store, earlier).place("a", List.of(new CartLine("P3", 1)), "S3"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
+        assertEquals(1, store.slotUsage("S3"));
     }
 
     @Test
