@@ -1,0 +1,33 @@
+# revision 20c426eee61fa6a66726fc541e37d0dbb16db6d2 2026-12-01T16:50:46Z java -jar target/grocery-delivery.jar
+Health endpoint and homepage passed at http://127.0.0.1:8080
+catalogue before:
+{"currency":"TRY","products":[{"productId":"P01","name":"Whole milk 1 L","unitPriceMinor":4250,"currency":"TRY","inStock":true},{"productId":"P02","name":"Free-range eggs 10 pack","unitPriceMinor":8900,"currency":"TRY","inStock":true},{"productId":"P03","name":"Sourdough bread","unitPriceMinor":6500,"currency":"TRY","inStock":true},{"productId":"P04","name":"Bananas 1 kg","unitPriceMinor":7400,"currency":"TRY","inStock":true},{"productId":"P05","name":"Red apples 1 kg","unitPriceMinor":5200,"currency":"TRY","inStock":true},{"productId":"P06","name":"Tomatoes 1 kg","unitPriceMinor":4800,"currency":"TRY","inStock":true},{"productId":"P07","name":"Cucumbers 1 kg","unitPriceMinor":3900,"currency":"TRY","inStock":true},{"productId":"P08","name":"Plain yoghurt 1 kg","unitPriceMinor":9500,"currency":"TRY","inStock":true},{"productId":"P09","name":"White cheese 500 g","unitPriceMinor":16500,"currency":"TRY","inStock":true},{"productId":"P10","name":"Black olives 500 g","unitPriceMinor":13500,"currency":"TRY","inStock":false},{"productId":"P11","name":"Basmati rice 1 kg","unitPriceMinor":11000,"currency":"TRY","inStock":true},{"productId":"P12","name":"Red lentils 1 kg","unitPriceMinor":8200,"currency":"TRY","inStock":true},{"productId":"P13","name":"Spaghetti 500 g","unitPriceMinor":3200,"currency":"TRY","inStock":true},{"productId":"P14","name":"Olive oil 1 L","unitPriceMinor":42000,"currency":"TRY","inStock":true},{"productId":"P15","name":"Sunflower oil 1 L","unitPriceMinor":12500,"currency":"TRY","inStock":true},{"productId":"P16","name":"Ground coffee 250 g","unitPriceMinor":18900,"currency":"TRY","inStock":true},{"productId":"P17","name":"Black tea 1 kg","unitPriceMinor":21000,"currency":"TRY","inStock":true},{"productId":"P18","name":"Sparkling water 6 x 200 ml","unitPriceMinor":6000,"currency":"TRY","inStock":false},{"productId":"P19","name":"Orange juice 1 L","unitPriceMinor":7500,"currency":"TRY","inStock":true},{"productId":"P20","name":"Dark chocolate 80 g","unitPriceMinor":4500,"currency":"TRY","inStock":true}]}
+--- request: {"items":[{"productId":"P01","quantity":1}]}
+{"valid":true,"currency":"TRY","totalMinor":4250,"items":[{"productId":"P01","quantity":1,"lineTotalMinor":4250}]}
+  HTTP 200
+--- request: {"items":[{"productId":"P01","quantity":0}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 10 per product","productId":"P01"}}
+  HTTP 422
+--- request: {"items":[{"productId":"P01","quantity":-1}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 10 per product","productId":"P01"}}
+  HTTP 422
+--- request: {"items":[{"productId":"P01","quantity":1.5}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 10 per product","productId":"P01"}}
+  HTTP 422
+--- request: {"items":[{"productId":"P01","quantity":11}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 10 per product","productId":"P01"}}
+  HTTP 422
+--- request: {"items":[{"productId":"NOPE","quantity":1}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"UNKNOWN_PRODUCT","message":"Product is not in the catalogue","productId":"NOPE"}}
+  HTTP 422
+--- request: {"items":[{"productId":"P01","quantity":6},{"productId":"P01","quantity":5}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 10 per product","productId":"P01"}}
+  HTTP 422
+--- request: {"items":[{"productId":"P01","quantity":2},{"productId":"P01","quantity":3}]}
+{"valid":true,"currency":"TRY","totalMinor":21250,"items":[{"productId":"P01","quantity":5,"lineTotalMinor":21250}]}
+  HTTP 200
+catalogue after all requests: IDENTICAL to before
+--- request: {"items":[{"productId":"P10","quantity":1}]}
+{"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INSUFFICIENT_STOCK","message":"Requested quantity exceeds available stock","productId":"P10"}}
+  HTTP 422
+catalogue after out-of-stock request: IDENTICAL to before
