@@ -315,13 +315,53 @@
         font-size: 0.9rem;
         color: var(--text-muted);
       }
+
+      .cart-actions {
+        margin-top: 1rem;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .validation-result:empty {
+        display: none;
+      }
+
+      .validation-result {
+        margin-top: 0.85rem;
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--text);
+      }
+
+      .validation-result[data-result="valid"] {
+        border-color: var(--primary);
+        background: var(--badge-in-bg);
+        color: var(--badge-in-text);
+        font-weight: 600;
+      }
+
+      .validation-result[data-result="valid"]::before {
+        content: "\2713\00a0";
+      }
+
+      .validation-result[data-result="invalid"] {
+        border-color: var(--danger-border);
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+
+      #cart-section[aria-busy="true"] .cart-list {
+        opacity: 0.7;
+      }
     </style>
   </head>
   <body>
     <a class="skip-link" href="#catalogue-section">Skip to catalogue</a>
     <main>
       <h1>Grocery Delivery Site</h1>
-      <div id="app" data-catalogue-url="/api/products">
+      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate">
         <p id="non-reservation-note" class="page-subtitle">
           Simulated local grocery delivery store. Editing or validating your cart does not reserve stock or delivery slots.
         </p>
@@ -347,6 +387,10 @@
             <div id="cart-region">
               <p id="cart-empty" class="state-box" role="status" tabindex="-1">Your cart is empty.</p>
             </div>
+            <div class="cart-actions">
+              <button id="validate-cart-btn" class="btn-primary" type="button" disabled>Check cart</button>
+            </div>
+            <div id="cart-validation-result" class="validation-result" role="status" aria-live="polite"></div>
           </aside>
         </div>
       </div>
@@ -513,13 +557,17 @@
           var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
           var appRoot = doc.getElementById('app');
           var apiUrl = opts.apiUrl || (appRoot && appRoot.getAttribute('data-catalogue-url')) || '/api/products';
+          var validateUrl = opts.validateUrl || (appRoot && appRoot.getAttribute('data-validate-url')) || '/api/cart/validate';
 
           var catalogueRegion = doc.getElementById('catalogue-region');
           var reloadBtn = doc.getElementById('reload-catalogue-btn');
+          var cartSection = doc.getElementById('cart-section');
           var cartLimitNote = doc.getElementById('cart-limit-note');
           var cartRegion = doc.getElementById('cart-region');
           var cartErrorSummary = doc.getElementById('cart-error-summary');
           var liveStatus = doc.getElementById('live-status');
+          var validateBtn = doc.getElementById('validate-cart-btn');
+          var validationResult = doc.getElementById('cart-validation-result');
 
           if (cartLimitNote) {
             cartLimitNote.textContent = 'Quantities must be whole numbers from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + ' per product.';
@@ -533,8 +581,22 @@
             cartOrder: [],
             cartLines: new Map(),
             cartLevelError: null,
-            cartLevelErrorCode: null
+            cartLevelErrorCode: null,
+            // GDS-07: result of the last server check of the current cart.
+            // status: idle | pending | valid | invalid | failed
+            cartVersion: 0,
+            validation: { status: 'idle', message: '', error: null, errorCode: null }
           };
+
+          // A line shows its local input error first, otherwise the server's verdict.
+          function lineMessage(line) {
+            return line.error || line.serverError || null;
+          }
+
+          function lineErrorCode(line) {
+            if (line.error) return line.errorCode || null;
+            return line.serverError ? line.serverErrorCode || null : null;
+          }
 
           function announce(message) {
             if (liveStatus) {
@@ -543,6 +605,7 @@
           }
 
           function emitCartChanged() {
+            invalidateValidation();
             if (appRoot && typeof appRoot.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
               appRoot.dispatchEvent(new root.CustomEvent('grocery:cart-changed', {
                 bubbles: true,
@@ -636,15 +699,21 @@
             if (state.cartLevelError) {
               messages.push(state.cartLevelError);
             }
+            if (state.validation.error) {
+              messages.push(state.validation.error);
+              if (!summaryCode) {
+                summaryCode = state.validation.errorCode;
+              }
+            }
             for (var i = 0; i < state.cartOrder.length; i += 1) {
               var pid = state.cartOrder[i];
               var line = state.cartLines.get(pid);
-              if (line && line.error) {
+              if (line && lineMessage(line)) {
                 var product = state.productById.get(pid);
                 var label = product ? product.name : pid;
-                messages.push(label + ': ' + line.error);
-                if (!summaryCode && line.errorCode) {
-                  summaryCode = line.errorCode;
+                messages.push(label + ': ' + lineMessage(line));
+                if (!summaryCode && lineErrorCode(line)) {
+                  summaryCode = lineErrorCode(line);
                 }
               }
             }
@@ -691,6 +760,8 @@
           function renderCart() {
             if (!cartRegion) return;
             renderCartErrorSummary();
+
+            renderValidation();
 
             if (state.cartOrder.length === 0) {
               cartRegion.replaceChildren(
@@ -756,7 +827,7 @@
                 'data-product-id': pid,
                 value: line.rawValue
               };
-              if (line.error) {
+              if (lineMessage(line)) {
                 inputAttrs['aria-invalid'] = 'true';
                 inputAttrs['aria-describedby'] = errId;
               }
@@ -804,10 +875,10 @@
                   id: errId,
                   className: 'field-error',
                   role: 'alert',
-                  'data-error-code': line.error ? line.errorCode : null,
-                  hidden: !line.error
+                  'data-error-code': lineErrorCode(line),
+                  hidden: !lineMessage(line)
                 },
-                line.error || ''
+                lineMessage(line) || ''
               );
               li.appendChild(inlineErr);
               listEl.appendChild(li);
@@ -840,7 +911,7 @@
               if (input.value !== line.rawValue) {
                 input.value = line.rawValue;
               }
-              if (line.error) {
+              if (lineMessage(line)) {
                 input.setAttribute('aria-invalid', 'true');
                 input.setAttribute('aria-describedby', 'qty-error-' + productId);
               } else {
@@ -850,15 +921,15 @@
             }
 
             if (errEl) {
-              if (line.error) {
+              if (lineMessage(line)) {
                 errEl.hidden = false;
                 errEl.removeAttribute('hidden');
-                if (line.errorCode) {
-                  errEl.setAttribute('data-error-code', line.errorCode);
+                if (lineErrorCode(line)) {
+                  errEl.setAttribute('data-error-code', lineErrorCode(line));
                 } else {
                   errEl.removeAttribute('data-error-code');
                 }
-                errEl.textContent = line.error;
+                errEl.textContent = lineMessage(line);
               } else {
                 errEl.hidden = true;
                 errEl.setAttribute('hidden', '');
@@ -1059,6 +1130,156 @@
             return payload;
           }
 
+          // ---- GDS-07: server cart validation results ----
+
+          var SERVER_MESSAGES = {
+            INSUFFICIENT_STOCK: 'The requested quantity is not available. Reduce the quantity or remove the item to continue.',
+            INVALID_QUANTITY: 'Enter a whole number from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + '.',
+            UNKNOWN_PRODUCT: 'This product is no longer in the catalogue. Remove it to continue.',
+            INVALID_CART: 'Your cart could not be checked. Add at least one product and try again.'
+          };
+          var TRANSPORT_FAILURE = 'We could not check your cart. Please try again.';
+          var LOCAL_ERRORS_FIRST = 'Fix the highlighted quantities before checking your cart.';
+
+          function renderValidation() {
+            var v = state.validation;
+            if (validateBtn) {
+              validateBtn.disabled = state.cartOrder.length === 0 || v.status === 'pending';
+            }
+            if (cartSection) {
+              if (v.status === 'pending') {
+                cartSection.setAttribute('aria-busy', 'true');
+              } else {
+                cartSection.removeAttribute('aria-busy');
+              }
+            }
+            if (validationResult) {
+              if (v.status === 'idle') {
+                validationResult.removeAttribute('data-result');
+              } else {
+                validationResult.setAttribute('data-result', v.status);
+              }
+              validationResult.textContent = v.message;
+            }
+          }
+
+          function setValidation(status, message, error, errorCode) {
+            state.validation = {
+              status: status,
+              message: message || '',
+              error: error || null,
+              errorCode: error ? errorCode || null : null
+            };
+            renderValidation();
+            renderCartErrorSummary();
+          }
+
+          // Any cart change makes the last server answer outdated: clear it and the line verdicts.
+          function invalidateValidation() {
+            state.cartVersion += 1;
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var pid = state.cartOrder[i];
+              var line = state.cartLines.get(pid);
+              if (line && line.serverError) {
+                line.serverError = null;
+                line.serverErrorCode = null;
+                updateCartLineInPlace(pid);
+              }
+            }
+            setValidation('idle');
+          }
+
+          function focusQuantity(productId) {
+            var input = doc.getElementById('qty-' + productId);
+            if (input && typeof input.focus === 'function') {
+              input.focus();
+            }
+          }
+
+          function applyRejection(error) {
+            var code = error && typeof error.code === 'string' ? error.code : '';
+            var serverText = error && typeof error.message === 'string' && error.message.trim()
+              ? error.message.trim()
+              : SERVER_MESSAGES.INVALID_CART;
+            var message = SERVER_MESSAGES[code] || serverText;
+            var productId = error && typeof error.productId === 'string' ? error.productId : null;
+            var line = productId ? state.cartLines.get(productId) : null;
+
+            if (line && code !== 'INVALID_CART') {
+              line.serverError = message;
+              line.serverErrorCode = code || null;
+              updateCartLineInPlace(productId);
+              setValidation('invalid', 'Your cart needs a change before checkout. See the highlighted item.');
+              focusQuantity(productId);
+            } else {
+              setValidation('invalid', 'Your cart needs a change before checkout.', message, code || 'INVALID_CART');
+            }
+            announce('Cart check found a problem.');
+          }
+
+          async function validateCart() {
+            if (state.cartOrder.length === 0 || state.validation.status === 'pending') {
+              return;
+            }
+
+            var firstInvalid = null;
+            for (var i = 0; i < state.cartOrder.length; i += 1) {
+              var candidate = state.cartLines.get(state.cartOrder[i]);
+              if (candidate && candidate.error) {
+                firstInvalid = state.cartOrder[i];
+                break;
+              }
+            }
+            if (firstInvalid) {
+              setValidation('invalid', '', LOCAL_ERRORS_FIRST);
+              focusQuantity(firstInvalid);
+              return;
+            }
+
+            if (typeof fetchFn !== 'function') {
+              setValidation('failed', '', TRANSPORT_FAILURE);
+              return;
+            }
+
+            var version = state.cartVersion;
+            setValidation('pending', 'Checking your cart…');
+
+            var response = null;
+            var body = null;
+            try {
+              response = await fetchFn(validateUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ items: getCartPayload() })
+              });
+              try {
+                body = await response.json();
+              } catch (parseError) {
+                body = null;
+              }
+            } catch (networkError) {
+              response = null;
+            }
+
+            if (version !== state.cartVersion) {
+              return; // the cart changed while we waited; this answer is about an older cart
+            }
+
+            if (response && response.ok && body && body.valid === true) {
+              var total = formatMoney(body.totalMinor, body.currency);
+              setValidation(
+                'valid',
+                'Your cart is valid. Total: ' + total + '. Items are not reserved until you place your order.'
+              );
+              announce('Your cart is valid.');
+            } else if (response && response.status === 422 && body && body.error) {
+              applyRejection(body.error);
+            } else {
+              setValidation('failed', '', TRANSPORT_FAILURE);
+              announce('Cart check failed.');
+            }
+          }
+
           function getState() {
             return {
               catalogueStatus: state.catalogueStatus,
@@ -1134,6 +1355,11 @@
             cartRegion.addEventListener('input', handleCartInput);
             cartRegion.addEventListener('keydown', handleCartKeydown);
           }
+          if (validateBtn) {
+            validateBtn.addEventListener('click', function () {
+              validateCart();
+            });
+          }
 
           renderCart();
 
@@ -1144,6 +1370,7 @@
             decrementQuantity: decrementQuantity,
             setQuantityInput: setQuantityInput,
             removeProduct: removeProduct,
+            validateCart: validateCart,
             getCartPayload: getCartPayload,
             getState: getState
           };
