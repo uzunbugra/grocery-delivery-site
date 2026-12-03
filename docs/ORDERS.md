@@ -18,7 +18,7 @@ Rules are checked in this order. The first failure is returned.
 | D1 | The cart has at least one line. | `INVALID_CART` |
 | D2 | Every product ID is in the catalogue. | `UNKNOWN_PRODUCT` |
 | D3 | Every line is from 1 to 5 and is checked before duplicate lines are summed; each product's aggregated quantity is at most 5 (CR-01, #35; overflow fix #37). | `INVALID_QUANTITY` |
-| Slot | The slot exists and starts at least one hour after the current server time at placement (SR-06 lead time, #44); a slot exactly one hour ahead is bookable. | `SLOT_UNAVAILABLE` |
+| Slot | The slot exists and starts at least one hour after the current server time at placement (SR-06 lead time, #44); a slot exactly one hour ahead is bookable. Its Europe/Istanbul start date is today or one of the next 2 days (SR-06 booking horizon, #47). Both are rechecked with the server clock even for a stored slot. | `SLOT_UNAVAILABLE` |
 | D4 | Each aggregated quantity is within current available stock. | `INSUFFICIENT_STOCK` |
 | Capacity | The slot has fewer active orders than its capacity. | `SLOT_UNAVAILABLE` |
 

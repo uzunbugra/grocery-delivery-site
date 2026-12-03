@@ -3,6 +3,8 @@ package tr.edu.grocery;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +24,10 @@ public final class OrderPlacement {
      * (SR-06, A3, #44). The same rule decides which windows are offered (GDS-12, #39).
      */
     static final Duration LEAD_TIME = Duration.ofHours(1);
+    /** Slot dates are Europe/Istanbul calendar days (SRS A3). */
+    static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+    /** Bookable days: today and the next 2 days in {@link #ZONE} (SR-06, #47). */
+    static final int BOOKING_DAYS = 3;
 
     private final Catalogue catalogue;
     private final ReservationStore store;
@@ -102,6 +108,11 @@ public final class OrderPlacement {
         if (slot.start().isBefore(now.plus(LEAD_TIME))) {
             return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
                     + " starts in less than one hour and can no longer be booked.", slotId);
+        }
+        LocalDate lastBookableDay = now.atZone(ZONE).toLocalDate().plusDays(BOOKING_DAYS - 1);
+        if (slot.start().atZone(ZONE).toLocalDate().isAfter(lastBookableDay)) {
+            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
+                    + " is after the booking period of today and the next 2 days.", slotId);
         }
         for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
             int available = tx.availableStock(entry.getKey());
