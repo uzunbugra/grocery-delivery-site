@@ -45,6 +45,8 @@ The list is recomputed from the server clock on every request.
 | A window is chosen | "Selected: Thursday 3 December, 19:00–20:00" in a polite status |
 | After a refresh, the chosen window is full | The choice is cleared. Alert: "… is now full. Choose another slot." |
 | After a refresh, the chosen window is no longer offered | The choice is cleared. Alert: "… can no longer be booked. Choose another slot." |
+| A refresh fails after a window was chosen | The choice is kept, because placement rechecks it. The status adds "(not rechecked; refresh the slots to confirm it is still free)" until a refresh succeeds. |
+| The page stays open past the lead time of the chosen window | One second after slot start − 1 h (browser clock), the choice is cleared with "… can no longer be booked. Choose another slot." and the list is refreshed. Placement still rechecks with the server time. |
 | No windows | "No delivery slots are available today or in the next 2 days." |
 | Error status, network error or malformed answer | "We could not load delivery slots. Please try again." with a Try again button |
 
@@ -68,7 +70,9 @@ Commands: `mvn --batch-mode clean verify` (Java 25 runtime, Maven 3.9.16) and `n
 | --- | --- | --- |
 | Red | `9b80ea5` | Java: 71 tests, 5 failures and 2 errors, all in `SlotScheduleTest` and `SlotApiTest` (`expected: <30> but was: <0>`, `expected: <200> but was: <404>`). The method test already passed through the existing `405` handler. Frontend: 29 tests, 9 failures (`app.loadSlots is not a function`). |
 | Green | `da6be12` | Java 71/71, frontend 29/29 |
-| Refactor | this commit | The "Selected" status moved above the slot list so it is visible on a narrow screen. Java 71/71, frontend 29/29. |
+| Refactor | `1434de8` | The "Selected" status moved above the slot list so it is visible on a narrow screen. Java 71/71, frontend 29/29. |
+| Red (review of #39) | `feb8b67` | Frontend: 32 tests, 2 failures: the status still read "Selected: …" after a failed refresh, and the choice stayed after 17:00:01 for an 18:00 slot. |
+| Green | this commit | Java 71/71, frontend 32/32 |
 
 Key boundary tests:
 
@@ -76,6 +80,7 @@ Key boundary tests:
 - `aWindowIsAvailableBelowCapacityAndFullFromCapacity` (usage 3 available, 4 and 5 full)
 - `usesTheIstanbulDateWhenItDiffersFromTheUtcDate` (22:30 UTC is already the next day in Istanbul)
 - frontend: "a full slot is listed but cannot be chosen" and "when the chosen slot fills up, the choice is cleared with a reason"
+- frontend, with a fake clock: "a chosen slot is cleared once it falls inside the one-hour lead time" (kept at 17:00:00, cleared at 17:00:01 for 18:00)
 
 ## Manual check
 
