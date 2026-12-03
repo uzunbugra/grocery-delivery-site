@@ -53,6 +53,12 @@ public final class App {
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
                             catalogue.toJson().getBytes(StandardCharsets.UTF_8));
+                    case "/api/slots" -> {
+                        // Availability changes with time and orders, so it is never cached.
+                        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+                        respond(exchange, 200, "application/json; charset=utf-8",
+                                slots.toJson().getBytes(StandardCharsets.UTF_8));
+                    }
                     default -> exchange.sendResponseHeaders(404, -1);
                 }
             }
