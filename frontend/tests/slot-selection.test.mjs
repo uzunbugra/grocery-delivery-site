@@ -19,11 +19,20 @@ function slot(day, hour, available = true) {
 const slotsResponse = (slots) => jsonResponse({ timeZone: 'Europe/Istanbul', slots });
 
 // Boots the app; `respond()` answers each GET /api/slots (or returns a promise of an answer).
+// The clock and timer are fake: `clock.now` is the current time, `clock.timers` the scheduled callbacks.
 async function bootApp(respond) {
   const { doc, GroceryApp } = await loadFrontendHarness();
   const calls = [];
+  const clock = { now: Date.parse('2026-12-03T12:00:00+03:00'), timers: [] };
   const app = GroceryApp.createGroceryApp({
     document: doc,
+    now: () => clock.now,
+    setTimer: (callback, delay) => {
+      const timer = { callback, at: clock.now + delay, cleared: false };
+      clock.timers.push(timer);
+      return timer;
+    },
+    clearTimer: (timer) => { if (timer) timer.cleared = true; },
     fetchImpl: async (url, init = {}) => {
       if (url === SLOTS_URL) {
         calls.push({ url, init });
@@ -32,7 +41,17 @@ async function bootApp(respond) {
       return jsonResponse({ currency: 'TRY', products: [] });
     }
   });
-  return { doc, app, calls };
+  return { doc, app, calls, clock };
+}
+
+// Moves the fake clock to `iso` and runs the timers that are due.
+async function advanceTo(clock, iso) {
+  clock.now = Date.parse(iso);
+  for (const timer of clock.timers.filter((t) => !t.cleared && t.at <= clock.now)) {
+    timer.cleared = true;
+    timer.callback();
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 const radio = (doc, slotId) => doc.getElementById(`slot-${slotId}`);
@@ -178,4 +197,52 @@ test('no offered slots says so instead of showing an empty group', async () => {
   await app.loadSlots();
   assert.match(slotRegion(doc).textContent, /No delivery slots are available today or in the next 2 days/i);
   assert.equal(slotRegion(doc).querySelectorAll('fieldset').length, 0);
+});
+
+test('a failed refresh keeps the chosen slot but says it was not rechecked', async () => {
+  let fail = false;
+  const { doc, app } = await bootApp(() => (fail ? jsonResponse({ error: 'boom' }, 500) : slotsResponse([slot(3, 18)])));
+  await app.loadSlots();
+  radio(doc, 'S-20261203-18').click();
+
+  fail = true;
+  await app.loadSlots();
+
+  assert.equal(app.getSelectedSlot(), 'S-20261203-18', 'placement rechecks it, so the choice is kept');
+  const status = doc.getElementById('slot-selection').textContent;
+  assert.match(status, /Thursday 3 December, 18:00.19:00/);
+  assert.match(status, /not rechecked/i);
+
+  fail = false;
+  await app.loadSlots();
+  assert.doesNotMatch(doc.getElementById('slot-selection').textContent, /not rechecked/i,
+    'a successful refresh confirms the choice again');
+});
+
+test('a chosen slot is cleared once it falls inside the one-hour lead time', async () => {
+  let answer = slotsResponse([slot(3, 18), slot(3, 19)]);
+  const { doc, app, calls, clock } = await bootApp(() => answer);
+  await app.loadSlots();
+  radio(doc, 'S-20261203-18').click();
+
+  await advanceTo(clock, '2026-12-03T17:00:00+03:00');
+  assert.equal(app.getSelectedSlot(), 'S-20261203-18', 'exactly one hour before is still bookable (SR-06)');
+
+  answer = slotsResponse([slot(3, 19)]);
+  await advanceTo(clock, '2026-12-03T17:00:01+03:00');
+  assert.equal(app.getSelectedSlot(), null);
+  assert.match(slotError(doc).textContent, /Thursday 3 December, 18:00.19:00 can no longer be booked/);
+  assert.equal(calls.length, 2, 'the list is refreshed so the expired slot disappears');
+  assert.equal(radio(doc, 'S-20261203-18'), null);
+});
+
+test('choosing another slot replaces the lead-time timer of the previous one', async () => {
+  const { doc, app, clock } = await bootApp(() => slotsResponse([slot(3, 14), slot(3, 18)]));
+  await app.loadSlots();
+  radio(doc, 'S-20261203-14').click();
+  radio(doc, 'S-20261203-18').click();
+
+  await advanceTo(clock, '2026-12-03T13:00:01+03:00');
+  assert.equal(app.getSelectedSlot(), 'S-20261203-18');
+  assert.equal(slotError(doc).hidden, true);
 });
