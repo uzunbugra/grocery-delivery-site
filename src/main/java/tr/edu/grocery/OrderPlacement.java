@@ -14,7 +14,8 @@ import java.util.Objects;
  * is checked inside the same transaction. Any rejection commits nothing.
  */
 public final class OrderPlacement {
-    static final int MAX_QUANTITY = 10;
+    /** One source for the per-product cap so placement and cart validation cannot drift (CR-01, #35). */
+    static final int MAX_QUANTITY = CartValidator.MAX_QUANTITY;
 
     private final Catalogue catalogue;
     private final ReservationStore store;
@@ -65,17 +66,19 @@ public final class OrderPlacement {
                         reject(ErrorCode.UNKNOWN_PRODUCT, "Product " + id + " is not in the catalogue.", id));
             }
         }
+        // Each line is range-checked before it is added, so the running sum never exceeds
+        // 2 * MAX_QUANTITY and cannot overflow (#37).
         Map<String, Integer> quantities = new LinkedHashMap<>();
         for (CartLine line : cart) {
-            if (line.quantity() < 1) {
+            int quantity = line.quantity();
+            if (quantity < 1 || quantity > MAX_QUANTITY) {
                 return CartCheck.rejected(invalidQuantity(line.productId()));
             }
-            quantities.merge(line.productId(), line.quantity(), Integer::sum);
-        }
-        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
-            if (entry.getValue() > MAX_QUANTITY) {
-                return CartCheck.rejected(invalidQuantity(entry.getKey()));
+            int combined = quantities.getOrDefault(line.productId(), 0) + quantity;
+            if (combined > MAX_QUANTITY) {
+                return CartCheck.rejected(invalidQuantity(line.productId()));
             }
+            quantities.put(line.productId(), combined);
         }
         return new CartCheck(quantities, null);
     }

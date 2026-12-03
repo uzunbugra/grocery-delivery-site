@@ -17,7 +17,7 @@ Rules are checked in this order. The first failure is returned.
 | --- | --- | --- |
 | D1 | The cart has at least one line. | `INVALID_CART` |
 | D2 | Every product ID is in the catalogue. | `UNKNOWN_PRODUCT` |
-| D3 | Every line is at least 1, and each product's aggregated quantity is at most 10. | `INVALID_QUANTITY` |
+| D3 | Every line is from 1 to 5 and is checked before duplicate lines are summed; each product's aggregated quantity is at most 5 (CR-01, #35; overflow fix #37). | `INVALID_QUANTITY` |
 | Slot | The slot exists and starts strictly after the current server time. | `SLOT_UNAVAILABLE` |
 | D4 | Each aggregated quantity is within current available stock. | `INSUFFICIENT_STOCK` |
 | Capacity | The slot has fewer active orders than its capacity. | `SLOT_UNAVAILABLE` |
