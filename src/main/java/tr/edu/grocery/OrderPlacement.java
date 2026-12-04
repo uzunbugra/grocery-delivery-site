@@ -64,6 +64,7 @@ public final class OrderPlacement {
             if (slot.problem() != null) {
                 problems.add(slot.problem());
             }
+            problems.addAll(contactProblems(contact));
             if (!problems.isEmpty()) {
                 tx.setRollbackOnly();
                 return new PlacementResult.Rejected(problems);
@@ -136,6 +137,20 @@ public final class OrderPlacement {
 
     private String name(String productId) {
         return catalogue.find(productId).map(Product::name).orElse("product " + productId);
+    }
+
+    /** SR-15: both delivery fields are required and must not be blank. */
+    private static List<PlacementResult.Detail> contactProblems(DeliveryContact contact) {
+        List<PlacementResult.Detail> problems = new ArrayList<>();
+        if (contact == null || contact.address() == null || contact.address().isBlank()) {
+            problems.add(PlacementResult.Detail.field(ErrorCode.INVALID_DELIVERY_DETAILS,
+                    "Enter the delivery address.", "deliveryAddress"));
+        }
+        if (contact == null || contact.phone() == null || contact.phone().isBlank()) {
+            problems.add(PlacementResult.Detail.field(ErrorCode.INVALID_DELIVERY_DETAILS,
+                    "Enter a phone number for the delivery.", "deliveryPhone"));
+        }
+        return problems;
     }
 
     /** Either the bookable slot or the reason it cannot be booked now. */
