@@ -99,12 +99,14 @@ public final class OrderPlacement {
         // Each line is range-checked before it is added, so the running sum never exceeds
         // 2 * MAX_QUANTITY and cannot overflow (#37).
         Map<String, Integer> quantities = new LinkedHashMap<>();
-        Set<String> invalidIds = new LinkedHashSet<>();
+        Set<String> firstSeen = new LinkedHashSet<>();
+        Set<String> invalidIds = new HashSet<>();
         for (CartLine line : cart) {
             if (line == null || line.productId() == null || unknownIds.contains(line.productId())) {
                 continue;
             }
             String id = line.productId();
+            firstSeen.add(id);
             int quantity = line.quantity();
             int combined = quantities.getOrDefault(id, 0) + quantity;
             if (quantity < 1 || quantity > MAX_QUANTITY || combined > MAX_QUANTITY) {
@@ -115,9 +117,12 @@ public final class OrderPlacement {
             }
         }
         List<PlacementResult.Detail> problems = new ArrayList<>(unknown);
-        for (String id : invalidIds) {
-            quantities.remove(id);
-            problems.add(invalidQuantity(id));
+        // Like the other codes, quantity problems follow each product's first line in the cart.
+        for (String id : firstSeen) {
+            if (invalidIds.contains(id)) {
+                quantities.remove(id);
+                problems.add(invalidQuantity(id));
+            }
         }
         return new CartCheck(quantities, problems);
     }
@@ -161,7 +166,10 @@ public final class OrderPlacement {
     /** SR-06 and SR-07 slot rules, rechecked with the server clock inside the transaction. */
     private SlotCheck checkSlot(ReservationStore.StoreTransaction tx, String slotId) {
         Instant now = clock.instant();
-        DeliverySlot slot = slotId == null ? null : tx.slot(slotId).orElse(null);
+        if (slotId == null || slotId.isBlank()) {
+            return slotProblem(slotId, "Choose a delivery slot.");
+        }
+        DeliverySlot slot = tx.slot(slotId).orElse(null);
         if (slot == null) {
             return slotProblem(slotId, "Delivery slot " + slotId + " does not exist. Choose another slot.");
         }

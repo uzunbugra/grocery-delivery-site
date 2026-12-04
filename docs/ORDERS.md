@@ -79,7 +79,7 @@ The SQLite suite (221 tests, including 201 contention runs) passed three repeate
 - **Contract points to confirm on #46.** These are implemented with the minimal reading and may change:
   - Is the slot evaluated for an empty cart? Now: no, `INVALID_CART` alone.
   - Where does `INVALID_DELIVERY_DETAILS` go in the details order? Now: after the slot.
-  - Is a missing `slotId` a 400 (document shape) or a 422 `SLOT_UNAVAILABLE`? Now, at the domain level: `SLOT_UNAVAILABLE` with no slot ID.
+  - Is a missing `slotId` a 400 (document shape) or a 422 `SLOT_UNAVAILABLE`? Now, at the domain level: `SLOT_UNAVAILABLE` with no slot ID and the message "Choose a delivery slot."
 - **CR-02 (evening capacity 3).** Accepted, planned in GDS-14 (#14). Capacity comes from the stored slot, so this needs only the slot seed to change.
 - **Shared validation.** `/api/cart/validate` (GDS-06 `CartValidator`) and `OrderPlacement` both read live stock now, but they still implement the D1 to D3 checks separately.
 - **Delivery slots (SR-06).** The listing and its rules are in #39 (`SlotSchedule`). The store seed from it and one shared copy of the lead time and booking days are still to do. Tests supply their own slots.
