@@ -210,6 +210,54 @@ abstract class OrderPlacementContract {
         assertEquals(18, store.availableStock("P3"));
     }
 
+    // SR-13 details list (docs/ORDERS_API.md in #46 at acc4f25): every affected product, in contract order.
+
+    @Test
+    void namesEveryUnknownProductOnceInCartOrder() {
+        assertDetailsWithoutChanges(List.of("UNKNOWN_PRODUCT:P9", "UNKNOWN_PRODUCT:P8"),
+                List.of(new CartLine("P9", 1), new CartLine("P3", 1), new CartLine("P8", 2), new CartLine("P9", 1)),
+                "S1");
+    }
+
+    @Test
+    void identifiesALineWithoutAProductIdByItsZeroBasedIndex() {
+        assertDetailsWithoutChanges(List.of("UNKNOWN_PRODUCT:#1", "UNKNOWN_PRODUCT:P9"),
+                List.of(new CartLine("P3", 1), new CartLine(null, 1), new CartLine("P9", 1)), "S1");
+    }
+
+    @Test
+    void reportsUnknownProductsBeforeInvalidQuantities() {
+        assertDetailsWithoutChanges(List.of("UNKNOWN_PRODUCT:P9", "INVALID_QUANTITY:P3", "INVALID_QUANTITY:P1"),
+                List.of(new CartLine("P3", 6), new CartLine("P9", 1), new CartLine("P1", 0)), "S1");
+    }
+
+    @Test
+    void reportsAProductWhoseLinesExceedTheCapOnlyOnce() {
+        assertDetailsWithoutChanges(List.of("INVALID_QUANTITY:P3"),
+                List.of(new CartLine("P3", 3), new CartLine("P3", 3), new CartLine("P3", 6)), "S1");
+    }
+
+    @Test
+    void namesEveryProductWithInsufficientStockInCartOrder() {
+        assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P1", "INSUFFICIENT_STOCK:P2"),
+                List.of(new CartLine("P1", 3), new CartLine("P3", 1), new CartLine("P2", 1)), "S1");
+    }
+
+    @Test
+    void checksStockOnlyForProductsThatPassTheProductAndQuantityChecks() {
+        // P2 has no stock, so it fails on stock even though P1 fails earlier on its quantity.
+        assertDetailsWithoutChanges(List.of("INVALID_QUANTITY:P1", "INSUFFICIENT_STOCK:P2"),
+                List.of(new CartLine("P1", 9), new CartLine("P2", 1)), "S1");
+    }
+
+    @Test
+    void namesTheCatalogueProductInItsDetailMessage() {
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
+                placement.place("customer", List.of(new CartLine("P1", 3)), "S1"));
+
+        assertTrue(rejected.details().get(0).message().contains("Milk"), rejected.details().get(0).message());
+    }
+
     @Test
     void requiresAVerifiedOwner() {
         assertThrows(IllegalArgumentException.class,
@@ -226,6 +274,24 @@ abstract class OrderPlacementContract {
         assertEquals(subject, rejected.subject());
         assertTrue(!rejected.reason().isBlank());
         assertEquals(before, store.snapshot());
+    }
+
+    /** Compares details as CODE:subject, where an item index is written as #index. */
+    private void assertDetailsWithoutChanges(List<String> expected, List<CartLine> cart, String slotId) {
+        ReservationStore.Snapshot before = store.snapshot();
+
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
+                placement.place("customer", cart, slotId));
+
+        assertEquals(expected, rejected.details().stream().map(OrderPlacementContract::key).toList());
+        assertEquals(rejected.details().get(0).code(), rejected.code());
+        rejected.details().forEach(d -> assertTrue(!d.message().isBlank(), d::toString));
+        assertEquals(before, store.snapshot());
+    }
+
+    static String key(PlacementResult.Detail detail) {
+        String subject = detail.itemIndex() != null ? "#" + detail.itemIndex() : detail.subject();
+        return detail.code() + ":" + subject;
     }
 
     static Order placed(PlacementResult result) {

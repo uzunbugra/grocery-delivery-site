@@ -149,6 +149,11 @@ public final class OrderPlacement {
     }
 
     private static PlacementResult.Rejected reject(ErrorCode code, String reason, String subject) {
-        return new PlacementResult.Rejected(code, reason, subject);
+        PlacementResult.Detail detail = switch (code) {
+            case SLOT_UNAVAILABLE -> PlacementResult.Detail.slot(code, reason, subject);
+            case INVALID_CART -> PlacementResult.Detail.cart(code, reason);
+            default -> PlacementResult.Detail.product(code, reason, subject);
+        };
+        return new PlacementResult.Rejected(List.of(detail));
     }
 }
