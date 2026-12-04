@@ -247,3 +247,60 @@ test('a lost cancel response keeps the status, says the outcome is unknown and r
   assert.equal(keyCount(calls, `GET ${ORDERS_URL}`), 2);
   assert.ok(cancelButton(doc, 'ORD-000001'), 'trying again is safe: a repeat cancellation returns 200');
 });
+
+// #51: report a cancellation only when a response or a refresh confirms it.
+test('a 200 without a cancelled order in the body is confirmed only by the refreshed list', async () => {
+  let list = ordersResponse([order()]);
+  const { doc, app, calls } = await bootApp({
+    [`GET ${ORDERS_URL}`]: () => list,
+    [`POST ${ORDERS_URL}/ORD-000001/cancel`]: () => jsonResponse({})
+  });
+  await app.loadOrders();
+
+  cancelButton(doc, 'ORD-000001').click();
+  card(doc, 'ORD-000001').querySelector('[data-action="confirm-cancel"]').click();
+  await settle();
+
+  assert.equal(keyCount(calls, `GET ${ORDERS_URL}`), 2, 'the list is refreshed to find the outcome');
+  assert.match(card(doc, 'ORD-000001').textContent, /Placed/);
+  assert.doesNotMatch(doc.getElementById('live-status').textContent, /was cancelled/);
+  assert.match(ordersError(doc).textContent, /could not confirm the cancellation of order ORD-000001/i);
+});
+
+test('a 200 without a usable body is confirmed when the refreshed list shows the order cancelled', async () => {
+  let list = ordersResponse([order()]);
+  const { doc, app } = await bootApp({
+    [`GET ${ORDERS_URL}`]: () => list,
+    [`POST ${ORDERS_URL}/ORD-000001/cancel`]: () => jsonResponse({})
+  });
+  await app.loadOrders();
+  list = ordersResponse([order({ status: 'CANCELLED', canCancel: false })]);
+
+  cancelButton(doc, 'ORD-000001').click();
+  card(doc, 'ORD-000001').querySelector('[data-action="confirm-cancel"]').click();
+  await settle();
+
+  assert.match(card(doc, 'ORD-000001').textContent, /Cancelled/);
+  assert.match(doc.getElementById('live-status').textContent, /Order ORD-000001 was cancelled/);
+  assert.equal(ordersError(doc).hidden, true);
+});
+
+test('a 404 whose session recheck fails says the check failed and offers a retry', async () => {
+  let list = ordersResponse([order()]);
+  const { doc, app } = await bootApp({
+    [`GET ${ORDERS_URL}`]: () => list,
+    [`POST ${ORDERS_URL}/ORD-000001/cancel`]: () => jsonResponse({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' }, 404)
+  });
+  await app.loadOrders();
+  list = jsonResponse({ code: 'UNAVAILABLE' }, 503);
+
+  cancelButton(doc, 'ORD-000001').click();
+  card(doc, 'ORD-000001').querySelector('[data-action="confirm-cancel"]').click();
+  await settle();
+
+  const message = ordersError(doc).textContent;
+  assert.doesNotMatch(message, /could not find order/i, 'no result is implied');
+  assert.doesNotMatch(message, /signed out/i);
+  assert.match(message, /could not check order ORD-000001/i);
+  assert.ok(region(doc).querySelector('[data-action="retry-orders"]'), 'a retry is offered');
+});
