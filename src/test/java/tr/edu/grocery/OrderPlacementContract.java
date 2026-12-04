@@ -250,6 +250,47 @@ abstract class OrderPlacementContract {
                 List.of(new CartLine("P1", 9), new CartLine("P2", 1)), "S1");
     }
 
+    // The slot is evaluated even when product lines fail, and reported after them (#46 at acc4f25).
+
+    @Test
+    void reportsAnUnavailableSlotTogetherWithAnUnknownProduct() {
+        assertDetailsWithoutChanges(List.of("UNKNOWN_PRODUCT:P9", "SLOT_UNAVAILABLE:S2"),
+                List.of(new CartLine("P9", 1), new CartLine("P3", 1)), "S2");
+    }
+
+    @Test
+    void reportsStockProblemsAndAFullSlotInOneResponse() {
+        assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P1", "INSUFFICIENT_STOCK:P2", "SLOT_UNAVAILABLE:S2"),
+                List.of(new CartLine("P1", 3), new CartLine("P2", 1)), "S2");
+    }
+
+    @Test
+    void reportsAllFourCodesInContractOrder() {
+        assertDetailsWithoutChanges(List.of("UNKNOWN_PRODUCT:P9", "INVALID_QUANTITY:P3", "INSUFFICIENT_STOCK:P1",
+                        "SLOT_UNAVAILABLE:S0"),
+                List.of(new CartLine("P1", 3), new CartLine("P3", 6), new CartLine("P9", 1)), "S0");
+    }
+
+    @Test
+    void reportsAnUnknownSlotAfterAnInvalidQuantity() {
+        assertDetailsWithoutChanges(List.of("INVALID_QUANTITY:P3", "SLOT_UNAVAILABLE:S9"),
+                List.of(new CartLine("P3", 0)), "S9");
+    }
+
+    @Test
+    void reportsTooCloseAndTooFarSlotsWithProductProblems() {
+        assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P2", "SLOT_UNAVAILABLE:S3"),
+                List.of(new CartLine("P2", 1)), "S3");
+        assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P2", "SLOT_UNAVAILABLE:S-20261213-12"),
+                List.of(new CartLine("P2", 1)), "S-20261213-12");
+    }
+
+    /** Minimal reading of an open contract point: an empty cart is rejected on its own. */
+    @Test
+    void rejectsAnEmptyCartWithoutEvaluatingTheSlot() {
+        assertDetailsWithoutChanges(List.of("INVALID_CART:null"), List.of(), "S2");
+    }
+
     @Test
     void namesTheCatalogueProductInItsDetailMessage() {
         PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
