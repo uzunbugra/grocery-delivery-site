@@ -77,7 +77,11 @@ Each error response has top-level `code` and `message` fields. For placement, `d
 }
 ```
 
-Use the first detail's code as the top-level code. Put unknown products first, then invalid quantities, insufficient stock and slot issues. Within each code, use cart order and report each identified product once. Validate stock only for lines and aggregates that pass the product and quantity checks. For a well-formed placement with a selected slot, evaluate the slot even when a product ID or quantity fails validation. Report an unavailable slot with the product details in the same response. Use the generic top-level message `Review the order details and try again.` whenever the placement response contains business validation details. The UI can show it as a summary and use detail messages for the specific corrections.
+An empty `items` array returns `422 INVALID_CART` by itself. Skip slot and delivery checks for that request. For a non-empty cart, evaluate the slot even if a product ID or quantity fails validation. A missing, null or blank `slotId` yields a `422 SLOT_UNAVAILABLE` detail asking the customer to select a slot. A non-string, non-null `slotId` is a shape error (`400 INVALID_CART`).
+
+Order details by unknown product, invalid quantity, insufficient stock, slot and then delivery contact. For product errors of the same code, use cart order and report each identified product once. Validate stock only for products that pass the product and quantity checks. For missing delivery details, list `deliveryAddress` before `deliveryPhone`.
+
+Use the first detail's code as the top-level code. Use the generic top-level message `Review the order details and try again.` whenever the placement response contains business validation details. The UI can show it as a summary and use detail messages for the specific corrections.
 
 | HTTP | Code | When |
 | --- | --- | --- |
@@ -90,7 +94,7 @@ Use the first detail's code as the top-level code. Put unknown products first, t
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | Placement content type is missing or unsupported |
 | `422` | `INVALID_CART`, `UNKNOWN_PRODUCT`, `INVALID_QUANTITY`, `INSUFFICIENT_STOCK`, `SLOT_UNAVAILABLE`, `INVALID_DELIVERY_DETAILS` | Placement validation failure, such as an empty cart, invalid product or quantity, unavailable stock or slot, or missing or blank delivery contact |
 
-Use the same generic `ORDER_NOT_FOUND` body for every case mapped to it. On cancellation `404`, the UI keeps the order status unchanged and checks the current session using the sign-in flow from #42. If sign-in has expired, prompt the customer to sign in and refresh their orders. If the session is valid, show the generic not-found message. The proposed public mapping stays subject to the SR-11 decision. Placement reports business errors as `422` to keep cart correction consistent with cart validation. The UI retains the submitted cart and uses `details` to highlight affected lines or refresh slot options, then asks the customer to validate the updated cart, see the recalculated total and confirm again. A rejected placement leaves stock, slot usage and orders unchanged.
+Use the same generic `ORDER_NOT_FOUND` body for every case mapped to it. On cancellation `404`, the UI keeps the order status unchanged and checks the current session using the sign-in flow from #42. If sign-in has expired, prompt the customer to sign in and refresh their orders. If the session is valid, show the generic not-found message. If the session check itself fails, offer a retry and leave the outcome unconfirmed. The proposed public mapping stays subject to the SR-11 decision. Placement reports business errors as `422` to keep cart correction consistent with cart validation. The UI retains the submitted cart and uses `details` to highlight affected lines or refresh slot options, then asks the customer to validate the updated cart, see the recalculated total and confirm again. A rejected placement leaves stock, slot usage and orders unchanged.
 
 ## Cancellation and lost responses
 
