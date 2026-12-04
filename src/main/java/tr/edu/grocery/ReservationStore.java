@@ -40,11 +40,20 @@ public interface ReservationStore {
 
         void reserveStock(String productId, int quantity);
 
+        void restoreStock(String productId, int quantity);
+
         Optional<DeliverySlot> slot(String slotId);
 
         int slotUsage(String slotId);
 
         void reserveSlot(String slotId);
+
+        void releaseSlot(String slotId);
+
+        Optional<Order> findOrder(String reference);
+
+        /** Changes a placed order's status, preserving its saved data. */
+        void markCancelled(String reference);
 
         String nextReference();
 

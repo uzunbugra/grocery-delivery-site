@@ -75,6 +75,26 @@ class SqliteReservationStoreTest {
         assertEquals(1, reopened.slotUsage("S1"));
     }
 
+    @Test
+    void committedCancellationSurvivesRestartAndDoesNotReleaseAgain() {
+        Path file = dir.resolve("cancellation-restart.db");
+        Catalogue catalogue = OrderPlacementContract.CATALOGUE;
+        var store = SqliteReservationStore.open(file, catalogue, SLOTS);
+        Order order = placeOne(store, "P1", 2);
+        Clock cutoff = Clock.fixed(OrderPlacementContract.NOW, ZoneOffset.UTC);
+        var cancelled = new OrderCancellation.Cancelled(order.asCancelled());
+        assertEquals(cancelled, new OrderCancellation(store, cutoff).cancel(order.ownerId(), order.reference()));
+
+        var reopened = SqliteReservationStore.open(file, catalogue, SLOTS);
+        var after = reopened.snapshot();
+
+        assertEquals(cancelled.order(), reopened.findOrder(order.reference()).orElseThrow());
+        assertEquals(2, reopened.availableStock("P1"));
+        assertEquals(0, reopened.slotUsage(order.slotId()));
+        assertEquals(cancelled, new OrderCancellation(reopened, cutoff).cancel(order.ownerId(), order.reference()));
+        assertEquals(after, reopened.snapshot());
+    }
+
     /** A file written by schema version 1, before orders stored creation time, slot end and contact. */
     private static final String[] VERSION_1_FILE = {
         "CREATE TABLE schema_version (version INTEGER PRIMARY KEY)",
