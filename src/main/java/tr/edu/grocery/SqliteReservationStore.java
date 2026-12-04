@@ -276,7 +276,8 @@ public final class SqliteReservationStore implements ReservationStore {
             return query("SELECT reference, owner_id, slot_id, slot_start, total_minor, currency, status"
                     + " FROM customer_order WHERE reference = ?", rows -> rows.next()
                             ? Optional.of(new Order(rows.getString(1), rows.getString(2), rows.getString(3),
-                                    Instant.parse(rows.getString(4)), lines, rows.getLong(5), rows.getString(6),
+                                    Instant.parse(rows.getString(4)), null, null, null, lines, rows.getLong(5),
+                                    rows.getString(6),
                                     Order.Status.valueOf(rows.getString(7))))
                             : Optional.empty(),
                     reference);

@@ -69,6 +69,29 @@ abstract class OrderPlacementContract {
         assertEquals(order, store.findOrder(order.reference()).orElseThrow());
     }
 
+    // Stored with the order for the order API (#46 at acc4f25): creation time, slot end, delivery contact.
+
+    @Test
+    void storesCreationTimeSlotEndAndDeliveryContactWithTheOrder() {
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1", CONTACT));
+
+        assertEquals(NOW, order.createdAt());
+        assertEquals(FUTURE.end(), order.slotEnd());
+        assertEquals(CONTACT, order.contact());
+        assertEquals(order, store.findOrder(order.reference()).orElseThrow());
+    }
+
+    @Test
+    void keepsTheCreationTimeToTheMillisecondThroughTheStore() {
+        // S1 starts exactly one hour after NOW, so use a slot that stays outside the lead time.
+        Clock subSecond = Clock.fixed(NOW.plusNanos(123_456_789), ZoneOffset.UTC);
+        Order order = placed(new OrderPlacement(CATALOGUE, store, subSecond)
+                .place("c", List.of(new CartLine("P3", 1)), "S-20261212-19", CONTACT));
+
+        assertEquals(NOW.plusMillis(123), order.createdAt());
+        assertEquals(order, store.findOrder(order.reference()).orElseThrow());
+    }
+
     @Test
     void aggregatesDuplicateProductLines() {
         Order order = placed(placement.place("c", List.of(new CartLine("P3", 3), new CartLine("P3", 2)), "S1", CONTACT));

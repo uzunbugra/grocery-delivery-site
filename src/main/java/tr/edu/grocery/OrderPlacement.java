@@ -201,7 +201,7 @@ public final class OrderPlacement {
             total = Math.addExact(total, line.lineTotalMinor());
         }
         tx.reserveSlot(slotId);
-        Order order = new Order(tx.nextReference(), ownerId, slotId, slot.start(), lines, total,
+        Order order = new Order(tx.nextReference(), ownerId, slotId, slot.start(), null, null, null, lines, total,
                 catalogue.currency(), Order.Status.PLACED);
         tx.saveOrder(order);
         return new PlacementResult.Placed(order);
