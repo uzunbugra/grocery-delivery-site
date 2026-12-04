@@ -246,3 +246,28 @@ test('choosing another slot replaces the lead-time timer of the previous one', a
   assert.equal(app.getSelectedSlot(), 'S-20261203-18');
   assert.equal(slotError(doc).hidden, true);
 });
+
+// #48: SR-06 uses the server time. A browser clock that runs ahead must not clear a slot
+// the server still offers; the refresh decides, and rechecks are at most once a minute.
+test('when the browser clock is ahead, the server answer decides whether the choice stays', async () => {
+  let answer = slotsResponse([slot(3, 18), slot(3, 19)]);
+  const { doc, app, calls, clock } = await bootApp(() => answer);
+  clock.now = Date.parse('2026-12-03T17:00:00+03:00');
+  await app.loadSlots();
+  radio(doc, 'S-20261203-18').click();
+
+  await advanceTo(clock, '2026-12-03T17:00:01+03:00');
+  assert.equal(calls.length, 2, 'the lead time triggers a refresh');
+  assert.equal(app.getSelectedSlot(), 'S-20261203-18', 'the server still offers it (server time 16:59)');
+  assert.equal(slotError(doc).hidden, true);
+  assert.equal(radio(doc, 'S-20261203-18').checked, true);
+
+  await advanceTo(clock, '2026-12-03T17:00:30+03:00');
+  assert.equal(calls.length, 2, 'no tight refresh loop while the clocks disagree');
+
+  answer = slotsResponse([slot(3, 19)]);
+  await advanceTo(clock, '2026-12-03T17:01:01+03:00');
+  assert.equal(calls.length, 3, 'rechecked a minute later');
+  assert.equal(app.getSelectedSlot(), null);
+  assert.match(slotError(doc).textContent, /Thursday 3 December, 18:00.19:00 can no longer be booked/);
+});
