@@ -48,6 +48,14 @@ class SqliteReservationStoreTest {
     }
 
     @Nested
+    class Cancellation extends OrderCancellationContract {
+        @Override
+        ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots) {
+            return openFresh(catalogue, slots);
+        }
+    }
+
+    @Nested
     class Contention extends OrderPlacementConcurrencyContract {
         @Override
         ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots) {
