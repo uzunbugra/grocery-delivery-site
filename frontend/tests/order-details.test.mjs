@@ -145,12 +145,14 @@ test('cancelling asks for confirmation first; Keep order sends nothing', async (
   await app.loadOrders();
 
   cancelButton(doc, 'ORD-000001').click();
+  assert.equal(doc.activeElement?.getAttribute('data-action'), 'confirm-cancel', 'focus moves to the confirmation');
   const confirmText = card(doc, 'ORD-000001').textContent;
   assert.match(confirmText, /Cancel order ORD-000001\?/);
   assert.match(confirmText, /cannot be undone/i);
   card(doc, 'ORD-000001').querySelector('[data-action="keep-order"]').click();
 
   assert.ok(cancelButton(doc, 'ORD-000001'), 'back to the order');
+  assert.equal(doc.activeElement, cancelButton(doc, 'ORD-000001'));
   assert.equal(calls.filter((c) => c.init.method === 'POST').length, 0);
 });
 
@@ -178,6 +180,7 @@ test('a confirmed cancellation posts once, disables the buttons while pending an
   assert.match(text, /Cancelled/);
   assert.equal(cancelButton(doc, 'ORD-000001'), null);
   assert.match(doc.getElementById('live-status').textContent, /Order ORD-000001 was cancelled/);
+  assert.equal(doc.activeElement, card(doc, 'ORD-000001').querySelector('h3'), 'focus stays on the order');
 });
 
 test('a cancellation after the cutoff shows the server message and refreshes the order', async () => {

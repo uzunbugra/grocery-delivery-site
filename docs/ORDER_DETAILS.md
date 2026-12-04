@@ -1,0 +1,48 @@
+# My orders, order details and cancellation — GDS-12
+
+Work item: [#12](https://github.com/uzunbugra/grocery-delivery-site/issues/12). This is the frontend part that remained after slot selection ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)). It follows the order API contract proposed in [docs/ORDERS_API.md](ORDERS_API.md) ([#46](https://github.com/uzunbugra/grocery-delivery-site/pull/46)), which the Product Owner and Alper approved but which is not merged yet. The routes come from GDS-09 ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)), GDS-10 ([#25](https://github.com/uzunbugra/grocery-delivery-site/pull/25)) and sign-in ([#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42)). None of them is on `main` yet, so the tests use a mocked `fetch`.
+
+## Requests
+
+| Action | Request |
+| --- | --- |
+| Load My orders | `GET /api/orders`, `Accept: application/json`, `cache: no-store`, `credentials: same-origin` |
+| Cancel | `POST /api/orders/{reference}/cancel`, empty body, same options. Sent only after the customer confirms. |
+
+## What the customer sees
+
+| Situation | Display |
+| --- | --- |
+| Each order | "Order ORD-000001", status label, "Delivery: Wednesday 9 December, 18:00–19:00", one line per item ("Apples × 2 — 85.00 TRY") and the total. Times are shown as the server sends them (Istanbul time). |
+| Placed, before the cutoff (`canCancel: true`) | "Cancel by Wednesday 9 December, 17:00" and a Cancel order button named "Cancel order ORD-000001" |
+| Placed, after the cutoff (RF-02) | "Online cancellation closed at 17:00. To change this order, call the store." No button. |
+| Placed, window ended (FB-01) | "Placed" and "Delivery window ended". There is no Completed state. No button. |
+| Cancelled (FB-02) | Stays in the list with the label "Cancelled". No button. |
+| Cancel order pressed | Confirmation in the order: "Cancel order ORD-000001? This cannot be undone. …" with "Yes, cancel order" and "Keep order". Focus moves to the confirmation button; Keep order returns focus to Cancel order. |
+| Confirmed | Both buttons are disabled while the request is pending, so a double click sends one request. On `200` the order shows "Cancelled", focus moves to the order heading and "Order … was cancelled." is announced. |
+| `409 CANCELLATION_NOT_ALLOWED` | The server's message in an alert; the list is refreshed. |
+| `404` (or `401`) on cancel | The status is not changed. The list is reloaded to check the session: if it returns `401`, the alert says the customer may have been signed out; otherwise "We could not find order …". |
+| Network error or `5xx` on cancel | "We could not confirm the cancellation of order …. Check the status below before trying again." and the list is refreshed. A repeat cancellation is safe because the contract returns `200` for it. |
+| No orders | "You have no orders yet." |
+| `401` on the list | "Sign in to see your orders." (the sign-in screen comes with #42) |
+| Other errors or malformed answer | "We could not load your orders. Please try again." with a Try again button |
+
+The cancel button is shown only from the server's `canCancel`, not from the browser clock (see #48 for the same issue with slots). The cancellation endpoint still rechecks the cutoff.
+
+## Not in this increment
+
+- The routes themselves (#29, #25) and sign-in (#42). Against the current `main` server, `GET /api/orders` returns `404`, so the section shows "We could not load your orders." This PR stays in draft until those routes exist.
+- Placing an order and showing it in My orders right after checkout: GDS-11 (#11).
+
+## TDD evidence — 4 December 2026
+
+Commands: `node --test frontend/tests/*.test.mjs` (Node.js 26.14.0) and `mvn --batch-mode clean verify`, Windows 11.
+
+| Stage | Commit | Result |
+| --- | --- | --- |
+| Red | `bd5ed70` | Frontend: 43 tests, 10 failures, all in `order-details.test.mjs` (`app.loadOrders is not a function`) |
+| Green | this commit | Frontend 43/43, Java 71/71 |
+
+Manual check in the packaged JAR on `http://localhost:8080`, with `fetch` for `/api/orders` mocked in the browser console because the route does not exist yet: three orders (placed before the cutoff, placed after the cutoff, cancelled) showed as in the table above. Cancel order opened the confirmation with focus on "Yes, cancel order", and confirming changed the order to "Cancelled". Without the mock, the section showed the load error, as expected.
+
+AI assistance: tests, implementation and this note were drafted with AI assistance for Uğur Kurt. The test runs and the manual check above were actually executed.
