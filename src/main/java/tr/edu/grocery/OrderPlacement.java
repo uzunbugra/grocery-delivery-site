@@ -55,14 +55,20 @@ public final class OrderPlacement {
                     PlacementResult.Detail.cart(ErrorCode.INVALID_CART, "The cart is empty.")));
         }
         CartCheck check = checkCart(cart);
+        // Checking and reserving share one transaction, so no other placement can change stock or
+        // slot usage between them (SR-07).
         return store.inTransaction(tx -> {
-            PlacementResult result = check.problems().isEmpty()
-                    ? reserve(tx, ownerId, check.quantities(), slotId)
-                    : rejectWithStock(tx, check);
-            if (result instanceof PlacementResult.Rejected) {
-                tx.setRollbackOnly();
+            List<PlacementResult.Detail> problems = new ArrayList<>(check.problems());
+            problems.addAll(stockProblems(tx, check.quantities()));
+            SlotCheck slot = checkSlot(tx, slotId);
+            if (slot.problem() != null) {
+                problems.add(slot.problem());
             }
-            return result;
+            if (!problems.isEmpty()) {
+                tx.setRollbackOnly();
+                return new PlacementResult.Rejected(problems);
+            }
+            return reserve(tx, ownerId, check.quantities(), slot.slot());
         });
     }
 
@@ -114,13 +120,6 @@ public final class OrderPlacement {
         return new CartCheck(quantities, problems);
     }
 
-    /** Adds insufficient stock for the products that passed the cart checks, then rejects. */
-    private PlacementResult.Rejected rejectWithStock(ReservationStore.StoreTransaction tx, CartCheck check) {
-        List<PlacementResult.Detail> details = new ArrayList<>(check.problems());
-        details.addAll(stockProblems(tx, check.quantities()));
-        return new PlacementResult.Rejected(details);
-    }
-
     private List<PlacementResult.Detail> stockProblems(ReservationStore.StoreTransaction tx,
                                                        Map<String, Integer> quantities) {
         List<PlacementResult.Detail> problems = new ArrayList<>();
@@ -139,33 +138,43 @@ public final class OrderPlacement {
         return catalogue.find(productId).map(Product::name).orElse("product " + productId);
     }
 
-    private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
-                                    Map<String, Integer> quantities, String slotId) {
+    /** Either the bookable slot or the reason it cannot be booked now. */
+    private record SlotCheck(DeliverySlot slot, PlacementResult.Detail problem) {
+    }
+
+    /** SR-06 and SR-07 slot rules, rechecked with the server clock inside the transaction. */
+    private SlotCheck checkSlot(ReservationStore.StoreTransaction tx, String slotId) {
         Instant now = clock.instant();
-        DeliverySlot slot = tx.slot(slotId).orElse(null);
+        DeliverySlot slot = slotId == null ? null : tx.slot(slotId).orElse(null);
         if (slot == null) {
-            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " does not exist.", slotId);
+            return slotProblem(slotId, "Delivery slot " + slotId + " does not exist. Choose another slot.");
         }
         if (!now.isBefore(slot.start())) {
-            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " has already started.", slotId);
+            return slotProblem(slotId, "Delivery slot " + slotId + " has already started. Choose another slot.");
         }
         if (slot.start().isBefore(now.plus(LEAD_TIME))) {
-            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
-                    + " starts in less than one hour and can no longer be booked.", slotId);
+            return slotProblem(slotId, "Delivery slot " + slotId
+                    + " starts in less than one hour and can no longer be booked. Choose another slot.");
         }
         LocalDate lastBookableDay = now.atZone(ZONE).toLocalDate().plusDays(BOOKING_DAYS - 1);
         if (slot.start().atZone(ZONE).toLocalDate().isAfter(lastBookableDay)) {
-            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
-                    + " is after the booking period of today and the next 2 days.", slotId);
-        }
-        List<PlacementResult.Detail> stock = stockProblems(tx, quantities);
-        if (!stock.isEmpty()) {
-            return new PlacementResult.Rejected(stock);
+            return slotProblem(slotId, "Delivery slot " + slotId
+                    + " is after the booking period of today and the next 2 days. Choose another slot.");
         }
         if (tx.slotUsage(slotId) >= slot.capacity()) {
-            return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " is full.", slotId);
+            return slotProblem(slotId, "Delivery slot " + slotId + " is full. Choose another slot.");
         }
+        return new SlotCheck(slot, null);
+    }
 
+    private static SlotCheck slotProblem(String slotId, String message) {
+        return new SlotCheck(null, PlacementResult.Detail.slot(ErrorCode.SLOT_UNAVAILABLE, message, slotId));
+    }
+
+    /** Reserves stock and one slot place and saves the order. All checks have passed. */
+    private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
+                                    Map<String, Integer> quantities, DeliverySlot slot) {
+        String slotId = slot.slotId();
         List<OrderLine> lines = new ArrayList<>();
         long total = 0;
         for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
@@ -188,7 +197,4 @@ public final class OrderPlacement {
                 + " must be a whole number from 1 to " + MAX_QUANTITY + ".", productId);
     }
 
-    private static PlacementResult.Rejected reject(ErrorCode code, String reason, String slotId) {
-        return new PlacementResult.Rejected(List.of(PlacementResult.Detail.slot(code, reason, slotId)));
-    }
 }
