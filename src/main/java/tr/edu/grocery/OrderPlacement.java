@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -69,7 +70,7 @@ public final class OrderPlacement {
                 tx.setRollbackOnly();
                 return new PlacementResult.Rejected(problems);
             }
-            return reserve(tx, ownerId, check.quantities(), slot.slot());
+            return reserve(tx, ownerId, check.quantities(), slot.slot(), contact);
         });
     }
 
@@ -188,7 +189,8 @@ public final class OrderPlacement {
 
     /** Reserves stock and one slot place and saves the order. All checks have passed. */
     private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
-                                    Map<String, Integer> quantities, DeliverySlot slot) {
+                                    Map<String, Integer> quantities, DeliverySlot slot,
+                                    DeliveryContact contact) {
         String slotId = slot.slotId();
         List<OrderLine> lines = new ArrayList<>();
         long total = 0;
@@ -201,7 +203,10 @@ public final class OrderPlacement {
             total = Math.addExact(total, line.lineTotalMinor());
         }
         tx.reserveSlot(slotId);
-        Order order = new Order(tx.nextReference(), ownerId, slotId, slot.start(), null, null, null, lines, total,
+        // Millisecond precision: what the API shows and what every store keeps exactly.
+        Instant createdAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        Order order = new Order(tx.nextReference(), ownerId, slotId, slot.start(), slot.end(), createdAt, contact,
+                lines, total,
                 catalogue.currency(), Order.Status.PLACED);
         tx.saveOrder(order);
         return new PlacementResult.Placed(order);

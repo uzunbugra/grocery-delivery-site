@@ -27,7 +27,7 @@ import java.util.function.Function;
  * committed state of the previous one. Committed data survives a restart (SR-12).
  */
 public final class SqliteReservationStore implements ReservationStore {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     private static final int BUSY_TIMEOUT_MS = 10_000;
 
     private static final String[] SCHEMA_V1 = {
@@ -60,6 +60,18 @@ public final class SqliteReservationStore implements ReservationStore {
                 + " PRIMARY KEY (reference, line_no))",
         "INSERT OR IGNORE INTO schema_version (version) VALUES (1)",
         "INSERT OR IGNORE INTO counter (name, value) VALUES ('order_reference', 0)",
+    };
+
+    /**
+     * Version 2 adds what the order API needs (#46). The columns are nullable so the change is
+     * additive: orders from version 1 keep null values, and the previous release can still insert
+     * into an upgraded file (ADR-0001, GDS-16 rollback).
+     */
+    private static final String[][] VERSION_2_ORDER_COLUMNS = {
+        {"slot_end", "TEXT"},
+        {"created_at", "TEXT"},
+        {"delivery_address", "TEXT"},
+        {"delivery_phone", "TEXT"},
     };
 
     private final String url;
@@ -99,6 +111,7 @@ public final class SqliteReservationStore implements ReservationStore {
             for (String statement : SCHEMA_V1) {
                 sql.execute(statement);
             }
+            upgradeToVersion2(sql);
             for (Product product : catalogue.products()) {
                 sql.update("INSERT OR IGNORE INTO product_stock (product_id, available) VALUES (?, ?)",
                         product.productId(), product.availableStock());
@@ -111,6 +124,23 @@ public final class SqliteReservationStore implements ReservationStore {
             return null;
         });
         return store;
+    }
+
+    /** Adds the version 2 order columns that are missing. Safe to run on every open. */
+    private static void upgradeToVersion2(SqlTransaction sql) {
+        List<String> existing = sql.query("PRAGMA table_info(customer_order)", rows -> {
+            List<String> names = new ArrayList<>();
+            while (rows.next()) {
+                names.add(rows.getString("name"));
+            }
+            return names;
+        });
+        for (String[] column : VERSION_2_ORDER_COLUMNS) {
+            if (!existing.contains(column[0])) {
+                sql.execute("ALTER TABLE customer_order ADD COLUMN " + column[0] + " " + column[1]);
+            }
+        }
+        sql.execute("INSERT OR IGNORE INTO schema_version (version) VALUES (2)");
     }
 
     public int schemaVersion() {
@@ -247,9 +277,13 @@ public final class SqliteReservationStore implements ReservationStore {
 
         @Override
         public void saveOrder(Order order) {
-            update("INSERT INTO customer_order (reference, owner_id, slot_id, slot_start, total_minor, currency, status)"
-                    + " VALUES (?, ?, ?, ?, ?, ?, ?)", order.reference(), order.ownerId(), order.slotId(),
-                    order.slotStart().toString(), order.totalMinor(), order.currency(), order.status().name());
+            DeliveryContact contact = order.contact();
+            update("INSERT INTO customer_order (reference, owner_id, slot_id, slot_start, total_minor, currency, status,"
+                    + " slot_end, created_at, delivery_address, delivery_phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    order.reference(), order.ownerId(), order.slotId(), order.slotStart().toString(),
+                    order.totalMinor(), order.currency(), order.status().name(), text(order.slotEnd()),
+                    text(order.createdAt()), contact == null ? null : contact.address(),
+                    contact == null ? null : contact.phone());
             for (int i = 0; i < order.lines().size(); i++) {
                 OrderLine line = order.lines().get(i);
                 update("INSERT INTO order_line (reference, line_no, product_id, product_name, quantity,"
@@ -273,14 +307,29 @@ public final class SqliteReservationStore implements ReservationStore {
                         }
                         return result;
                     }, reference);
-            return query("SELECT reference, owner_id, slot_id, slot_start, total_minor, currency, status"
+            return query("SELECT reference, owner_id, slot_id, slot_start, total_minor, currency, status,"
+                    + " slot_end, created_at, delivery_address, delivery_phone"
                     + " FROM customer_order WHERE reference = ?", rows -> rows.next()
                             ? Optional.of(new Order(rows.getString(1), rows.getString(2), rows.getString(3),
-                                    Instant.parse(rows.getString(4)), null, null, null, lines, rows.getLong(5),
-                                    rows.getString(6),
+                                    Instant.parse(rows.getString(4)), instant(rows.getString(8)),
+                                    instant(rows.getString(9)), contact(rows.getString(10), rows.getString(11)),
+                                    lines, rows.getLong(5), rows.getString(6),
                                     Order.Status.valueOf(rows.getString(7))))
                             : Optional.empty(),
                     reference);
+        }
+
+        private static String text(Instant instant) {
+            return instant == null ? null : instant.toString();
+        }
+
+        private static Instant instant(String text) {
+            return text == null ? null : Instant.parse(text);
+        }
+
+        /** Null for an order saved by schema version 1, which had no contact columns. */
+        private static DeliveryContact contact(String address, String phone) {
+            return address == null && phone == null ? null : new DeliveryContact(address, phone);
         }
 
         Snapshot snapshot() {
