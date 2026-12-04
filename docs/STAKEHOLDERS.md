@@ -231,7 +231,7 @@ Link each decision to the affected issue, as the Scrum plan requires. Add a row 
 | --- | --- | --- | --- | --- |
 | 2026-12-01 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | The client confirmed the interview answers as recorded in section 7.3. | Interview record accepted; A1 to A9 updated as in section 10. | #2, #3 |
 | 2026-12-01 | Uğur Kurt (Product Owner) | Client asked for accounts and sign-in, with customers seeing and cancelling only their own orders (Q14). | **A9 decided:** sign-in with seeded synthetic customer accounts; no registration page and no real personal data. | A9, RC9, #24, #3 |
-| 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Approved CR-02: evening windows 17:00–20:00 take 3 orders, others 4. | Accepted; planned in GDS-14 (#14). Approval evidence pending (the client's message is to be attached). | A3, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40), #13, #14 |
+| 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Approved CR-02: evening windows 17:00–20:00 take 3 orders, others 4, because evening traffic can delay deliveries (section 9.3). | Accepted; planned in GDS-14 (#14). Written approval recorded in section 9.3. | A3, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40), #13, #14 |
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q1 (section 9.1): after the delivery window, the order stays "Placed" with the note "Delivery window ended". Not "Completed", because the courier may be late. | **FB-01:** no completed or delivered state. "My orders" shows "Delivery window ended" next to a PLACED order whose window end has passed. | UR-05, SR-09, SM-01, #12 |
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q2 (section 9.1): cancelled orders stay in "My orders" as "Cancelled", so the customer can check that the cancellation went through. | **FB-02:** cancelled orders stay listed with the status "Cancelled". | UR-05, UR-06, SR-09, SR-14, SM-01, #12 |
 | 2026-12-03 | Sıla Karaköse (client role-player and independent reviewer), Uğur Kurt (Product Owner) | Review of SRS v0.4 at revision `a353194` (PR #32), through a Turkish summary of the business rules (section 9.2). Approved with two clarifications; the other items are correct. | **RF-01:** confirms SR-13. If the chosen window fills before confirmation, no order is created and the customer chooses another window. **RF-02:** cancellation is also allowed **exactly** 1 hour before slot start (the cutoff is inclusive), and the freed place goes to another customer while the window is still open. This confirms #36, which the team had found from Q12. The SRS must change "strictly before the cutoff" to "at or before". | RF-01: SR-06, SR-13, UR-03. RF-02: #36, A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03, V-06, #10, #12, PR #25, #32 |
@@ -264,6 +264,22 @@ Answer (original):
 Answer (English): I approve the SRS 0.4 summary with two small clarifications. (4) If the window the customer chose fills before they confirm, no order is created and the customer is asked to choose another window. (5) Cancellation is also allowed exactly one hour before; for example, an 18:00–19:00 order can be cancelled at 17:00. The freed place is offered to another customer if the window is still open for new orders. The other items are fine. Adding the three changes listed in the note in the next version is also fine.
 
 Findings: RF-01 and RF-02 in the table above. RF-02 confirms [#36](https://github.com/uzunbugra/grocery-delivery-site/issues/36) and changes the cutoff boundary in A4, SR-10, SR-11, F-02, SM-01, IM-02 and SC-03 from exclusive to inclusive. With the one-hour lead time (A3), a window is still bookable exactly 1 hour before it starts, so a place freed at 17:00 can be booked for the 18:00 window at once.
+
+### 9.3 CR-02 approval
+
+The Product Owner proposed that the evening windows 17:00–18:00, 18:00–19:00 and 19:00–20:00 take at most 3 orders instead of 4, and asked the client for her reason. Sıla Karaköse's written approval, received on 2026-12-03:
+
+Original:
+
+> **Onay**
+> Onaylıyorum.
+>
+> **Gerekçe**
+> 17.00–20.00 arasında trafiğin teslimatları uzatabileceğini düşünerek, gecikmelere pay bırakmak için saat başına en fazla 3 sipariş alalım dedim.
+
+English: **Approval.** I approve. **Reason.** Traffic between 17:00 and 20:00 can make deliveries take longer, so I said we should take at most 3 orders per hour to leave room for delays.
+
+Record: [CHANGE_REQUESTS.md, CR-02](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders), issue [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40).
 
 ## 10. Assumptions
 

@@ -9,7 +9,7 @@ Prepared by Uğur Kurt (Product Owner). Work item: [GDS-13 #13](https://github.c
 | Change | Status | Record |
 | --- | --- | --- |
 | CR-01: limit 10 → 5 (changes the backend rule shipped in #28) | Implemented: backend #34, cart #22, validation message #33, all merged | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-01-per-product-limit-10--5) |
-| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Accepted on 2026-12-03; planned in GDS-14 (#14). Approval evidence pending. | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
+| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Accepted on 2026-12-03 with the client's written approval and reason (STAKEHOLDERS 9.3); planned in GDS-14 (#14). | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
 
 Client clarifications that do not change an existing rule (weekly questions, 2026-12-03, [STAKEHOLDERS.md section 9.1](STAKEHOLDERS.md#91-weekly-questions)):
 
@@ -32,7 +32,7 @@ Client review of SRS v0.4 (revision `a353194`, 2026-12-03, [STAKEHOLDERS.md sect
 | GDS-11 checkout and stale availability | Yusuf Eren Bozkurt | Not started (no PR) | Placement route from #29, Q-02 (#43) |
 | GDS-12 slot selection, order details, cancellation UI | Uğur Kurt | Draft [#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39), kept in draft until availability can be checked against real reservations from #29: `GET /api/slots` and slot choice in the cart, Java 71/71, frontend 29/29 locally. Order details and cancel are not started; their display rules are now settled by FB-01 and FB-02. | #29 and #25 routes, Q-02 (#43), sign-in (#42) |
 | GDS-13 rule changes and this report | Uğur Kurt | This PR | — |
-| GDS-14 implement an approved slot rule change | Selim Kara | CR-02 accepted and planned; approval evidence pending | #29 and #39 merged |
+| GDS-14 implement an approved slot rule change | Selim Kara | CR-02 accepted with written approval; ready to plan | #29 and #39 merged |
 
 Sprint 1 items: GDS-07 ([#33](https://github.com/uzunbugra/grocery-delivery-site/pull/33)) was merged on 2026-12-03. GDS-03 SRS v0.4 ([#32](https://github.com/uzunbugra/grocery-delivery-site/pull/32)) is still open. It was approved by the Product Owner and reviewed by the client (RF-01, RF-02), but changes were requested to apply #36 before merge.
 
