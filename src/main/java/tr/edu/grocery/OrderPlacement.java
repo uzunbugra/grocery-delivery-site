@@ -6,15 +6,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Places an order and reserves its stock and one slot place in a single transaction (SR-07, SR-08).
  * Rule order follows decision table DT-01: empty cart, unknown IDs, quantities, then stock; the slot
- * is checked inside the same transaction. Any rejection commits nothing.
+ * is checked inside the same transaction. A rejection names every affected product (SR-13) and
+ * commits nothing.
  */
 public final class OrderPlacement {
     /** One source for the per-product cap so placement and cart validation cannot drift (CR-01, #35). */
@@ -46,12 +50,15 @@ public final class OrderPlacement {
         if (ownerId == null || ownerId.isBlank()) {
             throw new IllegalArgumentException("A verified owner is required to place an order");
         }
-        CartCheck check = checkCart(cart);
-        if (check.rejection() != null) {
-            return check.rejection();
+        if (cart == null || cart.isEmpty()) {
+            return new PlacementResult.Rejected(List.of(
+                    PlacementResult.Detail.cart(ErrorCode.INVALID_CART, "The cart is empty.")));
         }
+        CartCheck check = checkCart(cart);
         return store.inTransaction(tx -> {
-            PlacementResult result = reserve(tx, ownerId, check.quantities(), slotId);
+            PlacementResult result = check.problems().isEmpty()
+                    ? reserve(tx, ownerId, check.quantities(), slotId)
+                    : rejectWithStock(tx, check);
             if (result instanceof PlacementResult.Rejected) {
                 tx.setRollbackOnly();
             }
@@ -59,40 +66,77 @@ public final class OrderPlacement {
         });
     }
 
-    /** Either aggregated quantities per product in cart order, or the first rule violation. */
-    private record CartCheck(Map<String, Integer> quantities, PlacementResult.Rejected rejection) {
-        static CartCheck rejected(PlacementResult.Rejected rejection) {
-            return new CartCheck(Map.of(), rejection);
-        }
+    /**
+     * Products that passed the product and quantity checks, aggregated in cart order, and the
+     * problems found so far (unknown products, then invalid quantities).
+     */
+    private record CartCheck(Map<String, Integer> quantities, List<PlacementResult.Detail> problems) {
     }
 
-    /** Read-only rules D1-D3 that need no stored state. */
+    /** Read-only rules D2-D3 that need no stored state. Each product is reported at most once. */
     private CartCheck checkCart(List<CartLine> cart) {
-        if (cart == null || cart.isEmpty()) {
-            return CartCheck.rejected(reject(ErrorCode.INVALID_CART, "The cart is empty.", null));
-        }
-        for (CartLine line : cart) {
+        List<PlacementResult.Detail> unknown = new ArrayList<>();
+        Set<String> unknownIds = new HashSet<>();
+        for (int i = 0; i < cart.size(); i++) {
+            CartLine line = cart.get(i);
             String id = line == null ? null : line.productId();
-            if (id == null || catalogue.find(id).isEmpty()) {
-                return CartCheck.rejected(
-                        reject(ErrorCode.UNKNOWN_PRODUCT, "Product " + id + " is not in the catalogue.", id));
+            if (id == null) {
+                unknown.add(PlacementResult.Detail.item(ErrorCode.UNKNOWN_PRODUCT,
+                        "Line " + (i + 1) + " has no product. Remove it from the cart.", i));
+            } else if (catalogue.find(id).isEmpty() && unknownIds.add(id)) {
+                unknown.add(PlacementResult.Detail.product(ErrorCode.UNKNOWN_PRODUCT,
+                        "Product " + id + " is no longer sold. Remove it from the cart.", id));
             }
         }
         // Each line is range-checked before it is added, so the running sum never exceeds
         // 2 * MAX_QUANTITY and cannot overflow (#37).
         Map<String, Integer> quantities = new LinkedHashMap<>();
+        Set<String> invalidIds = new LinkedHashSet<>();
         for (CartLine line : cart) {
+            if (line == null || line.productId() == null || unknownIds.contains(line.productId())) {
+                continue;
+            }
+            String id = line.productId();
             int quantity = line.quantity();
-            if (quantity < 1 || quantity > MAX_QUANTITY) {
-                return CartCheck.rejected(invalidQuantity(line.productId()));
+            int combined = quantities.getOrDefault(id, 0) + quantity;
+            if (quantity < 1 || quantity > MAX_QUANTITY || combined > MAX_QUANTITY) {
+                invalidIds.add(id);
             }
-            int combined = quantities.getOrDefault(line.productId(), 0) + quantity;
-            if (combined > MAX_QUANTITY) {
-                return CartCheck.rejected(invalidQuantity(line.productId()));
+            if (!invalidIds.contains(id)) {
+                quantities.put(id, combined);
             }
-            quantities.put(line.productId(), combined);
         }
-        return new CartCheck(quantities, null);
+        List<PlacementResult.Detail> problems = new ArrayList<>(unknown);
+        for (String id : invalidIds) {
+            quantities.remove(id);
+            problems.add(invalidQuantity(id));
+        }
+        return new CartCheck(quantities, problems);
+    }
+
+    /** Adds insufficient stock for the products that passed the cart checks, then rejects. */
+    private PlacementResult.Rejected rejectWithStock(ReservationStore.StoreTransaction tx, CartCheck check) {
+        List<PlacementResult.Detail> details = new ArrayList<>(check.problems());
+        details.addAll(stockProblems(tx, check.quantities()));
+        return new PlacementResult.Rejected(details);
+    }
+
+    private List<PlacementResult.Detail> stockProblems(ReservationStore.StoreTransaction tx,
+                                                       Map<String, Integer> quantities) {
+        List<PlacementResult.Detail> problems = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
+            int available = tx.availableStock(entry.getKey());
+            if (entry.getValue() > available) {
+                problems.add(PlacementResult.Detail.product(ErrorCode.INSUFFICIENT_STOCK,
+                        "Only " + available + " of " + name(entry.getKey())
+                                + " can be ordered now. Reduce or remove it.", entry.getKey()));
+            }
+        }
+        return problems;
+    }
+
+    private String name(String productId) {
+        return catalogue.find(productId).map(Product::name).orElse("product " + productId);
     }
 
     private PlacementResult reserve(ReservationStore.StoreTransaction tx, String ownerId,
@@ -114,12 +158,9 @@ public final class OrderPlacement {
             return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId
                     + " is after the booking period of today and the next 2 days.", slotId);
         }
-        for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
-            int available = tx.availableStock(entry.getKey());
-            if (entry.getValue() > available) {
-                return reject(ErrorCode.INSUFFICIENT_STOCK, "Only " + available + " of product "
-                        + entry.getKey() + " can be ordered now.", entry.getKey());
-            }
+        List<PlacementResult.Detail> stock = stockProblems(tx, quantities);
+        if (!stock.isEmpty()) {
+            return new PlacementResult.Rejected(stock);
         }
         if (tx.slotUsage(slotId) >= slot.capacity()) {
             return reject(ErrorCode.SLOT_UNAVAILABLE, "Delivery slot " + slotId + " is full.", slotId);
@@ -142,18 +183,12 @@ public final class OrderPlacement {
         return new PlacementResult.Placed(order);
     }
 
-    private static PlacementResult.Rejected invalidQuantity(String productId) {
-        return reject(ErrorCode.INVALID_QUANTITY,
-                "Quantity of product " + productId + " must be a whole number from 1 to " + MAX_QUANTITY + ".",
-                productId);
+    private PlacementResult.Detail invalidQuantity(String productId) {
+        return PlacementResult.Detail.product(ErrorCode.INVALID_QUANTITY, "The quantity of " + name(productId)
+                + " must be a whole number from 1 to " + MAX_QUANTITY + ".", productId);
     }
 
-    private static PlacementResult.Rejected reject(ErrorCode code, String reason, String subject) {
-        PlacementResult.Detail detail = switch (code) {
-            case SLOT_UNAVAILABLE -> PlacementResult.Detail.slot(code, reason, subject);
-            case INVALID_CART -> PlacementResult.Detail.cart(code, reason);
-            default -> PlacementResult.Detail.product(code, reason, subject);
-        };
-        return new PlacementResult.Rejected(List.of(detail));
+    private static PlacementResult.Rejected reject(ErrorCode code, String reason, String slotId) {
+        return new PlacementResult.Rejected(List.of(PlacementResult.Detail.slot(code, reason, slotId)));
     }
 }
