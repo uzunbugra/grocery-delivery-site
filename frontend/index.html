@@ -1880,6 +1880,8 @@
             ordersState.pending = null;
             ordersState.confirming = null;
 
+            // #51: report a cancellation only when the response or a refreshed list shows
+            // this order as CANCELLED; otherwise the outcome is unknown.
             if (response && response.ok) {
               var updated = null;
               try {
@@ -1887,18 +1889,25 @@
               } catch (err) {
                 updated = null;
               }
-              if (updated && updated.reference === reference) {
+              var confirmed = false;
+              if (updated && updated.reference === reference && updated.status === 'CANCELLED') {
                 for (var j = 0; j < ordersState.list.length; j += 1) {
                   if (ordersState.list[j].reference === reference) ordersState.list[j] = updated;
                 }
                 renderOrders();
-              } else {
-                await loadOrders();
+                confirmed = true;
+              } else if (await loadOrders() === 'loaded') {
+                var refreshed = findOrder(reference);
+                confirmed = Boolean(refreshed && refreshed.status === 'CANCELLED');
               }
-              // The cancel button is gone; keep keyboard focus on the same order.
-              var heading = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"] h3') : null;
-              if (heading && typeof heading.focus === 'function') heading.focus();
-              announce('Order ' + reference + ' was cancelled.');
+              if (confirmed) {
+                // The cancel button is gone; keep keyboard focus on the same order.
+                var heading = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"] h3') : null;
+                if (heading && typeof heading.focus === 'function') heading.focus();
+                announce('Order ' + reference + ' was cancelled.');
+              } else {
+                showOrdersError(unknownCancelOutcome(reference));
+              }
               return;
             }
             if (response && response.status === 409) {
@@ -1908,15 +1917,32 @@
               return;
             }
             if (response && (response.status === 404 || response.status === 401)) {
+              // SR-11: a 404 can mean an expired session; reload the list to tell them apart.
               var outcome = await loadOrders();
-              showOrdersError(outcome === 'signed-out'
-                ? 'You may have been signed out. Sign in again, then check your orders.'
-                : 'We could not find order ' + reference + '. Refresh your orders and try again.');
+              if (outcome === 'signed-out') {
+                showOrdersError('You may have been signed out. Sign in again, then check your orders.');
+              } else if (outcome === 'loaded') {
+                showOrdersError('We could not find order ' + reference + '. Refresh your orders and try again.');
+              } else {
+                showOrdersError('We could not check order ' + reference
+                  + ' because your orders could not be loaded. Use Try again below.');
+              }
               return;
             }
             await loadOrders();
-            showOrdersError('We could not confirm the cancellation of order ' + reference
-              + '. Check the status below before trying again.');
+            showOrdersError(unknownCancelOutcome(reference));
+          }
+
+          function unknownCancelOutcome(reference) {
+            return 'We could not confirm the cancellation of order ' + reference
+              + '. Check the status below before trying again.';
+          }
+
+          function findOrder(reference) {
+            for (var i = 0; i < ordersState.list.length; i += 1) {
+              if (ordersState.list[i].reference === reference) return ordersState.list[i];
+            }
+            return null;
           }
 
           function handleOrdersClick(event) {

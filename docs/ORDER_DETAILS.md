@@ -19,9 +19,9 @@ Work item: [#12](https://github.com/uzunbugra/grocery-delivery-site/issues/12). 
 | Placed, window ended (FB-01) | "Placed" and "Delivery window ended". There is no Completed state. No button. |
 | Cancelled (FB-02) | Stays in the list with the label "Cancelled". No button. |
 | Cancel order pressed | Confirmation in the order: "Cancel order ORD-000001? This cannot be undone. …" with "Yes, cancel order" and "Keep order". Focus moves to the confirmation button; Keep order returns focus to Cancel order. |
-| Confirmed | Both buttons are disabled while the request is pending, so a double click sends one request. On `200` the order shows "Cancelled", focus moves to the order heading and "Order … was cancelled." is announced. |
+| Confirmed | Both buttons are disabled while the request is pending, so a double click sends one request. The cancellation is reported only when the `200` body, or else the refreshed list, shows the same reference as `CANCELLED` ([#51](https://github.com/uzunbugra/grocery-delivery-site/issues/51)). Then focus moves to the order heading and "Order … was cancelled." is announced. Otherwise the unknown-outcome message below is shown. |
 | `409 CANCELLATION_NOT_ALLOWED` | The server's message in an alert; the list is refreshed. |
-| `404` (or `401`) on cancel | The status is not changed. The list is reloaded to check the session: if it returns `401`, the alert says the customer may have been signed out; otherwise "We could not find order …". |
+| `404` (or `401`) on cancel | The status is not changed. The list is reloaded to check the session: `401` → the customer may have been signed out; loaded → "We could not find order …"; the reload fails → "We could not check order … because your orders could not be loaded. Use Try again below." with the Try again button (#51). |
 | Network error or `5xx` on cancel | "We could not confirm the cancellation of order …. Check the status below before trying again." and the list is refreshed. A repeat cancellation is safe because the contract returns `200` for it. |
 | No orders | "You have no orders yet." |
 | `401` on the list | "Sign in to see your orders." (the sign-in screen comes with #42) |
@@ -41,7 +41,9 @@ Commands: `node --test frontend/tests/*.test.mjs` (Node.js 26.14.0) and `mvn --b
 | Stage | Commit | Result |
 | --- | --- | --- |
 | Red | `bd5ed70` | Frontend: 43 tests, 10 failures, all in `order-details.test.mjs` (`app.loadOrders is not a function`) |
-| Green | this commit | Frontend 43/43, Java 71/71 |
+| Green | `4165c15` | Frontend 43/43, Java 71/71 |
+| Red (#51) | `a86cf7b` | Frontend: 46 tests, 2 failures: a `200` with `{}` announced the cancellation while the refreshed order was still Placed; a `404` with a failed recheck said the order was not found |
+| Green | this commit | Frontend 46/46, Java 71/71 |
 
 Manual check in the packaged JAR on `http://localhost:8080`, with `fetch` for `/api/orders` mocked in the browser console because the route does not exist yet: three orders (placed before the cutoff, placed after the cutoff, cancelled) showed as in the table above. Cancel order opened the confirmation with focus on "Yes, cancel order", and confirming changed the order to "Cancelled". Without the mock, the section showed the load error, as expected.
 
