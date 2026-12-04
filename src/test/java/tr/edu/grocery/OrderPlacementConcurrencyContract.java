@@ -89,7 +89,7 @@ abstract class OrderPlacementConcurrencyContract {
                     futures.add(pool.submit(() -> {
                         ready.countDown();
                         go.await();
-                        return placement.place(owner, List.of(new CartLine("P1", quantity)), "S1");
+                        return placement.place(owner, List.of(new CartLine("P1", quantity)), "S1", OrderPlacementContract.CONTACT);
                     }));
                 }
                 ready.await(5, TimeUnit.SECONDS);

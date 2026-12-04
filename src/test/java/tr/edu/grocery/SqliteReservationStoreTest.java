@@ -120,6 +120,6 @@ class SqliteReservationStoreTest {
     private static Order placeOne(ReservationStore store, String productId, int quantity) {
         OrderPlacement placement = new OrderPlacement(OrderPlacementContract.CATALOGUE, store,
                 Clock.fixed(OrderPlacementContract.NOW, ZoneOffset.UTC));
-        return OrderPlacementContract.placed(placement.place("customer", List.of(new CartLine(productId, quantity)), "S1"));
+        return OrderPlacementContract.placed(placement.place("customer", List.of(new CartLine(productId, quantity)), "S1", OrderPlacementContract.CONTACT));
     }
 }

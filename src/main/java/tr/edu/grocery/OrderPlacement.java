@@ -46,7 +46,7 @@ public final class OrderPlacement {
     /**
      * @param ownerId verified caller identity supplied by the server, never by the request body (Q-06)
      */
-    public PlacementResult place(String ownerId, List<CartLine> cart, String slotId) {
+    public PlacementResult place(String ownerId, List<CartLine> cart, String slotId, DeliveryContact contact) {
         if (ownerId == null || ownerId.isBlank()) {
             throw new IllegalArgumentException("A verified owner is required to place an order");
         }

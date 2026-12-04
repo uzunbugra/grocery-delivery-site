@@ -33,6 +33,8 @@ abstract class OrderPlacementContract {
     /** 13 December 00:00 Istanbul, still 12 December in UTC: the Istanbul calendar date decides. */
     static final DeliverySlot ISTANBUL_MIDNIGHT = new DeliverySlot("S-20261213-00",
             Instant.parse("2026-12-12T21:00:00Z"), Instant.parse("2026-12-12T22:00:00Z"), 4);
+    /** Synthetic delivery contact from the order API proposal (#46); never real personal data (SR-15). */
+    static final DeliveryContact CONTACT = new DeliveryContact("Demo Mahallesi, Örnek Sokak 10, İstanbul", "0000000000");
     static final Catalogue CATALOGUE = new Catalogue("TRY", List.of(
             new Product("P1", "Milk", 250, 2),
             new Product("P2", "Olives", 900, 0),
@@ -52,7 +54,7 @@ abstract class OrderPlacementContract {
 
     @Test
     void placesAnOrderWithServerPricesAndReservesStockAndOneSlotPlace() {
-        Order order = placed(placement.place("customer-1", List.of(new CartLine("P1", 2), new CartLine("P3", 1)), "S1"));
+        Order order = placed(placement.place("customer-1", List.of(new CartLine("P1", 2), new CartLine("P3", 1)), "S1", CONTACT));
 
         assertEquals(Order.Status.PLACED, order.status());
         assertEquals("customer-1", order.ownerId());
@@ -69,7 +71,7 @@ abstract class OrderPlacementContract {
 
     @Test
     void aggregatesDuplicateProductLines() {
-        Order order = placed(placement.place("c", List.of(new CartLine("P3", 3), new CartLine("P3", 2)), "S1"));
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 3), new CartLine("P3", 2)), "S1", CONTACT));
 
         assertEquals(List.of(new OrderLine("P3", "Rice", 5, 1100)), order.lines());
         assertEquals(15, store.availableStock("P3"));
@@ -77,8 +79,8 @@ abstract class OrderPlacementContract {
 
     @Test
     void givesEveryOrderAUniqueReference() {
-        Order first = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
-        Order second = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+        Order first = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1", CONTACT));
+        Order second = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1", CONTACT));
 
         assertNotEquals(first.reference(), second.reference());
     }
@@ -124,7 +126,7 @@ abstract class OrderPlacementContract {
     @Test
     void reportsTheFiveUnitCapInTheRejectionReason() {
         PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
-                placement.place("customer", List.of(new CartLine("P3", 6)), "S1"));
+                placement.place("customer", List.of(new CartLine("P3", 6)), "S1", CONTACT));
 
         assertTrue(rejected.reason().contains("1 to 5"), rejected.reason());
     }
@@ -156,7 +158,7 @@ abstract class OrderPlacementContract {
     void acceptsASlotStartingExactlyOneHourFromNow() {
         assertEquals(NOW.plusSeconds(3600), FUTURE.start(), "S1 starts exactly at the lead-time boundary");
 
-        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1", CONTACT));
 
         assertEquals("S1", order.slotId());
         assertEquals(1, store.slotUsage("S1"));
@@ -165,7 +167,7 @@ abstract class OrderPlacementContract {
     @Test
     void rechecksTheLeadTimeForASlotThatWasBookableEarlier() {
         Clock earlier = Clock.fixed(NOW.minusSeconds(1800), ZoneOffset.UTC);
-        placed(new OrderPlacement(CATALOGUE, store, earlier).place("a", List.of(new CartLine("P3", 1)), "S3"));
+        placed(new OrderPlacement(CATALOGUE, store, earlier).place("a", List.of(new CartLine("P3", 1)), "S3", CONTACT));
 
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
         assertEquals(1, store.slotUsage("S3"));
@@ -174,7 +176,7 @@ abstract class OrderPlacementContract {
     /** Regression for #47: the Istanbul calendar horizon is rechecked at placement for stored slots. */
     @Test
     void acceptsASlotOnTheLastDayOfTheBookingHorizon() {
-        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S-20261212-19"));
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S-20261212-19", CONTACT));
 
         assertEquals("S-20261212-19", order.slotId());
         assertEquals(1, store.slotUsage("S-20261212-19"));
@@ -194,7 +196,7 @@ abstract class OrderPlacementContract {
     void rechecksTheHorizonWithTheServerClockAtPlacement() {
         // On 11 December the 13 December slot is inside the horizon; on 10 December it is not.
         Clock nextDay = Clock.fixed(NOW.plusSeconds(24 * 3600), ZoneOffset.UTC);
-        placed(new OrderPlacement(CATALOGUE, store, nextDay).place("a", List.of(new CartLine("P3", 1)), "S-20261213-12"));
+        placed(new OrderPlacement(CATALOGUE, store, nextDay).place("a", List.of(new CartLine("P3", 1)), "S-20261213-12", CONTACT));
 
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-12",
                 List.of(new CartLine("P3", 1)), "S-20261213-12");
@@ -203,8 +205,8 @@ abstract class OrderPlacementContract {
 
     @Test
     void rejectsTheOrderThatWouldExceedSlotCapacityWithoutTouchingStock() {
-        placed(placement.place("a", List.of(new CartLine("P3", 1)), "S1"));
-        placed(placement.place("b", List.of(new CartLine("P3", 1)), "S1"));
+        placed(placement.place("a", List.of(new CartLine("P3", 1)), "S1", CONTACT));
+        placed(placement.place("b", List.of(new CartLine("P3", 1)), "S1", CONTACT));
 
         assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S1", List.of(new CartLine("P3", 5)), "S1");
         assertEquals(18, store.availableStock("P3"));
@@ -291,10 +293,31 @@ abstract class OrderPlacementContract {
         assertDetailsWithoutChanges(List.of("INVALID_CART:null"), List.of(), "S2");
     }
 
+    // SR-15: a non-blank delivery address and phone. Reported after product and slot details
+    // (minimal reading: the contract's order list does not place INVALID_DELIVERY_DETAILS).
+
+    @Test
+    void rejectsAMissingOrBlankDeliveryAddressAndPhone() {
+        List<CartLine> cart = List.of(new CartLine("P3", 1));
+        assertDetailsWithoutChanges(List.of("INVALID_DELIVERY_DETAILS:deliveryAddress"), cart, "S1",
+                new DeliveryContact("  ", "0000000000"));
+        assertDetailsWithoutChanges(List.of("INVALID_DELIVERY_DETAILS:deliveryPhone"), cart, "S1",
+                new DeliveryContact("Demo Mahallesi 1", null));
+        assertDetailsWithoutChanges(List.of("INVALID_DELIVERY_DETAILS:deliveryAddress",
+                "INVALID_DELIVERY_DETAILS:deliveryPhone"), cart, "S1", null);
+    }
+
+    @Test
+    void reportsDeliveryDetailsAfterProductAndSlotProblems() {
+        assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P2", "SLOT_UNAVAILABLE:S2",
+                        "INVALID_DELIVERY_DETAILS:deliveryPhone"),
+                List.of(new CartLine("P2", 1)), "S2", new DeliveryContact("Demo Mahallesi 1", ""));
+    }
+
     @Test
     void namesTheCatalogueProductInItsDetailMessage() {
         PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
-                placement.place("customer", List.of(new CartLine("P1", 3)), "S1"));
+                placement.place("customer", List.of(new CartLine("P1", 3)), "S1", CONTACT));
 
         assertTrue(rejected.details().get(0).message().contains("Milk"), rejected.details().get(0).message());
     }
@@ -302,13 +325,13 @@ abstract class OrderPlacementContract {
     @Test
     void requiresAVerifiedOwner() {
         assertThrows(IllegalArgumentException.class,
-                () -> placement.place(" ", List.of(new CartLine("P3", 1)), "S1"));
+                () -> placement.place(" ", List.of(new CartLine("P3", 1)), "S1", CONTACT));
     }
 
     private void assertRejectedWithoutChanges(ErrorCode code, String subject, List<CartLine> cart, String slotId) {
         ReservationStore.Snapshot before = store.snapshot();
 
-        PlacementResult result = placement.place("customer", cart, slotId);
+        PlacementResult result = placement.place("customer", cart, slotId, CONTACT);
 
         PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class, result);
         assertEquals(code, rejected.code());
@@ -319,10 +342,15 @@ abstract class OrderPlacementContract {
 
     /** Compares details as CODE:subject, where an item index is written as #index. */
     private void assertDetailsWithoutChanges(List<String> expected, List<CartLine> cart, String slotId) {
+        assertDetailsWithoutChanges(expected, cart, slotId, CONTACT);
+    }
+
+    private void assertDetailsWithoutChanges(List<String> expected, List<CartLine> cart, String slotId,
+                                             DeliveryContact contact) {
         ReservationStore.Snapshot before = store.snapshot();
 
         PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
-                placement.place("customer", cart, slotId));
+                placement.place("customer", cart, slotId, contact));
 
         assertEquals(expected, rejected.details().stream().map(OrderPlacementContract::key).toList());
         assertEquals(rejected.details().get(0).code(), rejected.code());
