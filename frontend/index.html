@@ -1367,6 +1367,8 @@
           var NO_SLOTS = 'No delivery slots are available today or in the next 2 days.';
           // SR-06: a slot can be booked until exactly one hour before it starts.
           var LEAD_TIME_MS = 60 * 60 * 1000;
+          // While the browser clock is past the lead time but the server still offers the slot.
+          var SLOT_RECHECK_MS = 60 * 1000;
 
           var slotState = { requestId: 0, list: [], selectedId: null, selectedLabel: '', bookableUntil: null, timer: null };
 
@@ -1436,29 +1438,27 @@
             scheduleSlotExpiry();
           }
 
-          // The page may stay open: clear the choice once it falls inside the lead time,
-          // then refresh the list so the expired slot disappears.
+          // The page may stay open: once the chosen slot falls inside the lead time by the
+          // browser clock, refresh the list. The lead time uses the server time (SR-06, #48),
+          // so the server's answer decides whether the choice is cleared. If the browser
+          // clock runs ahead, recheck at most once a minute.
           function scheduleSlotExpiry() {
             if (slotState.timer !== null) {
               clearTimer(slotState.timer);
               slotState.timer = null;
             }
             if (!slotState.selectedId || !isFinite(slotState.bookableUntil)) return;
-            var delay = Math.max(0, slotState.bookableUntil - nowFn() + 1);
-            slotState.timer = setTimer(expireSelectedSlot, delay);
+            var delay = slotState.bookableUntil - nowFn() + 1;
+            slotState.timer = setTimer(recheckSelectedSlot, delay > 0 ? delay : SLOT_RECHECK_MS);
           }
 
-          function expireSelectedSlot() {
+          function recheckSelectedSlot() {
             slotState.timer = null;
             if (!slotState.selectedId) return;
             if (nowFn() <= slotState.bookableUntil) {
               scheduleSlotExpiry();
               return;
             }
-            var label = slotState.selectedLabel;
-            setSelectedSlot(null);
-            showSlotError(label + ' can no longer be booked. Choose another slot.');
-            announce('Your delivery slot can no longer be booked.');
             loadSlots();
           }
 
@@ -1557,6 +1557,7 @@
                 slotSelection.textContent = 'Selected: ' + slotState.selectedLabel
                   + ' (not rechecked; refresh the slots to confirm it is still free)';
               }
+              scheduleSlotExpiry();
               announce('Delivery slots could not be loaded.');
               return;
             }
