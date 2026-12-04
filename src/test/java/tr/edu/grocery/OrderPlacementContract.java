@@ -263,6 +263,22 @@ abstract class OrderPlacementContract {
     }
 
     @Test
+    void ordersQuantityProblemsByEachProductsFirstLine() {
+        // P3's first line is valid; its total only goes over 5 on the third line, after P1's bad line.
+        assertDetailsWithoutChanges(List.of("INVALID_QUANTITY:P3", "INVALID_QUANTITY:P1"),
+                List.of(new CartLine("P3", 3), new CartLine("P1", 0), new CartLine("P3", 3)), "S1");
+    }
+
+    @Test
+    void rejectsAMissingSlotWithAMessageAskingForOne() {
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
+                placement.place("customer", List.of(new CartLine("P3", 1)), null, CONTACT));
+
+        assertEquals(List.of("SLOT_UNAVAILABLE:null"), rejected.details().stream().map(OrderPlacementContract::key).toList());
+        assertEquals("Choose a delivery slot.", rejected.reason());
+    }
+
+    @Test
     void namesEveryProductWithInsufficientStockInCartOrder() {
         assertDetailsWithoutChanges(List.of("INSUFFICIENT_STOCK:P1", "INSUFFICIENT_STOCK:P2"),
                 List.of(new CartLine("P1", 3), new CartLine("P3", 1), new CartLine("P2", 1)), "S1");
