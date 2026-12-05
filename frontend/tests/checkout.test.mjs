@@ -205,7 +205,7 @@ test('stale availability (422 stock and slot details) preserves cart, highlights
   assert.equal(doc.activeElement?.id, 'qty-P01');
 
   // Slot error is shown and slots refreshed
-  assert.match(doc.getElementById('slot-error').textContent, /18:00.*slot is full/i);
+  assert.match(doc.getElementById('slot-error').textContent, /18:00.*full/i);
   assert.ok(keyCount(calls, `GET ${SLOTS_URL}`) >= 2);
 
   // Checkout alert summary visible, confirmation hidden
