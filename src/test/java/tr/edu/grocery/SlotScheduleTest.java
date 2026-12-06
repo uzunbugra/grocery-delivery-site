@@ -99,4 +99,27 @@ class SlotScheduleTest {
         assertFalse(available.get("S-20261203-12"), "usage above capacity is still full");
         assertTrue(available.get("S-20261203-13"), "an unused window is available");
     }
+    @Test
+    void eveningWindowsHaveThreePlacesAndOtherWindowsKeepFourAcrossAllDays() {
+        List<DeliverySlot> slots = at("2026-12-03T06:00:00Z").bookableWindows();
+        for (DeliverySlot slot : slots) {
+            int hour = slot.start().atZone(SlotSchedule.ZONE).getHour();
+            assertEquals(hour >= 17 ? 3 : 4, slot.capacity(), slot.slotId());
+        }
+        assertEquals(37, slots.subList(0, 10).stream().mapToInt(DeliverySlot::capacity).sum());
+    }
+
+    @Test
+    void eveningIsFullAtThreeWhileSixteenOClockStillHasAPlace() {
+        SlotSchedule schedule = at("2026-12-03T06:00:00Z", Map.of(
+                "S-20261203-16", 3, "S-20261203-17", 2,
+                "S-20261203-18", 3, "S-20261203-19", 4));
+        Map<String, Boolean> offers = new java.util.HashMap<>();
+        schedule.offers().forEach(o -> offers.put(o.slot().slotId(), o.available()));
+        assertTrue(offers.get("S-20261203-16"));
+        assertTrue(offers.get("S-20261203-17"));
+        assertFalse(offers.get("S-20261203-18"));
+        assertFalse(offers.get("S-20261203-19"));
+    }
+
 }

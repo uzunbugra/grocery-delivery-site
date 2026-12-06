@@ -67,7 +67,7 @@ class SlotApiTest {
     @Test
     void listsBookableWindowsWithIstanbulTimesAndAvailability() throws Exception {
         // 17:00 in Istanbul: 18:00 and 19:00 remain today, plus 20 windows on the next two days.
-        start("2026-12-03T14:00:00Z", Map.of("S-20261203-19", 4));
+        start("2026-12-03T14:00:00Z", Map.of("S-20261203-19", 3));
 
         HttpResponse<String> response = send("GET");
 
