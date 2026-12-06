@@ -402,3 +402,44 @@ test('blocks submission and marks accessible field errors when slot, local quant
   assert.equal(keyCount(calls, `POST ${ORDERS_URL}`), 1);
   assert.equal(doc.activeElement?.id, 'qty-P01');
 });
+
+test('cart and slot changes cannot unlock placement while a POST request is pending (#54)', async () => {
+  const deferred = createDeferred();
+  const { doc, app, calls } = await bootCheckoutApp({
+    [`POST ${ORDERS_URL}`]: () => deferred.promise
+  });
+
+  app.addProduct('P01');
+  app.selectSlot('S-20261209-18');
+  setContact(doc);
+
+  const btn = doc.getElementById('place-order-btn');
+  const checkoutSection = doc.getElementById('checkout-section');
+  const pending = app.placeOrder();
+
+  assert.equal(btn.disabled, true);
+  assert.equal(checkoutSection.getAttribute('aria-busy'), 'true');
+
+  // Edit cart while POST /api/orders is pending
+  app.addProduct('P02');
+  app.setQuantityInput('P01', '2');
+  assert.equal(btn.disabled, true, 'cart edits must not unlock Place order while pending');
+  assert.equal(checkoutSection.getAttribute('aria-busy'), 'true');
+  btn.click();
+  await app.placeOrder();
+  assert.equal(keyCount(calls, `POST ${ORDERS_URL}`), 1);
+
+  // Change delivery slot while POST /api/orders is still pending
+  app.selectSlot('S-20261209-19');
+  assert.equal(btn.disabled, true, 'slot changes must not unlock Place order while pending');
+  assert.equal(checkoutSection.getAttribute('aria-busy'), 'true');
+  btn.click();
+  await app.placeOrder();
+  assert.equal(keyCount(calls, `POST ${ORDERS_URL}`), 1);
+
+  deferred.resolve(jsonResponse(placedOrder(), 201));
+  await pending;
+
+  assert.equal(keyCount(calls, `POST ${ORDERS_URL}`), 1);
+  assert.equal(doc.getElementById('checkout-confirmation').hidden, false);
+});
