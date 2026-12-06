@@ -70,7 +70,6 @@ The SQLite suite (221 tests, including 201 contention runs) passed three repeate
 
 ## Open items
 
-- **Team agreement on ADR-0001 (Q-03).** Requested on [#9](https://github.com/uzunbugra/grocery-delivery-site/issues/9) on 6 December. Buğra agreed; the other answers and Uğur's client confirmation are pending.
 - **End-to-end restart check.** CI replaces the container on the same data volume and checks that the database file survives (`scripts/restart-check.sh`). Once placement has an HTTP route, extend it to place an order before the restart and read the order back afterwards.
 - **HTTP route (Q-02).** The order API contract is merged ([#46](https://github.com/uzunbugra/grocery-delivery-site/pull/46), `docs/ORDERS_API.md`). Its placement rules match this implementation: an empty cart returns `INVALID_CART` alone, delivery-contact details come after the slot, and a missing or blank `slotId` is a `SLOT_UNAVAILABLE` detail. `POST /api/orders` is not wired into `App` yet. It needs:
   - the caller from `SessionApi.verifiedCustomerId` ([#55](https://github.com/uzunbugra/grocery-delivery-site/pull/55), merged; [#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42)), with no stand-in identity (Q-06),

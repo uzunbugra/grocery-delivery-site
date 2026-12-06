@@ -1,7 +1,7 @@
 # ADR-0001: Persist orders and reservations in embedded SQLite
 
-**Status:** Proposed. It answers SRS Q-03 and needs agreement from the team. Action items 2–4 are implemented on the GDS-09 branch so the team can review working code; if the team chooses another option, only `SqliteReservationStore` and the packaging change.
-**Date:** 2026-12-01
+**Status:** Accepted on 2026-12-06. It answers SRS Q-03. See [Team decision](#team-decision).
+**Date:** 2026-12-01 (proposed), 2026-12-06 (accepted)
 **Proposed by:** Alper Tekin (backend persistence lead)
 **Deciders:** The Scrum Team. Buğra Uzun reviews integration, CI and Docker. Uğur Kurt confirms the restart guarantee with the client.
 **Related:** SR-07, SR-08, SR-12, NFR-02, NFR-04, Q-03, [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-16](https://github.com/uzunbugra/grocery-delivery-site/issues/16), [ORDERS.md](../ORDERS.md)
@@ -120,9 +120,23 @@ The store stays behind `ReservationStore`, and the same contention tests run aga
 - ORDERS.md: store
 - SRS: close Q-03 and update the SR-12 verification
 
+## Team decision
+
+The decision was requested on [#9](https://github.com/uzunbugra/grocery-delivery-site/issues/9#issuecomment-7461319625) on 6 December 2026. The team agreed to the decision above without amendments:
+
+| Member | Role in this decision | Record |
+| --- | --- | --- |
+| Buğra Uzun | Integration, CI and Docker | ["Agree" on #9](https://github.com/uzunbugra/grocery-delivery-site/issues/9#issuecomment-7461373749) |
+| Selim Kara | Architecture | ["Agree" on #9](https://github.com/uzunbugra/grocery-delivery-site/issues/9#issuecomment-7462632512) |
+| Uğur Kurt | Client contact for the restart guarantee | Agreed (reported to Alper on 6 December). To be added on #9 together with the client confirmation. |
+| Yusuf Eren | Team member | Agreed (reported to Alper on 6 December). To be added on #9. |
+| Alper Tekin | Proposer | Proposed this ADR. |
+
+Buğra and Selim both set one condition, which this ADR adopts: the killed-process guarantee is the **agreed target** for SR-12. The CI volume check (database file and marker survive replacement) and the domain-level `docker kill` run in the [GDS-16 rehearsal](https://github.com/uzunbugra/grocery-delivery-site/issues/16) are preliminary evidence. The guarantee counts as verified once a recorded run places an order over HTTP, kills or replaces the container, and reads back the order, stock and slot usage (action item 6).
+
 ## Action items
 
-1. [ ] The team agrees on or amends this ADR at the next Daily Scrum, and the decision is recorded on #9 and in SRS Q-03. Owner: Alper.
+1. [x] The team agrees on or amends this ADR, and the decision is recorded on #9 and in SRS Q-03. Owner: Alper. *Done:* see [Team decision](#team-decision).
 2. [x] Add `sqlite-jdbc` and the Maven Shade plugin, and keep `java -jar target/grocery-delivery.jar` working. Owner: Alper.
 3. [x] Add `SqliteReservationStore` with the schema (`schema_version`, `product_stock`, `delivery_slot` with a `used` column, `counter`, `customer_order`, `order_line`) and seeding on the first start. Owner: Alper.
 4. [x] Turn the store and contention tests into a shared contract test and run it against both stores. Add a restart test (reopen the same file) and a rollback-on-failure test. Owner: Alper.
