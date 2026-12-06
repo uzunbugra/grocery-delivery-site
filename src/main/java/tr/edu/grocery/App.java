@@ -42,17 +42,22 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, () -> catalogue);
+        return createServer(address, () -> catalogue, null, Clock.systemUTC());
     }
 
     /** With a store: every request sees the committed stock (ADR-0001). */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
             throws IOException {
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()));
+        return createServer(address, catalogue, store, Clock.systemUTC());
     }
 
-    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue)
-            throws IOException {
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store,
+                                   Clock clock) throws IOException {
+        return createServer(address, () -> catalogue.withStock(store.stockLevels()), store, clock);
+    }
+
+    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue,
+                                           ReservationStore store, Clock clock) throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
@@ -63,7 +68,7 @@ public final class App {
 
         HttpServer server = HttpServer.create(address, 0);
         server.createContext("/api/cart/validate", new CartApi(catalogue));
-        var sessionApi = new SessionApi(new CustomerSessions(Clock.systemUTC()));
+        var sessionApi = new SessionApi(new CustomerSessions(clock));
         server.createContext(SessionApi.PATH, sessionApi);
         server.createContext("/", exchange -> {
             try (exchange) {
