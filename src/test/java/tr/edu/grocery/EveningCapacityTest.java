@@ -108,4 +108,36 @@ class EveningCapacityTest {
         assertEquals(4, store.inTransaction(tx -> tx.slot(other.slotId()).orElseThrow().capacity()).intValue());
         assertEquals(4, store.inTransaction(tx -> tx.slot(slot.slotId()).orElseThrow().capacity()).intValue());
     }
+    @Test
+    void daylightStillAcceptsFourOrdersAndRejectsTheFifth() {
+        DeliverySlot slot = new SlotSchedule(CLOCK, id -> 0).bookableWindows().stream()
+                .filter(s -> s.slotId().equals("S-20261210-16")).findFirst().orElseThrow();
+        ReservationStore store = SqliteReservationStore.open(dir.resolve("day.db"), CATALOGUE, List.of(slot));
+        for (int i = 0; i < 4; i++) assertInstanceOf(PlacementResult.Placed.class, place(store, slot, "c" + i));
+        var before = store.snapshot();
+        assertEquals(ErrorCode.SLOT_UNAVAILABLE,
+                assertInstanceOf(PlacementResult.Rejected.class, place(store, slot, "fifth")).code());
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void synchronizationDoesNotRewriteHistoricalSlotsAndAddsTheNextDay() {
+        var now = new java.util.concurrent.atomic.AtomicReference<>(CLOCK.instant());
+        Clock moving = new Clock() {
+            public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(java.time.ZoneId zone) { return this; }
+            public Instant instant() { return now.get(); }
+        };
+        Path file = dir.resolve("rolling.db");
+        DeliverySlot past = new DeliverySlot("S-20261209-17", Instant.parse("2026-12-09T14:00:00Z"),
+                Instant.parse("2026-12-09T15:00:00Z"), 4);
+        SqliteReservationStore store = SqliteReservationStore.open(file, CATALOGUE, List.of(past));
+        SlotSchedule schedule = new SlotSchedule(moving, store::slotUsage, store::synchronizeSlots);
+        schedule.offers();
+        now.set(CLOCK.instant().plusSeconds(86400));
+        schedule.offers();
+        assertEquals(4, store.inTransaction(tx -> tx.slot(past.slotId()).orElseThrow().capacity()).intValue());
+        assertEquals(3, store.inTransaction(tx -> tx.slot("S-20261213-17").orElseThrow().capacity()).intValue());
+    }
+
 }
