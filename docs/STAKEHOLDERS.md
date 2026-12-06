@@ -235,6 +235,7 @@ Link each decision to the affected issue, as the Scrum plan requires. Add a row 
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q1 (section 9.1): after the delivery window, the order stays "Placed" with the note "Delivery window ended". Not "Completed", because the courier may be late. | **FB-01:** no completed or delivered state. "My orders" shows "Delivery window ended" next to a PLACED order whose window end has passed. | UR-05, SR-09, SM-01, #12 |
 | 2026-12-03 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Weekly question W1-Q2 (section 9.1): cancelled orders stay in "My orders" as "Cancelled", so the customer can check that the cancellation went through. | **FB-02:** cancelled orders stay listed with the status "Cancelled". | UR-05, UR-06, SR-09, SR-14, SM-01, #12 |
 | 2026-12-03 | Sıla Karaköse (client role-player and independent reviewer), Uğur Kurt (Product Owner) | Review of SRS v0.4 at revision `a353194` (PR #32), through a Turkish summary of the business rules (section 9.2). Approved with two clarifications; the other items are correct. | **RF-01:** confirms SR-13. If the chosen window fills before confirmation, no order is created and the customer chooses another window. **RF-02:** cancellation is also allowed **exactly** 1 hour before slot start (the cutoff is inclusive), and the freed place goes to another customer while the window is still open. This confirms #36, which the team had found from Q12. The SRS must change "strictly before the cutoff" to "at or before". | RF-01: SR-06, SR-13, UR-03. RF-02: #36, A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03, V-06, #10, #12, PR #25, #32 |
+| 2026-12-06 | Sıla Karaköse (client role-player), Uğur Kurt (Product Owner) | Review of the persistence guarantee proposed in ADR-0001 (PR [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29), issue [#9](https://github.com/uzunbugra/grocery-delivery-site/issues/9)): committed data survives a restart and a killed process, with no power-loss guarantee (section 9.4). Approved on one condition. | **RF-03:** losing an operation in a power cut is acceptable only while it has not been confirmed to the customer. Once the customer has seen "Your order is confirmed" or "Your order is cancelled", the order status, stock and slot usage must still reflect that operation after a power cut. ADR-0001 does not claim this yet and lists a client request for power-loss guarantees as a reason to revisit it, so the ADR and the SR-12 acceptance check must be updated before #29 merges. | ADR-0001, Q-03, SR-12, #9, PR #29 |
 
 ### 9.1 Weekly questions
 
@@ -280,6 +281,18 @@ Original:
 English: **Approval.** I approve. **Reason.** Traffic between 17:00 and 20:00 can make deliveries take longer, so I said we should take at most 3 orders per hour to leave room for delays.
 
 Record: [CHANGE_REQUESTS.md, CR-02](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders), issue [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40).
+
+### 9.4 Persistence guarantee (ADR-0001)
+
+The Product Owner asked the client whether this level is acceptable: confirmed orders, stock and slot usage survive a server restart or an unexpected shutdown, but the latest operations are not guaranteed after a sudden power cut. Sıla Karaköse's written answer, received on 2026-12-06:
+
+Original:
+
+> Merhaba! Son işlem henüz müşteriye onaylanmadıysa bu düzey uygun. Müşteri “Siparişiniz onaylandı” veya “Siparişiniz iptal edildi” mesajını gördüyse, elektrik kesintisinden sonra sipariş durumu, stok ve teslimat doluluğu bu işlemi yansıtmalı. Bu koşulla onaylıyorum.
+
+English: Hello! If the last operation has not been confirmed to the customer yet, this level is fine. If the customer has seen the message "Your order is confirmed" or "Your order is cancelled", then after a power cut the order status, stock and delivery slot usage must reflect that operation. I approve on this condition.
+
+Record: RF-03 in the table above. Owner of the follow-up: backend persistence lead (ADR-0001, PR [#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)).
 
 ## 10. Assumptions
 
