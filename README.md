@@ -75,6 +75,25 @@ docker rm grocery-local
 
 After editing the source, build a new image and start a new container to see the changes. If the container exits unexpectedly, run `docker ps -a --filter name=grocery-local` and `docker logs grocery-local` before removing it.
 
+### Keep data between containers
+
+The app stores stock, delivery-slot usage and orders in a SQLite file at `/app/data/grocery.db` inside the container. See [ADR-0001](docs/adr/0001-persistence.md) for why SQLite was chosen. Without a named volume, the data is lost when you remove the container. To keep it, start the container with a named volume:
+
+```bash
+docker run -d --name grocery-local -p 127.0.0.1:8080:8080 \
+  -v grocery-data:/app/data grocery-delivery:local
+```
+
+- **Reset to the seed data.** Stop and remove the container, run `docker volume rm grocery-data`, then start a new container.
+- **Back up or restore.** Stop the container first, then copy the volume to or from a tar file:
+
+  ```bash
+  docker run --rm -v grocery-data:/data -v "$PWD":/backup alpine tar czf /backup/grocery-data.tgz -C /data .
+  docker run --rm -v grocery-data:/data -v "$PWD":/backup alpine tar xzf /backup/grocery-data.tgz -C /data
+  ```
+
+- **Outside Docker.** `java -jar target/grocery-delivery.jar` uses `data/grocery.db` under the current directory. Set `DATABASE_PATH` to use another file, and delete the file to reset.
+
 ## 3. Run the checks locally
 
 Check the installed versions first, then run the checks from the repository root.

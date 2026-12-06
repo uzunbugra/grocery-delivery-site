@@ -106,6 +106,19 @@ public record Catalogue(String currency, List<Product> products) {
         }
     }
 
+    /**
+     * The same products with available stock taken from {@code levels}. A product missing from
+     * {@code levels} is treated as out of stock, so the catalogue never over-reports availability.
+     */
+    public Catalogue withStock(Map<String, Integer> levels) {
+        List<Product> live = new ArrayList<>(products.size());
+        for (Product product : products) {
+            live.add(new Product(product.productId(), product.name(), product.unitPriceMinor(),
+                    Math.max(0, levels.getOrDefault(product.productId(), 0))));
+        }
+        return new Catalogue(currency, live);
+    }
+
     public Optional<Product> find(String productId) {
         return products.stream().filter(product -> product.productId().equals(productId)).findFirst();
     }

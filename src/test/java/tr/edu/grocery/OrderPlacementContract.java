@@ -1,0 +1,234 @@
+package tr.edu.grocery;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Placement rules that every {@link ReservationStore} implementation must satisfy. */
+abstract class OrderPlacementContract {
+    static final Instant NOW = Instant.parse("2026-12-10T09:00:00Z");
+    static final DeliverySlot FUTURE = new DeliverySlot("S1", NOW.plusSeconds(3600), NOW.plusSeconds(7200), 2);
+    static final DeliverySlot STARTED = new DeliverySlot("S0", NOW, NOW.plusSeconds(3600), 5);
+    static final DeliverySlot FULL = new DeliverySlot("S2", NOW.plusSeconds(7200), NOW.plusSeconds(10800), 0);
+    /** Inside the one-hour lead time (SR-06, #44): previously offered, now too close to book. */
+    static final DeliverySlot SOON = new DeliverySlot("S3", NOW.plusSeconds(1800), NOW.plusSeconds(5400), 4);
+    static final DeliverySlot ALMOST_AN_HOUR = new DeliverySlot("S4", NOW.plusSeconds(3599), NOW.plusSeconds(7199), 4);
+    // Booking horizon (SR-06, #47). NOW is 10 December 12:00 in Istanbul (UTC+3): today and the next 2 days.
+    /** Last window of the last permitted day: 12 December 19:00-20:00 Istanbul. */
+    static final DeliverySlot LAST_DAY = new DeliverySlot("S-20261212-19",
+            Instant.parse("2026-12-12T16:00:00Z"), Instant.parse("2026-12-12T17:00:00Z"), 4);
+    /** 13 December 12:00 Istanbul: the case reproduced in #47. */
+    static final DeliverySlot TOO_FAR = new DeliverySlot("S-20261213-12",
+            Instant.parse("2026-12-13T09:00:00Z"), Instant.parse("2026-12-13T10:00:00Z"), 4);
+    /** 13 December 00:00 Istanbul, still 12 December in UTC: the Istanbul calendar date decides. */
+    static final DeliverySlot ISTANBUL_MIDNIGHT = new DeliverySlot("S-20261213-00",
+            Instant.parse("2026-12-12T21:00:00Z"), Instant.parse("2026-12-12T22:00:00Z"), 4);
+    static final Catalogue CATALOGUE = new Catalogue("TRY", List.of(
+            new Product("P1", "Milk", 250, 2),
+            new Product("P2", "Olives", 900, 0),
+            new Product("P3", "Rice", 1100, 20)));
+
+    private ReservationStore store;
+    private OrderPlacement placement;
+
+    abstract ReservationStore newStore(Catalogue catalogue, List<DeliverySlot> slots);
+
+    @BeforeEach
+    void setUp() {
+        store = newStore(CATALOGUE, List.of(FUTURE, STARTED, FULL, SOON, ALMOST_AN_HOUR,
+                LAST_DAY, TOO_FAR, ISTANBUL_MIDNIGHT));
+        placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void placesAnOrderWithServerPricesAndReservesStockAndOneSlotPlace() {
+        Order order = placed(placement.place("customer-1", List.of(new CartLine("P1", 2), new CartLine("P3", 1)), "S1"));
+
+        assertEquals(Order.Status.PLACED, order.status());
+        assertEquals("customer-1", order.ownerId());
+        assertEquals("S1", order.slotId());
+        assertEquals(FUTURE.start(), order.slotStart());
+        assertEquals(List.of(new OrderLine("P1", "Milk", 2, 250), new OrderLine("P3", "Rice", 1, 1100)), order.lines());
+        assertEquals(1600, order.totalMinor());
+        assertEquals("TRY", order.currency());
+        assertEquals(0, store.availableStock("P1"));
+        assertEquals(19, store.availableStock("P3"));
+        assertEquals(1, store.slotUsage("S1"));
+        assertEquals(order, store.findOrder(order.reference()).orElseThrow());
+    }
+
+    @Test
+    void aggregatesDuplicateProductLines() {
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 3), new CartLine("P3", 2)), "S1"));
+
+        assertEquals(List.of(new OrderLine("P3", "Rice", 5, 1100)), order.lines());
+        assertEquals(15, store.availableStock("P3"));
+    }
+
+    @Test
+    void givesEveryOrderAUniqueReference() {
+        Order first = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+        Order second = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertNotEquals(first.reference(), second.reference());
+    }
+
+    @Test
+    void rejectsAnEmptyCart() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_CART, null, List.of(), "S1");
+    }
+
+    @Test
+    void rejectsUnknownProductsBeforeCheckingQuantities() {
+        assertRejectedWithoutChanges(ErrorCode.UNKNOWN_PRODUCT, "P9",
+                List.of(new CartLine("P1", 1), new CartLine("P9", 0)), "S1");
+    }
+
+    @Test
+    void usesTheSameFiveUnitCapAsCartValidation() {
+        assertEquals(5, OrderPlacement.MAX_QUANTITY);
+        assertEquals(CartValidator.MAX_QUANTITY, OrderPlacement.MAX_QUANTITY);
+    }
+
+    @Test
+    void rejectsQuantitiesOutsideOneToFive() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 0)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", -1)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3", List.of(new CartLine("P3", 6)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", 3), new CartLine("P3", 3)), "S1");
+    }
+
+    /** Regression for #37: an out-of-range line must be rejected before duplicate lines are summed. */
+    @Test
+    void rejectsOversizedLinesBeforeAggregatingDuplicates() {
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", Integer.MAX_VALUE), new CartLine("P3", 1)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", Integer.MAX_VALUE), new CartLine("P3", Integer.MAX_VALUE)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INVALID_QUANTITY, "P3",
+                List.of(new CartLine("P3", 1), new CartLine("P3", Integer.MIN_VALUE)), "S1");
+        assertEquals(0, store.slotUsage("S1"));
+    }
+
+    @Test
+    void reportsTheFiveUnitCapInTheRejectionReason() {
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class,
+                placement.place("customer", List.of(new CartLine("P3", 6)), "S1"));
+
+        assertTrue(rejected.reason().contains("1 to 5"), rejected.reason());
+    }
+
+    @Test
+    void rejectsQuantitiesAboveAvailableStock() {
+        assertRejectedWithoutChanges(ErrorCode.INSUFFICIENT_STOCK, "P1",
+                List.of(new CartLine("P3", 1), new CartLine("P1", 3)), "S1");
+        assertRejectedWithoutChanges(ErrorCode.INSUFFICIENT_STOCK, "P2", List.of(new CartLine("P2", 1)), "S1");
+    }
+
+    @Test
+    void rejectsUnknownStartedAndFullSlots() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S9", List.of(new CartLine("P3", 1)), "S9");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S0", List.of(new CartLine("P3", 1)), "S0");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S2", List.of(new CartLine("P3", 1)), "S2");
+    }
+
+    /** Regression for #44: SR-06 lead time is rechecked with the server clock at placement. */
+    @Test
+    void rejectsSlotsStartingLessThanOneHourFromNow() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S4", List.of(new CartLine("P3", 1)), "S4");
+        assertEquals(0, store.slotUsage("S3"));
+        assertEquals(0, store.slotUsage("S4"));
+    }
+
+    @Test
+    void acceptsASlotStartingExactlyOneHourFromNow() {
+        assertEquals(NOW.plusSeconds(3600), FUTURE.start(), "S1 starts exactly at the lead-time boundary");
+
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertEquals("S1", order.slotId());
+        assertEquals(1, store.slotUsage("S1"));
+    }
+
+    @Test
+    void rechecksTheLeadTimeForASlotThatWasBookableEarlier() {
+        Clock earlier = Clock.fixed(NOW.minusSeconds(1800), ZoneOffset.UTC);
+        placed(new OrderPlacement(CATALOGUE, store, earlier).place("a", List.of(new CartLine("P3", 1)), "S3"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S3", List.of(new CartLine("P3", 1)), "S3");
+        assertEquals(1, store.slotUsage("S3"));
+    }
+
+    /** Regression for #47: the Istanbul calendar horizon is rechecked at placement for stored slots. */
+    @Test
+    void acceptsASlotOnTheLastDayOfTheBookingHorizon() {
+        Order order = placed(placement.place("c", List.of(new CartLine("P3", 1)), "S-20261212-19"));
+
+        assertEquals("S-20261212-19", order.slotId());
+        assertEquals(1, store.slotUsage("S-20261212-19"));
+    }
+
+    @Test
+    void rejectsStoredSlotsAfterTheLastDayOfTheBookingHorizon() {
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-12",
+                List.of(new CartLine("P3", 1)), "S-20261213-12");
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-00",
+                List.of(new CartLine("P3", 1)), "S-20261213-00");
+        assertEquals(0, store.slotUsage("S-20261213-12"));
+        assertEquals(0, store.slotUsage("S-20261213-00"));
+    }
+
+    @Test
+    void rechecksTheHorizonWithTheServerClockAtPlacement() {
+        // On 11 December the 13 December slot is inside the horizon; on 10 December it is not.
+        Clock nextDay = Clock.fixed(NOW.plusSeconds(24 * 3600), ZoneOffset.UTC);
+        placed(new OrderPlacement(CATALOGUE, store, nextDay).place("a", List.of(new CartLine("P3", 1)), "S-20261213-12"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S-20261213-12",
+                List.of(new CartLine("P3", 1)), "S-20261213-12");
+        assertEquals(1, store.slotUsage("S-20261213-12"));
+    }
+
+    @Test
+    void rejectsTheOrderThatWouldExceedSlotCapacityWithoutTouchingStock() {
+        placed(placement.place("a", List.of(new CartLine("P3", 1)), "S1"));
+        placed(placement.place("b", List.of(new CartLine("P3", 1)), "S1"));
+
+        assertRejectedWithoutChanges(ErrorCode.SLOT_UNAVAILABLE, "S1", List.of(new CartLine("P3", 5)), "S1");
+        assertEquals(18, store.availableStock("P3"));
+    }
+
+    @Test
+    void requiresAVerifiedOwner() {
+        assertThrows(IllegalArgumentException.class,
+                () -> placement.place(" ", List.of(new CartLine("P3", 1)), "S1"));
+    }
+
+    private void assertRejectedWithoutChanges(ErrorCode code, String subject, List<CartLine> cart, String slotId) {
+        ReservationStore.Snapshot before = store.snapshot();
+
+        PlacementResult result = placement.place("customer", cart, slotId);
+
+        PlacementResult.Rejected rejected = assertInstanceOf(PlacementResult.Rejected.class, result);
+        assertEquals(code, rejected.code());
+        assertEquals(subject, rejected.subject());
+        assertTrue(!rejected.reason().isBlank());
+        assertEquals(before, store.snapshot());
+    }
+
+    static Order placed(PlacementResult result) {
+        return assertInstanceOf(PlacementResult.Placed.class, result, () -> "Expected success but got " + result).order();
+    }
+}
