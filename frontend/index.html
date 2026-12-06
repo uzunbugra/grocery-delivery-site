@@ -2176,7 +2176,24 @@
             }
           }
 
-          function applyPlacementRejection(body) {
+          function reconcileCartAfterPlacement(submittedItems) {
+            for (var i = 0; i < submittedItems.length; i += 1) {
+              var submitted = submittedItems[i];
+              var line = state.cartLines.get(submitted.productId);
+              if (!line || line.error || !Number.isInteger(line.quantity)) continue;
+              if (line.quantity <= submitted.quantity) {
+                state.cartLines.delete(submitted.productId);
+                var idx = state.cartOrder.indexOf(submitted.productId);
+                if (idx !== -1) state.cartOrder.splice(idx, 1);
+              } else {
+                var remaining = line.quantity - submitted.quantity;
+                line.quantity = remaining;
+                line.rawValue = String(remaining);
+              }
+            }
+          }
+
+          function applyPlacementRejection(body, submittedItems) {
             clearCartServerErrors();
             showSlotError('');
             checkoutState.fieldErrors.deliveryAddress = null;
@@ -2204,10 +2221,13 @@
                   if (!firstField) firstField = detail.field;
                 }
               } else {
-                var targetPid = typeof detail.productId === 'string' && state.cartLines.has(detail.productId)
-                  ? detail.productId
-                  : (Number.isInteger(detail.itemIndex) ? state.cartOrder[detail.itemIndex] : null);
-                var line = targetPid ? state.cartLines.get(targetPid) : null;
+                var targetPid = null;
+                if (typeof detail.productId === 'string') {
+                  targetPid = detail.productId;
+                } else if (Number.isInteger(detail.itemIndex) && submittedItems && submittedItems[detail.itemIndex]) {
+                  targetPid = submittedItems[detail.itemIndex].productId;
+                }
+                var line = targetPid && state.cartLines.has(targetPid) ? state.cartLines.get(targetPid) : null;
                 if (line) {
                   line.serverError = dMsg;
                   line.serverErrorCode = dCode || null;
@@ -2276,6 +2296,9 @@
               return;
             }
 
+            var submittedItems = getCartPayload();
+            var submittedSlotId = slotId;
+
             checkoutState.status = 'pending';
             checkoutState.message = '';
             checkoutState.order = null;
@@ -2292,8 +2315,8 @@
                 cache: 'no-store',
                 credentials: 'same-origin',
                 body: JSON.stringify({
-                  items: getCartPayload(),
-                  slotId: slotId,
+                  items: submittedItems,
+                  slotId: submittedSlotId,
                   deliveryAddress: address,
                   deliveryPhone: phone
                 })
@@ -2310,13 +2333,14 @@
             if (response && response.ok) {
               var committed = normalizeOrder(body);
               if (committed && committed.status === 'PLACED') {
-                state.cartOrder = [];
-                state.cartLines.clear();
+                reconcileCartAfterPlacement(submittedItems);
                 state.cartLevelError = null;
                 state.cartLevelErrorCode = null;
-                setSelectedSlot(null);
-                showSlotError('');
-                renderSlots();
+                if (getSelectedSlot() === submittedSlotId) {
+                  setSelectedSlot(null);
+                  showSlotError('');
+                  renderSlots();
+                }
                 checkoutState = {
                   status: 'confirmed',
                   message: '',
@@ -2336,7 +2360,7 @@
                 return;
               }
             } else if (response && response.status === 422 && body) {
-              applyPlacementRejection(body);
+              applyPlacementRejection(body, submittedItems);
               return;
             } else if (response && response.status === 401) {
               checkoutState.status = 'invalid';
