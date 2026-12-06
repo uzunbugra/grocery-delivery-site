@@ -6,7 +6,7 @@ This document covers the placement rules, the transaction boundary and the SQLit
 
 ## Placement
 
-`OrderPlacement.place(ownerId, cart, slotId, contact)` returns either `Placed(order)` or `Rejected(details)`. The rules and the details list follow the order API proposal in [#46](https://github.com/uzunbugra/grocery-delivery-site/pull/46) (`docs/ORDERS_API.md` at `acc4f25`, not yet merged).
+`OrderPlacement.place(ownerId, cart, slotId, contact)` returns either `Placed(order)` or `Rejected(details)`. The rules and the details list follow the order API contract in `docs/ORDERS_API.md` ([#46](https://github.com/uzunbugra/grocery-delivery-site/pull/46), merged).
 
 - `ownerId` must come from a verified caller on the server, never from the request body (Q-06). A blank owner is a programming error and throws.
 - `contact` is the delivery address and phone (`DeliveryContact`, SR-15). Seeds, tests and demos use synthetic values only.
@@ -49,7 +49,7 @@ There are two implementations:
 Schema version 1 has these tables: `schema_version`, `product_stock`, `delivery_slot` (with `used`), `counter`, `customer_order` and `order_line`. Timestamps are stored as ISO-8601 UTC text.
 
 Schema version 2 adds `slot_end`, `created_at`, `delivery_address` and `delivery_phone` to `customer_order` for the order API (#46). Opening a version 1 file adds the missing columns and records version 2. The columns are nullable so that the change is additive, as ADR-0001 requires:
-- Orders saved by version 1 keep their data and read back with these fields as `null`.
+- Orders saved by version 1 keep their data and read back with these fields as `null`. So do orders that the previous release writes into a version 2 file after a rollback (seen in the GDS-16 rehearsal, [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)).
 - The previous release can still open the file and insert orders into it (GDS-16 rollback).
 
 ## Verification
@@ -70,16 +70,10 @@ The SQLite suite (221 tests, including 201 contention runs) passed three repeate
 
 ## Open items
 
-- **Team agreement on ADR-0001 (Q-03).** Still pending.
 - **End-to-end restart check.** CI replaces the container on the same data volume and checks that the database file survives (`scripts/restart-check.sh`). Once placement has an HTTP route, extend it to place an order before the restart and read the order back afterwards.
-- **HTTP route (Q-02).** The error details now follow the #46 proposal, but `POST /api/orders` is not wired into `App` yet. It needs:
-  - a verified caller from the session ([#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42)); until then placement must fail closed (Q-06), with no stand-in identity,
-  - real slots in the store, seeded from `SlotSchedule` ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)); `App` currently opens the store with no slots,
-  - #46 merged.
-- **Contract points to confirm on #46.** These are implemented with the minimal reading and may change:
-  - Is the slot evaluated for an empty cart? Now: no, `INVALID_CART` alone.
-  - Where does `INVALID_DELIVERY_DETAILS` go in the details order? Now: after the slot.
-  - Is a missing `slotId` a 400 (document shape) or a 422 `SLOT_UNAVAILABLE`? Now, at the domain level: `SLOT_UNAVAILABLE` with no slot ID and the message "Choose a delivery slot."
+- **HTTP route (Q-02).** The order API contract is merged ([#46](https://github.com/uzunbugra/grocery-delivery-site/pull/46), `docs/ORDERS_API.md`). Its placement rules match this implementation: an empty cart returns `INVALID_CART` alone, delivery-contact details come after the slot, and a missing or blank `slotId` is a `SLOT_UNAVAILABLE` detail. `POST /api/orders` is not wired into `App` yet. It needs:
+  - the caller from `SessionApi.verifiedCustomerId` ([#55](https://github.com/uzunbugra/grocery-delivery-site/pull/55), merged; [#42](https://github.com/uzunbugra/grocery-delivery-site/issues/42)), with no stand-in identity (Q-06),
+  - real slots in the store, seeded from `SlotSchedule` ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)); `App` currently opens the store with no slots.
 - **CR-02 (evening capacity 3).** Accepted, planned in GDS-14 (#14). Capacity comes from the stored slot, so this needs only the slot seed to change.
 - **Shared validation.** `/api/cart/validate` (GDS-06 `CartValidator`) and `OrderPlacement` both read live stock now, but they still implement the D1 to D3 checks separately.
 - **Delivery slots (SR-06).** The listing and its rules are in #39 (`SlotSchedule`). The store seed from it and one shared copy of the lead time and booking days are still to do. Tests supply their own slots.
