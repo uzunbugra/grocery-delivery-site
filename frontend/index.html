@@ -436,13 +436,84 @@
         margin: 0 0 0.75rem;
         font-weight: 600;
       }
+
+      .orders-panel {
+        margin-top: 1.5rem;
+      }
+
+      .order-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.75rem;
+      }
+
+      .order-card {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        background: var(--surface);
+      }
+
+      .order-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .order-card h3 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+
+      .order-status {
+        font-weight: 600;
+        padding: 0.1rem 0.55rem;
+        border-radius: 999px;
+        background: var(--badge-in-bg);
+        color: var(--badge-in-text);
+      }
+
+      .order-status.is-cancelled {
+        background: var(--badge-out-bg);
+        color: var(--badge-out-text);
+      }
+
+      .order-card p {
+        margin: 0.4rem 0;
+      }
+
+      .order-items {
+        margin: 0.4rem 0;
+        padding-left: 1.1rem;
+      }
+
+      .order-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+
+      .order-actions p {
+        flex-basis: 100%;
+        margin: 0;
+      }
+
+      .order-actions button {
+        min-height: 44px;
+      }
     </style>
   </head>
   <body>
     <a class="skip-link" href="#catalogue-section">Skip to catalogue</a>
     <main>
       <h1>Grocery Delivery Site</h1>
-      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate" data-slots-url="/api/slots">
+      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate" data-slots-url="/api/slots" data-orders-url="/api/orders">
         <p id="non-reservation-note" class="page-subtitle">
           Simulated local grocery delivery store. Editing or validating your cart does not reserve stock or delivery slots.
         </p>
@@ -500,6 +571,18 @@
             </section>
           </aside>
         </div>
+
+        <section id="orders-section" class="panel orders-panel" aria-labelledby="orders-heading">
+          <div class="panel-header">
+            <h2 id="orders-heading">My orders</h2>
+            <button id="reload-orders-btn" class="btn-secondary" type="button">Refresh orders</button>
+          </div>
+          <p class="notice-note">Times are in Istanbul time. A placed order can be cancelled online until one hour before its delivery window starts.</p>
+          <div id="orders-error" class="alert-box" role="alert" hidden></div>
+          <div id="orders-region">
+            <p class="state-box" role="status">Loading your orders…</p>
+          </div>
+        </section>
       </div>
     </main>
 
@@ -658,7 +741,8 @@
           return el;
         }
 
-        function createSessionControls(doc, fetchFn) {
+        // onChange(username or null) runs when the signed-in customer changes (#61).
+        function createSessionControls(doc, fetchFn, onChange) {
           var form = doc.getElementById('session-form');
           var user = doc.getElementById('session-username');
           var password = doc.getElementById('session-password');
@@ -666,8 +750,18 @@
           var signOut = doc.getElementById('session-sign-out');
           var status = doc.getElementById('session-status');
           var busy = false;
+          var known; // undefined until the first answer from the server
 
-          function showCustomer(username) {
+          function showCustomer(username, method) {
+            renderCustomer(username);
+            var previous = known;
+            known = username || null;
+            // The first GET only sets the starting point; the page loads orders on its own.
+            var changed = previous === undefined ? method !== 'GET' : previous !== known;
+            if (changed && onChange) onChange(known);
+          }
+
+          function renderCustomer(username) {
             form.hidden = Boolean(username);
             signOut.hidden = !username;
             status.textContent = username ? 'Signed in as ' + username + '.' : 'Sign in to place orders.';
@@ -687,10 +781,10 @@
             try {
               var response = await fetchFn('/api/session', request);
               if (method === 'DELETE' && response.status === 204) {
-                showCustomer(null);
+                showCustomer(null, method);
                 user.focus();
               } else if (response.status === 401) {
-                showCustomer(null);
+                showCustomer(null, method);
                 if (method === 'POST') {
                   status.textContent = 'Username or password is incorrect.';
                   password.focus();
@@ -700,7 +794,7 @@
                 if (!payload || typeof payload.username !== 'string' || !payload.username) {
                   throw new Error('Invalid session response');
                 }
-                showCustomer(payload.username);
+                showCustomer(payload.username, method);
               } else {
                 throw new Error('Session request failed');
               }
@@ -730,7 +824,9 @@
           var opts = options || {};
           var doc = opts.document || root.document;
           var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
-          var loadSession = createSessionControls(doc, fetchFn);
+          var loadSession = createSessionControls(doc, fetchFn, function (username) {
+            handleSessionChange(username);
+          });
           var appRoot = doc.getElementById('app');
           var apiUrl = opts.apiUrl || (appRoot && appRoot.getAttribute('data-catalogue-url')) || '/api/products';
           var validateUrl = opts.validateUrl || (appRoot && appRoot.getAttribute('data-validate-url')) || '/api/cart/validate';
@@ -749,6 +845,10 @@
           var slotError = doc.getElementById('slot-error');
           var slotSelection = doc.getElementById('slot-selection');
           var reloadSlotsBtn = doc.getElementById('reload-slots-btn');
+          var ordersUrl = opts.ordersUrl || (appRoot && appRoot.getAttribute('data-orders-url')) || '/api/orders';
+          var ordersRegion = doc.getElementById('orders-region');
+          var ordersError = doc.getElementById('orders-error');
+          var reloadOrdersBtn = doc.getElementById('reload-orders-btn');
           // Injectable for tests; the slot lead time is checked against this clock.
           var nowFn = opts.now || function () { return Date.now(); };
           var setTimer = opts.setTimer || function (callback, delay) { return root.setTimeout(callback, delay); };
@@ -1487,6 +1587,11 @@
             return { dateKey: m[1] + '-' + m[2] + '-' + m[3], year: +m[1], month: +m[2], day: +m[3], time: m[4] + ':' + m[5] };
           }
 
+          function dayLabelOf(time) {
+            var weekday = new Date(Date.UTC(time.year, time.month - 1, time.day)).getUTCDay();
+            return DAY_NAMES[weekday] + ' ' + time.day + ' ' + MONTH_NAMES[time.month - 1];
+          }
+
           function normalizeSlots(payload) {
             if (!payload || typeof payload !== 'object' || !Array.isArray(payload.slots)) {
               throw new Error('Malformed slot payload');
@@ -1500,11 +1605,10 @@
                   || typeof raw.available !== 'boolean') {
                 continue;
               }
-              var weekday = new Date(Date.UTC(start.year, start.month - 1, start.day)).getUTCDay();
               list.push({
                 slotId: raw.slotId,
                 dateKey: start.dateKey,
-                dayLabel: DAY_NAMES[weekday] + ' ' + start.day + ' ' + MONTH_NAMES[start.month - 1],
+                dayLabel: dayLabelOf(start),
                 timeLabel: start.time + '–' + end.time,
                 bookableUntil: Date.parse(raw.start) - LEAD_TIME_MS,
                 available: raw.available
@@ -1685,6 +1789,333 @@
             return slotState.selectedId;
           }
 
+          // ---- GDS-12: My orders, order details and cancellation ----
+          // Contract: docs/ORDERS_API.md. FB-01: no completed state, only "Delivery window ended".
+          // FB-02: cancelled orders stay listed. RF-02: the server's canCancel decides the button.
+
+          var ORDERS_FAILURE = 'We could not load your orders. Please try again.';
+          // session: bumped when the customer changes, so answers for the previous customer are dropped.
+          var ordersState = { requestId: 0, session: 0, list: [], confirming: null, pending: null };
+
+          function showOrdersSignedOut() {
+            ordersRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Sign in to see your orders.'));
+          }
+
+          // #61: sign-out clears the list and any pending cancellation; sign-in loads the new customer's orders.
+          function handleSessionChange(username) {
+            if (!ordersRegion) return;
+            ordersState.session += 1;
+            ordersState.requestId += 1;
+            ordersState.list = [];
+            ordersState.confirming = null;
+            ordersState.pending = null;
+            showOrdersError('');
+            setOrdersBusy(false);
+            if (username) {
+              loadOrders();
+            } else {
+              showOrdersSignedOut();
+            }
+          }
+
+          function normalizeOrder(raw) {
+            if (!raw || typeof raw !== 'object' || typeof raw.reference !== 'string' || !raw.reference) return null;
+            if (raw.status !== 'PLACED' && raw.status !== 'CANCELLED') return null;
+            var start = raw.slot ? parseSlotTime(raw.slot.start) : null;
+            var end = raw.slot ? parseSlotTime(raw.slot.end) : null;
+            if (!start || !end || !Array.isArray(raw.items)) return null;
+            var items = [];
+            for (var i = 0; i < raw.items.length; i += 1) {
+              var item = raw.items[i];
+              if (!item || typeof item !== 'object') continue;
+              items.push({
+                name: typeof item.name === 'string' && item.name ? item.name : String(item.productId),
+                quantity: Number(item.quantity) || 0,
+                lineTotalMinor: item.lineTotalMinor
+              });
+            }
+            var cutoff = parseSlotTime(raw.cancellableUntil);
+            return {
+              reference: raw.reference,
+              status: raw.status,
+              items: items,
+              totalMinor: raw.totalMinor,
+              currency: raw.currency,
+              slotLabel: dayLabelOf(start) + ', ' + start.time + '–' + end.time,
+              windowEnded: raw.deliveryWindowEnded === true,
+              canCancel: raw.status === 'PLACED' && raw.canCancel === true,
+              cutoffLabel: cutoff ? dayLabelOf(cutoff) + ', ' + cutoff.time : '',
+              cutoffTime: cutoff ? cutoff.time : ''
+            };
+          }
+
+          function normalizeOrders(payload) {
+            if (!payload || typeof payload !== 'object' || !Array.isArray(payload.orders)) {
+              throw new Error('Malformed order payload');
+            }
+            var list = [];
+            for (var i = 0; i < payload.orders.length; i += 1) {
+              var normalized = normalizeOrder(payload.orders[i]);
+              if (normalized) list.push(normalized);
+            }
+            return list;
+          }
+
+          function showOrdersError(message) {
+            if (!ordersError) return;
+            ordersError.textContent = message || '';
+            ordersError.hidden = !message;
+            if (message) {
+              ordersError.removeAttribute('hidden');
+            } else {
+              ordersError.setAttribute('hidden', '');
+            }
+          }
+
+          function setOrdersBusy(busy) {
+            if (reloadOrdersBtn) reloadOrdersBtn.disabled = busy;
+            if (ordersRegion) {
+              if (busy) {
+                ordersRegion.setAttribute('aria-busy', 'true');
+              } else {
+                ordersRegion.removeAttribute('aria-busy');
+              }
+            }
+          }
+
+          function renderOrderActions(o) {
+            if (o.status !== 'PLACED' || o.windowEnded) return null;
+            var actions = createEl(doc, 'div', { className: 'order-actions' });
+            if (!o.canCancel) {
+              actions.appendChild(createEl(doc, 'p', null, 'Online cancellation closed at ' + o.cutoffTime
+                + '. To change this order, call the store.'));
+              return actions;
+            }
+            if (ordersState.confirming === o.reference) {
+              actions.appendChild(createEl(doc, 'p', null, 'Cancel order ' + o.reference
+                + '? This cannot be undone. Your products and delivery slot will be released.'));
+              actions.appendChild(createEl(doc, 'button', {
+                type: 'button', className: 'btn-danger', 'data-action': 'confirm-cancel', 'data-reference': o.reference
+              }, 'Yes, cancel order'));
+              actions.appendChild(createEl(doc, 'button', {
+                type: 'button', className: 'btn-secondary', 'data-action': 'keep-order', 'data-reference': o.reference
+              }, 'Keep order'));
+              return actions;
+            }
+            actions.appendChild(createEl(doc, 'p', null, 'Cancel by ' + o.cutoffLabel));
+            actions.appendChild(createEl(doc, 'button', {
+              type: 'button', className: 'btn-danger', 'data-action': 'cancel-order', 'data-reference': o.reference,
+              'aria-label': 'Cancel order ' + o.reference
+            }, 'Cancel order'));
+            return actions;
+          }
+
+          function renderOrders() {
+            if (!ordersRegion) return;
+            if (ordersState.list.length === 0) {
+              ordersRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'You have no orders yet.'));
+              return;
+            }
+            var listEl = createEl(doc, 'ul', { className: 'order-list' });
+            for (var i = 0; i < ordersState.list.length; i += 1) {
+              var o = ordersState.list[i];
+              var cardEl = createEl(doc, 'li', { className: 'order-card', 'data-reference': o.reference });
+              var header = createEl(doc, 'div', { className: 'order-card-header' });
+              header.appendChild(createEl(doc, 'h3', { tabindex: '-1' }, 'Order ' + o.reference));
+              header.appendChild(createEl(doc, 'span', {
+                className: 'order-status' + (o.status === 'CANCELLED' ? ' is-cancelled' : '')
+              }, o.status === 'CANCELLED' ? 'Cancelled' : 'Placed'));
+              cardEl.appendChild(header);
+              if (o.status === 'PLACED' && o.windowEnded) {
+                cardEl.appendChild(createEl(doc, 'p', null, 'Delivery window ended'));
+              }
+              cardEl.appendChild(createEl(doc, 'p', null, 'Delivery: ' + o.slotLabel));
+              var items = createEl(doc, 'ul', { className: 'order-items' });
+              for (var j = 0; j < o.items.length; j += 1) {
+                var item = o.items[j];
+                items.appendChild(createEl(doc, 'li', null,
+                  item.name + ' × ' + item.quantity + ' — ' + formatMoney(item.lineTotalMinor, o.currency)));
+              }
+              cardEl.appendChild(items);
+              cardEl.appendChild(createEl(doc, 'p', null, 'Total: ' + formatMoney(o.totalMinor, o.currency)));
+              var actions = renderOrderActions(o);
+              if (actions) cardEl.appendChild(actions);
+              listEl.appendChild(cardEl);
+            }
+            ordersRegion.replaceChildren(listEl);
+          }
+
+          function focusOrderAction(reference, action) {
+            if (!ordersRegion) return;
+            var target = ordersRegion.querySelector('[data-action="' + action + '"][data-reference="' + reference + '"]');
+            if (target && typeof target.focus === 'function') target.focus();
+          }
+
+          // Returns 'loaded', 'signed-out' or 'failed'.
+          async function loadOrders() {
+            if (!ordersRegion) return 'failed';
+            ordersState.requestId += 1;
+            var requestId = ordersState.requestId;
+            setOrdersBusy(true);
+            ordersRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Loading your orders…'));
+            var outcome;
+            var list = null;
+            try {
+              var response = await fetchFn(ordersUrl, {
+                headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin'
+              });
+              if (response && response.status === 401) {
+                outcome = 'signed-out';
+              } else {
+                if (!response || !response.ok) throw new Error('Order request failed');
+                list = normalizeOrders(await response.json());
+                outcome = 'loaded';
+              }
+            } catch (err) {
+              outcome = 'failed';
+            }
+            if (requestId !== ordersState.requestId) return outcome;
+            setOrdersBusy(false);
+            if (outcome === 'loaded') {
+              ordersState.list = list;
+              renderOrders();
+            } else if (outcome === 'signed-out') {
+              ordersState.list = [];
+              showOrdersSignedOut();
+            } else {
+              var box = createEl(doc, 'div', { className: 'state-box', role: 'status' });
+              box.appendChild(createEl(doc, 'p', null, ORDERS_FAILURE));
+              box.appendChild(createEl(doc, 'button', { type: 'button', className: 'btn-secondary', 'data-action': 'retry-orders' }, 'Try again'));
+              ordersRegion.replaceChildren(box);
+              announce('Your orders could not be loaded.');
+            }
+            return outcome;
+          }
+
+          async function readErrorMessage(response) {
+            try {
+              var body = await response.json();
+              return body && typeof body.message === 'string' && body.message.trim() ? body.message.trim() : null;
+            } catch (err) {
+              return null;
+            }
+          }
+
+          // The cancellation endpoint rechecks ownership and the cutoff; a repeat returns 200 (docs/ORDERS_API.md).
+          async function cancelOrder(reference) {
+            if (ordersState.pending) return;
+            ordersState.pending = reference;
+            var session = ordersState.session;
+            var stale = function () { return session !== ordersState.session; };
+            showOrdersError('');
+            var cardEl = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"]') : null;
+            if (cardEl) {
+              var buttons = cardEl.querySelectorAll('button');
+              for (var i = 0; i < buttons.length; i += 1) buttons[i].disabled = true;
+            }
+            var response = null;
+            try {
+              response = await fetchFn(ordersUrl + '/' + encodeURIComponent(reference) + '/cancel', {
+                method: 'POST', headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin'
+              });
+            } catch (err) {
+              response = null;
+            }
+            if (stale()) return;
+            ordersState.pending = null;
+            ordersState.confirming = null;
+
+            // #51: report a cancellation only when the response or a refreshed list shows
+            // this order as CANCELLED; otherwise the outcome is unknown.
+            if (response && response.ok) {
+              var updated = null;
+              try {
+                updated = normalizeOrder(await response.json());
+              } catch (err) {
+                updated = null;
+              }
+              if (stale()) return;
+              var confirmed = false;
+              if (updated && updated.reference === reference && updated.status === 'CANCELLED') {
+                for (var j = 0; j < ordersState.list.length; j += 1) {
+                  if (ordersState.list[j].reference === reference) ordersState.list[j] = updated;
+                }
+                renderOrders();
+                confirmed = true;
+              } else if (await loadOrders() === 'loaded' && !stale()) {
+                var refreshed = findOrder(reference);
+                confirmed = Boolean(refreshed && refreshed.status === 'CANCELLED');
+              }
+              if (stale()) return;
+              if (confirmed) {
+                // The cancel button is gone; keep keyboard focus on the same order.
+                var heading = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"] h3') : null;
+                if (heading && typeof heading.focus === 'function') heading.focus();
+                announce('Order ' + reference + ' was cancelled.');
+              } else {
+                showOrdersError(unknownCancelOutcome(reference));
+              }
+              return;
+            }
+            if (response && response.status === 409) {
+              var message = await readErrorMessage(response);
+              if (stale()) return;
+              await loadOrders();
+              if (stale()) return;
+              showOrdersError(message || 'Online cancellation has closed for order ' + reference + '. To change it, call the store.');
+              return;
+            }
+            if (response && (response.status === 404 || response.status === 401)) {
+              // SR-11: a 404 can mean an expired session; reload the list to tell them apart.
+              var outcome = await loadOrders();
+              if (stale()) return;
+              if (outcome === 'signed-out') {
+                showOrdersError('You may have been signed out. Sign in again, then check your orders.');
+              } else if (outcome === 'loaded') {
+                showOrdersError('We could not find order ' + reference + '. Refresh your orders and try again.');
+              } else {
+                showOrdersError('We could not check order ' + reference
+                  + ' because your orders could not be loaded. Use Try again below.');
+              }
+              return;
+            }
+            await loadOrders();
+            if (stale()) return;
+            showOrdersError(unknownCancelOutcome(reference));
+          }
+
+          function unknownCancelOutcome(reference) {
+            return 'We could not confirm the cancellation of order ' + reference
+              + '. Check the status below before trying again.';
+          }
+
+          function findOrder(reference) {
+            for (var i = 0; i < ordersState.list.length; i += 1) {
+              if (ordersState.list[i].reference === reference) return ordersState.list[i];
+            }
+            return null;
+          }
+
+          function handleOrdersClick(event) {
+            var target = event.target;
+            if (!target || typeof target.getAttribute !== 'function') return;
+            var action = target.getAttribute('data-action');
+            var reference = target.getAttribute('data-reference');
+            if (action === 'retry-orders') {
+              loadOrders();
+            } else if (action === 'cancel-order' && !ordersState.pending) {
+              ordersState.confirming = reference;
+              renderOrders();
+              focusOrderAction(reference, 'confirm-cancel');
+            } else if (action === 'keep-order' && !ordersState.pending) {
+              ordersState.confirming = null;
+              renderOrders();
+              focusOrderAction(reference, 'cancel-order');
+            } else if (action === 'confirm-cancel') {
+              cancelOrder(reference);
+            }
+          }
+
           function getState() {
             return {
               catalogueStatus: state.catalogueStatus,
@@ -1770,6 +2201,14 @@
               loadSlots();
             });
           }
+          if (reloadOrdersBtn) {
+            reloadOrdersBtn.addEventListener('click', function () {
+              loadOrders();
+            });
+          }
+          if (ordersRegion) {
+            ordersRegion.addEventListener('click', handleOrdersClick);
+          }
           if (slotRegion) {
             slotRegion.addEventListener('change', function (event) {
               var target = event.target;
@@ -1792,6 +2231,8 @@
             loadSlots: loadSlots,
             selectSlot: selectSlot,
             getSelectedSlot: getSelectedSlot,
+            loadOrders: loadOrders,
+            cancelOrder: cancelOrder,
             loadCatalogue: loadCatalogue,
             loadSession: loadSession,
             addProduct: addProduct,
@@ -1819,6 +2260,7 @@
             root.GroceryApp.instance = app;
             app.loadCatalogue();
             app.loadSlots();
+            app.loadOrders();
             app.loadSession();
           };
           if (root.document.readyState === 'loading') {
