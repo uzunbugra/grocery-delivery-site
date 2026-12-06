@@ -380,13 +380,69 @@
       #cart-section[aria-busy="true"] .cart-list {
         opacity: 0.7;
       }
+
+      .slot-section {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+
+      .slot-section h3 {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+
+      .slot-day {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin: 0 0 0.75rem;
+        padding: 0.5rem 0.75rem 0.75rem;
+      }
+
+      .slot-day legend {
+        font-weight: 600;
+        padding: 0 0.25rem;
+      }
+
+      .slot-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+        gap: 0.4rem;
+      }
+
+      .slot-option {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 44px;
+      }
+
+      .slot-option input {
+        width: 1.1rem;
+        height: 1.1rem;
+        margin: 0;
+      }
+
+      .slot-option input:disabled + label {
+        color: var(--text-muted);
+        text-decoration: line-through;
+      }
+
+      .slot-selection:empty {
+        display: none;
+      }
+
+      .slot-selection {
+        margin: 0 0 0.75rem;
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
     <a class="skip-link" href="#catalogue-section">Skip to catalogue</a>
     <main>
       <h1>Grocery Delivery Site</h1>
-      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate">
+      <div id="app" data-catalogue-url="/api/products" data-validate-url="/api/cart/validate" data-slots-url="/api/slots">
         <p id="non-reservation-note" class="page-subtitle">
           Simulated local grocery delivery store. Editing or validating your cart does not reserve stock or delivery slots.
         </p>
@@ -429,6 +485,19 @@
               <button id="validate-cart-btn" class="btn-primary" type="button" disabled>Check cart</button>
             </div>
             <div id="cart-validation-result" class="validation-result" role="status" aria-live="polite"></div>
+
+            <section id="slot-section" class="slot-section" aria-labelledby="slot-heading">
+              <div class="panel-header">
+                <h3 id="slot-heading">Delivery slot</h3>
+                <button id="reload-slots-btn" class="btn-secondary" type="button">Refresh slots</button>
+              </div>
+              <p class="notice-note">One-hour windows from 10:00 to 20:00, today and the next 2 days, in Istanbul time. Choosing a slot does not reserve it; the place is taken only when you place your order.</p>
+              <div id="slot-error" class="alert-box" role="alert" hidden></div>
+              <p id="slot-selection" class="slot-selection" role="status" aria-live="polite"></p>
+              <div id="slot-region">
+                <p class="state-box" role="status">Loading delivery slots…</p>
+              </div>
+            </section>
           </aside>
         </div>
       </div>
@@ -675,6 +744,15 @@
           var liveStatus = doc.getElementById('live-status');
           var validateBtn = doc.getElementById('validate-cart-btn');
           var validationResult = doc.getElementById('cart-validation-result');
+          var slotsUrl = opts.slotsUrl || (appRoot && appRoot.getAttribute('data-slots-url')) || '/api/slots';
+          var slotRegion = doc.getElementById('slot-region');
+          var slotError = doc.getElementById('slot-error');
+          var slotSelection = doc.getElementById('slot-selection');
+          var reloadSlotsBtn = doc.getElementById('reload-slots-btn');
+          // Injectable for tests; the slot lead time is checked against this clock.
+          var nowFn = opts.now || function () { return Date.now(); };
+          var setTimer = opts.setTimer || function (callback, delay) { return root.setTimeout(callback, delay); };
+          var clearTimer = opts.clearTimer || function (timer) { root.clearTimeout(timer); };
 
           if (cartLimitNote) {
             cartLimitNote.textContent = 'Quantities must be whole numbers from ' + MIN_QUANTITY + ' to ' + MAX_QUANTITY + ' per product.';
@@ -1387,6 +1465,226 @@
             }
           }
 
+          // ---- GDS-12: delivery slot selection (SR-06, A3) ----
+
+          var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+            'August', 'September', 'October', 'November', 'December'];
+          var SLOTS_FAILURE = 'We could not load delivery slots. Please try again.';
+          var NO_SLOTS = 'No delivery slots are available today or in the next 2 days.';
+          // SR-06: a slot can be booked until exactly one hour before it starts.
+          var LEAD_TIME_MS = 60 * 60 * 1000;
+          // While the browser clock is past the lead time but the server still offers the slot.
+          var SLOT_RECHECK_MS = 60 * 1000;
+
+          var slotState = { requestId: 0, list: [], selectedId: null, selectedLabel: '', bookableUntil: null, timer: null };
+
+          // The API sends Istanbul wall-clock times with their offset; show them as sent,
+          // whatever the browser's own time zone is.
+          function parseSlotTime(value) {
+            var m = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value) : null;
+            if (!m) return null;
+            return { dateKey: m[1] + '-' + m[2] + '-' + m[3], year: +m[1], month: +m[2], day: +m[3], time: m[4] + ':' + m[5] };
+          }
+
+          function normalizeSlots(payload) {
+            if (!payload || typeof payload !== 'object' || !Array.isArray(payload.slots)) {
+              throw new Error('Malformed slot payload');
+            }
+            var list = [];
+            for (var i = 0; i < payload.slots.length; i += 1) {
+              var raw = payload.slots[i];
+              var start = raw ? parseSlotTime(raw.start) : null;
+              var end = raw ? parseSlotTime(raw.end) : null;
+              if (!raw || typeof raw.slotId !== 'string' || !raw.slotId || !start || !end
+                  || typeof raw.available !== 'boolean') {
+                continue;
+              }
+              var weekday = new Date(Date.UTC(start.year, start.month - 1, start.day)).getUTCDay();
+              list.push({
+                slotId: raw.slotId,
+                dateKey: start.dateKey,
+                dayLabel: DAY_NAMES[weekday] + ' ' + start.day + ' ' + MONTH_NAMES[start.month - 1],
+                timeLabel: start.time + '–' + end.time,
+                bookableUntil: Date.parse(raw.start) - LEAD_TIME_MS,
+                available: raw.available
+              });
+            }
+            return list;
+          }
+
+          function slotLabel(slot) {
+            return slot.dayLabel + ', ' + slot.timeLabel;
+          }
+
+          function findSlot(slotId) {
+            for (var i = 0; i < slotState.list.length; i += 1) {
+              if (slotState.list[i].slotId === slotId) return slotState.list[i];
+            }
+            return null;
+          }
+
+          function showSlotError(message) {
+            if (!slotError) return;
+            slotError.textContent = message || '';
+            slotError.hidden = !message;
+            if (message) {
+              slotError.removeAttribute('hidden');
+            } else {
+              slotError.setAttribute('hidden', '');
+            }
+          }
+
+          function setSelectedSlot(slot) {
+            slotState.selectedId = slot ? slot.slotId : null;
+            slotState.selectedLabel = slot ? slotLabel(slot) : '';
+            slotState.bookableUntil = slot ? slot.bookableUntil : null;
+            if (slotSelection) {
+              slotSelection.textContent = slot ? 'Selected: ' + slotLabel(slot) : '';
+            }
+            scheduleSlotExpiry();
+          }
+
+          // The page may stay open: once the chosen slot falls inside the lead time by the
+          // browser clock, refresh the list. The lead time uses the server time (SR-06, #48),
+          // so the server's answer decides whether the choice is cleared. If the browser
+          // clock runs ahead, recheck at most once a minute.
+          function scheduleSlotExpiry() {
+            if (slotState.timer !== null) {
+              clearTimer(slotState.timer);
+              slotState.timer = null;
+            }
+            if (!slotState.selectedId || !isFinite(slotState.bookableUntil)) return;
+            var delay = slotState.bookableUntil - nowFn() + 1;
+            slotState.timer = setTimer(recheckSelectedSlot, delay > 0 ? delay : SLOT_RECHECK_MS);
+          }
+
+          function recheckSelectedSlot() {
+            slotState.timer = null;
+            if (!slotState.selectedId) return;
+            if (nowFn() <= slotState.bookableUntil) {
+              scheduleSlotExpiry();
+              return;
+            }
+            loadSlots();
+          }
+
+          function setSlotsBusy(busy) {
+            if (reloadSlotsBtn) reloadSlotsBtn.disabled = busy;
+            if (slotRegion) {
+              if (busy) {
+                slotRegion.setAttribute('aria-busy', 'true');
+              } else {
+                slotRegion.removeAttribute('aria-busy');
+              }
+            }
+          }
+
+          function renderSlots() {
+            if (!slotRegion) return;
+            if (slotState.list.length === 0) {
+              slotRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, NO_SLOTS));
+              return;
+            }
+            var groups = [];
+            var current = null;
+            for (var i = 0; i < slotState.list.length; i += 1) {
+              var slot = slotState.list[i];
+              if (!current || current.dateKey !== slot.dateKey) {
+                var fieldset = createEl(doc, 'fieldset', { className: 'slot-day' });
+                fieldset.appendChild(createEl(doc, 'legend', null, slot.dayLabel));
+                current = { dateKey: slot.dateKey, fieldset: fieldset, options: createEl(doc, 'div', { className: 'slot-options' }) };
+                fieldset.appendChild(current.options);
+                groups.push(fieldset);
+              }
+              var inputId = 'slot-' + slot.slotId;
+              var option = createEl(doc, 'div', { className: 'slot-option', 'data-available': String(slot.available) });
+              var input = createEl(doc, 'input', {
+                id: inputId,
+                type: 'radio',
+                name: 'delivery-slot',
+                value: slot.slotId,
+                disabled: !slot.available
+              });
+              input.checked = slot.slotId === slotState.selectedId;
+              option.appendChild(input);
+              // "full" is in the label text, so the state is not shown by colour alone.
+              option.appendChild(createEl(doc, 'label', { for: inputId }, slot.timeLabel + (slot.available ? '' : ' (full)')));
+              current.options.appendChild(option);
+            }
+            slotRegion.replaceChildren.apply(slotRegion, groups);
+          }
+
+          function renderSlotFailure() {
+            if (!slotRegion) return;
+            var box = createEl(doc, 'div', { className: 'state-box', role: 'status' });
+            box.appendChild(createEl(doc, 'p', null, SLOTS_FAILURE));
+            box.appendChild(createEl(doc, 'button', { type: 'button', className: 'btn-secondary', 'data-action': 'retry-slots' }, 'Try again'));
+            slotRegion.replaceChildren(box);
+          }
+
+          // A choice that is no longer bookable is cleared with a reason (SR-13 wording style, Q7).
+          function applySlots(list) {
+            slotState.list = list;
+            if (slotState.selectedId) {
+              var chosen = findSlot(slotState.selectedId);
+              var label = chosen ? slotLabel(chosen) : slotState.selectedLabel;
+              if (!chosen) {
+                setSelectedSlot(null);
+                showSlotError(label + ' can no longer be booked. Choose another slot.');
+                announce('Your delivery slot can no longer be booked.');
+              } else if (!chosen.available) {
+                setSelectedSlot(null);
+                showSlotError(label + ' is now full. Choose another slot.');
+                announce('Your delivery slot is now full.');
+              } else {
+                setSelectedSlot(chosen);
+              }
+            }
+            renderSlots();
+          }
+
+          async function loadSlots() {
+            if (!slotRegion) return;
+            slotState.requestId += 1;
+            var requestId = slotState.requestId;
+            setSlotsBusy(true);
+            slotRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Loading delivery slots…'));
+            var list;
+            try {
+              if (!fetchFn) throw new Error('fetch is not available');
+              var response = await fetchFn(slotsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+              if (!response || !response.ok) throw new Error('Slot request failed');
+              list = normalizeSlots(await response.json());
+            } catch (err) {
+              if (requestId !== slotState.requestId) return;
+              setSlotsBusy(false);
+              renderSlotFailure();
+              if (slotState.selectedId && slotSelection) {
+                slotSelection.textContent = 'Selected: ' + slotState.selectedLabel
+                  + ' (not rechecked; refresh the slots to confirm it is still free)';
+              }
+              scheduleSlotExpiry();
+              announce('Delivery slots could not be loaded.');
+              return;
+            }
+            if (requestId !== slotState.requestId) return;
+            setSlotsBusy(false);
+            applySlots(list);
+          }
+
+          function selectSlot(slotId) {
+            var slot = findSlot(slotId);
+            if (!slot || !slot.available) return false;
+            showSlotError('');
+            setSelectedSlot(slot);
+            return true;
+          }
+
+          function getSelectedSlot() {
+            return slotState.selectedId;
+          }
+
           function getState() {
             return {
               catalogueStatus: state.catalogueStatus,
@@ -1467,10 +1765,33 @@
               validateCart();
             });
           }
+          if (reloadSlotsBtn) {
+            reloadSlotsBtn.addEventListener('click', function () {
+              loadSlots();
+            });
+          }
+          if (slotRegion) {
+            slotRegion.addEventListener('change', function (event) {
+              var target = event.target;
+              if (target && target.name === 'delivery-slot' && target.checked) {
+                selectSlot(target.value);
+              }
+            });
+            slotRegion.addEventListener('click', function (event) {
+              var target = event.target;
+              if (target && typeof target.getAttribute === 'function'
+                  && target.getAttribute('data-action') === 'retry-slots') {
+                loadSlots();
+              }
+            });
+          }
 
           renderCart();
 
           return {
+            loadSlots: loadSlots,
+            selectSlot: selectSlot,
+            getSelectedSlot: getSelectedSlot,
             loadCatalogue: loadCatalogue,
             loadSession: loadSession,
             addProduct: addProduct,
@@ -1497,6 +1818,7 @@
             var app = createGroceryApp({ document: root.document });
             root.GroceryApp.instance = app;
             app.loadCatalogue();
+            app.loadSlots();
             app.loadSession();
           };
           if (root.document.readyState === 'loading') {

@@ -42,16 +42,24 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, () -> catalogue);
+        return createServer(address, () -> catalogue, new SlotSchedule(Clock.systemUTC(), slotId -> 0));
     }
 
-    /** With a store: every request sees the committed stock (ADR-0001). */
+    /** With a fixed slot schedule. Used by slot tests that control the clock and usage. */
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, SlotSchedule slots)
+            throws IOException {
+        return createServer(address, () -> catalogue, slots);
+    }
+
+    /** With a store: every request sees the committed stock and slot usage (ADR-0001). */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
             throws IOException {
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()));
+        return createServer(address, () -> catalogue.withStock(store.stockLevels()),
+                new SlotSchedule(Clock.systemUTC(), store::slotUsage));
     }
 
-    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue)
+    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue,
+            SlotSchedule slots)
             throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
@@ -78,6 +86,12 @@ public final class App {
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
                             catalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
+                    case "/api/slots" -> {
+                        // Availability changes with time and orders, so it is never cached.
+                        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+                        respond(exchange, 200, "application/json; charset=utf-8",
+                                slots.toJson().getBytes(StandardCharsets.UTF_8));
+                    }
                     default -> exchange.sendResponseHeaders(404, -1);
                 }
             }
