@@ -36,12 +36,14 @@ These are automated integration/domain checks, not a claim that a stakeholder de
 
 ## Remaining acceptance evidence
 
-- Peer review and CI of this branch.
-- Full evening slot → authenticated cancellation → slot available again through the deployed HTTP/UI flow. Cancellation integration is not on this base revision; the domain capacity work does not substitute for that check.
-- Deployed integrated increment smoke check. Docker is unavailable on the local machine, so no local Docker run is claimed.
-- Actual Sprint 2 review/retrospective, stakeholder feedback and the outcome of the selected Sprint 1 improvement. Record real participants/results when available; none are invented here.
+Updated 2026-12-07. Done since this record was written:
 
-Because these acceptance items remain, this PR references #14/#40 without automatically closing them or marking GDS-14 Done.
+- Peer review and CI: #62 was approved by Buğra Uzun and Alper Tekin and merged.
+- Full evening slot → authenticated cancellation → slot available again, in the browser against a Docker build of `main`: [SPRINT_2_REVIEW.md, section 1](SPRINT_2_REVIEW.md#1-integrated-increment).
+- Integrated test deployment: [CI run on `24e8274`](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/47710171269).
+- Measured outcome of the Sprint 1 improvement R-01: [SPRINT_2_REVIEW.md, section 2](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01).
+
+Still open: the actual Sprint 2 Review and Retrospective, with real participants, feedback and decisions (SPRINT_2_REVIEW.md, sections 4 and 5).
 
 ## Integration correction — issue #64, 2026-12-07
 
@@ -49,4 +51,4 @@ Updated this branch with main `8412c1a` (#52 and #56). The merge had no textual 
 
 Regression: `SlotApiTest.productionSchedulePreservesAuthenticatedOrderRoutes` starts the production SQLite overload and expects unauthenticated `GET /api/orders` to return 401. Temporarily omitting the store (passing null) reproduced 404 and failed this test; restoring the store passed. The original merged call failed compilation before the correction.
 
-Executed on Java 21: `mvn -q clean verify` passed with **911 testcase elements**, no failures/errors/skips (nested contracts included); frontend **34/34** passed. The focused regression passed again after restoring the deliberate fault. No tests were disabled. The deployed cancellation-to-reopen and real Sprint 2 process evidence remain separate acceptance items.
+Executed on Java 21: `mvn -q clean verify` passed with **911 testcase elements**, no failures/errors/skips (nested contracts included); frontend **34/34** passed. The focused regression passed again after restoring the deliberate fault. No tests were disabled. The deployed cancellation-to-reopen check was recorded later (see above); the real Sprint 2 process evidence remains a separate acceptance item.
