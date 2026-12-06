@@ -42,20 +42,25 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, () -> catalogue, new SlotSchedule(Clock.systemUTC(), slotId -> 0));
+        return createServer(address, catalogue, new SlotSchedule(Clock.systemUTC(), slotId -> 0));
     }
 
     /** With a fixed slot schedule. Used by slot tests that control the clock and usage. */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, SlotSchedule slots)
             throws IOException {
-        return createServer(address, () -> catalogue, slots);
+        return createServer(address, () -> catalogue, null, Clock.systemUTC(), slots);
     }
 
     /** With a store: every request sees the committed stock and slot usage (ADR-0001). */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
             throws IOException {
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()),
-                new SlotSchedule(Clock.systemUTC(), store::slotUsage));
+        return createServer(address, catalogue, store, Clock.systemUTC());
+    }
+
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store,
+                                   Clock clock) throws IOException {
+        return createServer(address, () -> catalogue.withStock(store.stockLevels()), store, clock,
+                new SlotSchedule(clock, store::slotUsage));
     }
 
     /** Production schedule seeds rolling windows and reconciles CR-02 before advertising them. */
@@ -64,12 +69,11 @@ public final class App {
         SlotSchedule slots = new SlotSchedule(clock, store::slotUsage, store::synchronizeSlots);
         // Fail startup rather than advertise capacity inconsistent with existing reservations.
         slots.offers();
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()), slots);
+        return createServer(address, () -> catalogue.withStock(store.stockLevels()), store, clock, slots);
     }
 
     private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue,
-            SlotSchedule slots)
-            throws IOException {
+                                           ReservationStore store, Clock clock, SlotSchedule slots) throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
@@ -80,8 +84,11 @@ public final class App {
 
         HttpServer server = HttpServer.create(address, 0);
         server.createContext("/api/cart/validate", new CartApi(catalogue));
-        var sessionApi = new SessionApi(new CustomerSessions(Clock.systemUTC()));
+        var sessionApi = new SessionApi(new CustomerSessions(clock));
         server.createContext(SessionApi.PATH, sessionApi);
+        if (store != null) {
+            server.createContext(OrdersApi.PATH, new OrdersApi(store, sessionApi, clock));
+        }
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {

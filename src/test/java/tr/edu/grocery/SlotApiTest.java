@@ -129,4 +129,18 @@ class SlotApiTest {
         assertEquals(3, store.slotUsage(id));
     }
 
+    @Test
+    void productionSchedulePreservesAuthenticatedOrderRoutes() throws Exception {
+        Clock clock = Clock.fixed(Instant.parse("2026-12-10T06:00:00Z"), ZoneOffset.UTC);
+        Catalogue catalogue = new Catalogue("TRY", List.of(new Product("P1", "Milk", 100, 10)));
+        SqliteReservationStore store = SqliteReservationStore.open(databaseDir.resolve("routes.db"), catalogue, List.of());
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), catalogue, store, clock);
+        server.start();
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/api/orders"))
+                .timeout(Duration.ofSeconds(5)).GET().build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, response.statusCode(), "order routes must remain registered and require a session");
+    }
+
 }

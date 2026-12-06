@@ -190,6 +190,11 @@ public final class SqliteReservationStore implements ReservationStore {
     }
 
     @Override
+    public List<Order> ordersForOwner(String ownerId) {
+        return read(tx -> tx.ordersForOwner(ownerId));
+    }
+
+    @Override
     public Map<String, Integer> stockLevels() {
         return read(sql -> Map.copyOf(sql.query("SELECT product_id, available FROM product_stock",
                 SqlTransaction::toIntMap)));
@@ -273,6 +278,15 @@ public final class SqliteReservationStore implements ReservationStore {
         }
 
         @Override
+        public void restoreStock(String productId, int quantity) {
+            if (quantity < 1 || update("UPDATE product_stock SET available = available + ?"
+                    + " WHERE product_id = ? AND available <= ?", quantity, productId,
+                    Integer.MAX_VALUE - quantity) != 1) {
+                throw new IllegalStateException("Cannot restore stock for " + productId);
+            }
+        }
+
+        @Override
         public Optional<DeliverySlot> slot(String slotId) {
             return query("SELECT slot_id, starts_at, ends_at, capacity FROM delivery_slot WHERE slot_id = ?",
                     rows -> rows.next()
@@ -293,6 +307,21 @@ public final class SqliteReservationStore implements ReservationStore {
                     slotId) != 1) {
                 throw new IllegalStateException(slot(slotId).isPresent()
                         ? "Slot " + slotId + " is full" : "Unknown slot " + slotId);
+            }
+        }
+
+        @Override
+        public void releaseSlot(String slotId) {
+            if (update("UPDATE delivery_slot SET used = used - 1 WHERE slot_id = ? AND used > 0", slotId) != 1) {
+                throw new IllegalStateException("No reservation to release for slot " + slotId);
+            }
+        }
+
+        @Override
+        public void markCancelled(String reference) {
+            if (update("UPDATE customer_order SET status = 'CANCELLED'"
+                    + " WHERE reference = ? AND status = 'PLACED'", reference) != 1) {
+                throw new IllegalStateException("Order is not placed: " + reference);
             }
         }
 
@@ -324,7 +353,8 @@ public final class SqliteReservationStore implements ReservationStore {
             rollbackOnly = true;
         }
 
-        Optional<Order> findOrder(String reference) {
+        @Override
+        public Optional<Order> findOrder(String reference) {
             List<OrderLine> lines = query("SELECT product_id, product_name, quantity, unit_price_minor"
                     + " FROM order_line WHERE reference = ? ORDER BY line_no", rows -> {
                         List<OrderLine> result = new ArrayList<>();
@@ -357,6 +387,17 @@ public final class SqliteReservationStore implements ReservationStore {
         /** Null for an order saved by schema version 1, which had no contact columns. */
         private static DeliveryContact contact(String address, String phone) {
             return address == null && phone == null ? null : new DeliveryContact(address, phone);
+        }
+
+        List<Order> ordersForOwner(String ownerId) {
+            List<String> references = query("SELECT reference FROM customer_order WHERE owner_id = ?", rows -> {
+                List<String> result = new ArrayList<>();
+                while (rows.next()) {
+                    result.add(rows.getString(1));
+                }
+                return result;
+            }, ownerId);
+            return references.stream().map(reference -> findOrder(reference).orElseThrow()).toList();
         }
 
         Snapshot snapshot() {

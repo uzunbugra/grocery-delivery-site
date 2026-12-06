@@ -1,5 +1,6 @@
 package tr.edu.grocery;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -24,6 +25,8 @@ public interface ReservationStore {
 
     Optional<Order> findOrder(String reference);
 
+    List<Order> ordersForOwner(String ownerId);
+
     Snapshot snapshot();
 
     /** Committed available stock per product, read in one consistent query. */
@@ -40,11 +43,20 @@ public interface ReservationStore {
 
         void reserveStock(String productId, int quantity);
 
+        void restoreStock(String productId, int quantity);
+
         Optional<DeliverySlot> slot(String slotId);
 
         int slotUsage(String slotId);
 
         void reserveSlot(String slotId);
+
+        void releaseSlot(String slotId);
+
+        Optional<Order> findOrder(String reference);
+
+        /** Changes a placed order's status, preserving its saved data. */
+        void markCancelled(String reference);
 
         String nextReference();
 

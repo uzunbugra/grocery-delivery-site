@@ -42,3 +42,11 @@ These are automated integration/domain checks, not a claim that a stakeholder de
 - Actual Sprint 2 review/retrospective, stakeholder feedback and the outcome of the selected Sprint 1 improvement. Record real participants/results when available; none are invented here.
 
 Because these acceptance items remain, this PR references #14/#40 without automatically closing them or marking GDS-14 Done.
+
+## Integration correction — issue #64, 2026-12-07
+
+Updated this branch with main `8412c1a` (#52 and #56). The merge had no textual conflicts but reproduced the compile failure at the production factory: it still called the removed three-argument private overload. The factory now passes the same reservation store, clock and live slot schedule to the five-argument server factory, preserving session-bound order routes alongside CR-02 synchronization.
+
+Regression: `SlotApiTest.productionSchedulePreservesAuthenticatedOrderRoutes` starts the production SQLite overload and expects unauthenticated `GET /api/orders` to return 401. Temporarily omitting the store (passing null) reproduced 404 and failed this test; restoring the store passed. The original merged call failed compilation before the correction.
+
+Executed on Java 21: `mvn -q clean verify` passed with **911 testcase elements**, no failures/errors/skips (nested contracts included); frontend **34/34** passed. The focused regression passed again after restoring the deliberate fault. No tests were disabled. The deployed cancellation-to-reopen and real Sprint 2 process evidence remain separate acceptance items.

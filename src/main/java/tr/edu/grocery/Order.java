@@ -18,4 +18,9 @@ public record Order(String reference, String ownerId, String slotId, Instant slo
     public Order {
         lines = List.copyOf(lines);
     }
+
+    Order asCancelled() {
+        return new Order(reference, ownerId, slotId, slotStart, slotEnd, createdAt, contact,
+                lines, totalMinor, currency, Status.CANCELLED);
+    }
 }
