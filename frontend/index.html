@@ -824,6 +824,7 @@
             productById: new Map(),
             cartOrder: [],
             cartLines: new Map(),
+            nextCartLineId: 1,
             cartLevelError: null,
             cartLevelErrorCode: null,
             // GDS-07: result of the last server check of the current cart.
@@ -1261,7 +1262,14 @@
             var existing = state.cartLines.get(id);
             if (!existing) {
               state.cartOrder.push(id);
-              state.cartLines.set(id, { quantity: 1, rawValue: '1', error: null, errorCode: null });
+              state.cartLines.set(id, {
+                lineId: state.nextCartLineId,
+                quantity: 1,
+                rawValue: '1',
+                error: null,
+                errorCode: null
+              });
+              state.nextCartLineId += 1;
               renderCart();
               emitCartChanged();
               announce('Added ' + product.name + ' to cart.');
@@ -1364,16 +1372,22 @@
             return true;
           }
 
-          function getCartPayload() {
-            var payload = [];
+          function getSubmittedCartLines() {
+            var lines = [];
             for (var i = 0; i < state.cartOrder.length; i += 1) {
               var pid = state.cartOrder[i];
               var line = state.cartLines.get(pid);
               if (line && !line.error && Number.isInteger(line.quantity)) {
-                payload.push({ productId: pid, quantity: line.quantity });
+                lines.push({ productId: pid, quantity: line.quantity, lineId: line.lineId });
               }
             }
-            return payload;
+            return lines;
+          }
+
+          function getCartPayload() {
+            return getSubmittedCartLines().map(function (item) {
+              return { productId: item.productId, quantity: item.quantity };
+            });
           }
 
           // ---- GDS-07: server cart validation results ----
@@ -2176,11 +2190,13 @@
             }
           }
 
-          function reconcileCartAfterPlacement(submittedItems) {
-            for (var i = 0; i < submittedItems.length; i += 1) {
-              var submitted = submittedItems[i];
+          function reconcileCartAfterPlacement(submittedLines) {
+            for (var i = 0; i < submittedLines.length; i += 1) {
+              var submitted = submittedLines[i];
               var line = state.cartLines.get(submitted.productId);
-              if (!line || line.error || !Number.isInteger(line.quantity)) continue;
+              if (!line || line.lineId !== submitted.lineId || line.error || !Number.isInteger(line.quantity)) {
+                continue;
+              }
               if (line.quantity <= submitted.quantity) {
                 state.cartLines.delete(submitted.productId);
                 var idx = state.cartOrder.indexOf(submitted.productId);
@@ -2193,7 +2209,7 @@
             }
           }
 
-          function applyPlacementRejection(body, submittedItems) {
+          function applyPlacementRejection(body, submittedLines) {
             clearCartServerErrors();
             showSlotError('');
             checkoutState.fieldErrors.deliveryAddress = null;
@@ -2221,14 +2237,20 @@
                   if (!firstField) firstField = detail.field;
                 }
               } else {
-                var targetPid = null;
+                var submittedMatch = null;
                 if (typeof detail.productId === 'string') {
-                  targetPid = detail.productId;
-                } else if (Number.isInteger(detail.itemIndex) && submittedItems && submittedItems[detail.itemIndex]) {
-                  targetPid = submittedItems[detail.itemIndex].productId;
+                  for (var s = 0; s < submittedLines.length; s += 1) {
+                    if (submittedLines[s].productId === detail.productId) {
+                      submittedMatch = submittedLines[s];
+                      break;
+                    }
+                  }
+                } else if (Number.isInteger(detail.itemIndex) && submittedLines && submittedLines[detail.itemIndex]) {
+                  submittedMatch = submittedLines[detail.itemIndex];
                 }
+                var targetPid = submittedMatch ? submittedMatch.productId : null;
                 var line = targetPid && state.cartLines.has(targetPid) ? state.cartLines.get(targetPid) : null;
-                if (line) {
+                if (line && submittedMatch && line.lineId === submittedMatch.lineId) {
                   line.serverError = dMsg;
                   line.serverErrorCode = dCode || null;
                   updateCartLineInPlace(targetPid);
@@ -2296,7 +2318,10 @@
               return;
             }
 
-            var submittedItems = getCartPayload();
+            var submittedLines = getSubmittedCartLines();
+            var submittedItems = submittedLines.map(function (item) {
+              return { productId: item.productId, quantity: item.quantity };
+            });
             var submittedSlotId = slotId;
 
             checkoutState.status = 'pending';
@@ -2333,7 +2358,7 @@
             if (response && response.ok) {
               var committed = normalizeOrder(body);
               if (committed && committed.status === 'PLACED') {
-                reconcileCartAfterPlacement(submittedItems);
+                reconcileCartAfterPlacement(submittedLines);
                 state.cartLevelError = null;
                 state.cartLevelErrorCode = null;
                 if (getSelectedSlot() === submittedSlotId) {
@@ -2360,7 +2385,7 @@
                 return;
               }
             } else if (response && response.status === 422 && body) {
-              applyPlacementRejection(body, submittedItems);
+              applyPlacementRejection(body, submittedLines);
               return;
             } else if (response && response.status === 401) {
               checkoutState.status = 'invalid';
