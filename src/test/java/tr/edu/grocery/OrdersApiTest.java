@@ -168,6 +168,176 @@ class OrdersApiTest {
         assertFalse(order.get("canCancel").getAsBoolean());
     }
 
+    private static final String VALID_PLACEMENT = """
+            {
+              "items":[{"productId":"P3","quantity":1}],
+              "slotId":"S1","deliveryAddress":"Demo address","deliveryPhone":"0000000000",
+              "ownerId":"customer-bora"
+            }
+            """;
+
+    @Test
+    void unauthenticatedPlacementDoesNotReserveAnything() throws Exception {
+        var before = store.snapshot();
+        var response = place(null, VALID_PLACEMENT);
+        assertEquals(401, response.statusCode());
+        assertTrue(response.body().contains("AUTH_REQUIRED"));
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void placementBindsOwnerFromSessionAndReturnsCreatedOrder() throws Exception {
+        String cookie = signInAsAda();
+        var response = place(cookie, VALID_PLACEMENT);
+
+        assertEquals(201, response.statusCode());
+        var data = JsonParser.parseString(response.body()).getAsJsonObject();
+        String reference = data.get("reference").getAsString();
+        assertEquals("/api/orders/" + reference, response.headers().firstValue("Location").orElseThrow());
+        assertEquals("PLACED", data.get("status").getAsString());
+        var saved = store.findOrder(reference).orElseThrow();
+        assertEquals("customer-ada", saved.ownerId());
+        assertEquals("Demo address", saved.contact().address());
+        assertEquals(17, store.availableStock("P3"));
+        assertEquals(3, store.slotUsage(FUTURE.slotId()));
+        assertEquals(response.body(), send(request(path(saved)).header("Cookie", cookie).GET()).body());
+    }
+
+    @Test
+    void placementEnforcesTheFiveUnitLimitBeforeReserving() throws Exception {
+        String cookie = signInAsAda();
+        var before = store.snapshot();
+
+        var aboveLimit = place(cookie, VALID_PLACEMENT.replace("\"quantity\":1", "\"quantity\":6"));
+        assertEquals(422, aboveLimit.statusCode());
+        assertEquals("INVALID_QUANTITY", JsonParser.parseString(aboveLimit.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+
+        var duplicateLines = place(cookie, """
+                {"items":[{"productId":"P3","quantity":3},{"productId":"P3","quantity":3}],
+                 "slotId":"S1","deliveryAddress":"Demo address","deliveryPhone":"0000000000"}
+                """);
+        assertEquals(422, duplicateLines.statusCode());
+        assertEquals("INVALID_QUANTITY", JsonParser.parseString(duplicateLines.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+
+        var atLimit = place(cookie, VALID_PLACEMENT.replace("\"quantity\":1", "\"quantity\":5"));
+        assertEquals(201, atLimit.statusCode());
+        var line = JsonParser.parseString(atLimit.body()).getAsJsonObject()
+                .getAsJsonArray("items").get(0).getAsJsonObject();
+        assertEquals(5, line.get("quantity").getAsInt());
+        assertEquals(13, store.availableStock("P3"));
+        assertEquals(3, store.slotUsage(FUTURE.slotId()));
+    }
+
+    @Test
+    void placedOrderAndReservationsSurviveServerRestart() throws Exception {
+        String originalCookie = signInAsAda();
+        var response = place(originalCookie, VALID_PLACEMENT);
+        assertEquals(201, response.statusCode());
+        String path = response.headers().firstValue("Location").orElseThrow();
+
+        server.stop(0);
+        store = SqliteReservationStore.open(data.resolve("orders.db"), CATALOGUE, List.of());
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), CATALOGUE, store,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        server.start();
+
+        assertEquals(401, send(request(path).header("Cookie", originalCookie).GET()).statusCode());
+        var detail = send(request(path).header("Cookie", signInAsAda()).GET());
+        assertEquals(200, detail.statusCode());
+        assertEquals(response.body(), detail.body());
+        assertEquals(17, store.availableStock("P3"));
+        assertEquals(3, store.slotUsage(FUTURE.slotId()));
+    }
+
+    @Test
+    void placementReportsProductAndSlotProblemsWithoutChangingReservations() throws Exception {
+        var before = store.snapshot();
+        String cookie = signInAsAda();
+        var response = place(cookie, """
+                {"items":[{"productId":"P2","quantity":1},{"productId":"P3","quantity":1.5}],
+                 "deliveryAddress":"Demo","deliveryPhone":"0000000000"}
+                """);
+        assertEquals(422, response.statusCode());
+        var details = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("details");
+        assertEquals(3, details.size());
+        assertEquals("INVALID_QUANTITY", details.get(0).getAsJsonObject().get("code").getAsString());
+        assertEquals("INSUFFICIENT_STOCK", details.get(1).getAsJsonObject().get("code").getAsString());
+        assertEquals("SLOT_UNAVAILABLE", details.get(2).getAsJsonObject().get("code").getAsString());
+        assertEquals(400, place(cookie, """
+                {"items":[{"productId":"P3","quantity":1}],"slotId":123}
+                """).statusCode());
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void rejectsUnsupportedMediaTypeAndOversizedPlacementWithoutReserving() throws Exception {
+        String cookie = signInAsAda();
+        var before = store.snapshot();
+
+        var unsupported = send(request("/api/orders").header("Cookie", cookie)
+                .header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString(VALID_PLACEMENT)));
+        assertEquals(415, unsupported.statusCode());
+        assertEquals("UNSUPPORTED_MEDIA_TYPE", JsonParser.parseString(unsupported.body())
+                .getAsJsonObject().get("code").getAsString());
+
+        // The JSON remains valid if the size limit is accidentally removed.
+        var oversized = place(cookie, VALID_PLACEMENT + " ".repeat(16_384));
+        assertEquals(413, oversized.statusCode());
+        assertEquals("PAYLOAD_TOO_LARGE", JsonParser.parseString(oversized.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void anEmptyCartIsRejectedWithoutSlotOrContactErrors() throws Exception {
+        var before = store.snapshot();
+        var response = place(signInAsAda(), """
+                {"items":[]}
+                """);
+
+        assertEquals(422, response.statusCode());
+        var error = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertEquals("INVALID_CART", error.get("code").getAsString());
+        assertFalse(error.has("details"));
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void invalidContactNamesBothFieldsInOrderWithoutReserving() throws Exception {
+        var before = store.snapshot();
+        var response = place(signInAsAda(), """
+                {"items":[{"productId":"P3","quantity":1}],"slotId":"S1","deliveryAddress":" "}
+                """);
+
+        assertEquals(422, response.statusCode());
+        var error = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertEquals("INVALID_DELIVERY_DETAILS", error.get("code").getAsString());
+        var details = error.getAsJsonArray("details");
+        assertEquals(2, details.size());
+        var address = details.get(0).getAsJsonObject();
+        var phone = details.get(1).getAsJsonObject();
+        assertEquals("INVALID_DELIVERY_DETAILS", address.get("code").getAsString());
+        assertEquals("INVALID_DELIVERY_DETAILS", phone.get("code").getAsString());
+        assertEquals("deliveryAddress", address.get("field").getAsString());
+        assertEquals("deliveryPhone", phone.get("field").getAsString());
+        assertEquals(before, store.snapshot());
+    }
+
+    private HttpResponse<String> place(String cookie, String body) throws Exception {
+        var request = request("/api/orders?ownerId=customer-bora")
+                .header("X-Customer-Id", "customer-bora")
+                .header("Content-Type", "application/json");
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        return send(request.POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
     private String signInAsAda() throws Exception {
         var response = send(request("/api/session").header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("""
