@@ -14,13 +14,15 @@ The prerequisites #29 and #39 were merged before this branch (base `505acee`). T
 | --- | --- |
 | Revised schedule/API tests before implementation | 10 tests, 3 failures, 0 errors: old evening capacity exposed |
 | New store tests before implementation | 103 cases, 103 failures, 0 errors: old capacity admitted the fourth order / both contenders |
-| `mvn -q clean verify`, Java 21, 2026-12-06 | 197 tests, 0 failures, 0 errors, 0 skipped |
+| `mvn -q clean verify`, Java 21, 2026-12-06 | 695 test cases (including nested store contracts), 0 failures, 0 errors, 0 skipped |
 | Mutation check: evening boundary deliberately moved from 17:00 to 18:00 | `SlotScheduleTest` failed as expected; production source restored |
 | `node --test frontend/tests/*.test.mjs` | 34 passed, 0 failed, 0 skipped |
 
 `SlotScheduleTest` verifies every local hour, the 37-place daily total and availability at usage 2/3/4. `SlotApiTest.productionScheduleAndSqlitePlacementShareTheEveningCapacity` uses the production server factory and a real SQLite store: three domain placements fill the evening slot and HTTP GET exposes `available:false` without capacity/usage counts. The evening fixture previously full at 4 is now full at 3; the original daytime boundary stays valid.
 
 `EveningCapacityTest` executes 100 two-customer last-place races against **each** reservation store. Every race has exactly one winner at initial usage 2; final usage, stock and order count are checked. Fourth evening placement rejects without mutation. Daytime still accepts four and rejects the fifth. SQLite reopening preserves existing orders, stock, usage and order-ID sequence; repeating synchronization is idempotent. A conflicting four-reservation evening window aborts the entire capacity update, including earlier slots in that transaction. A rolling-clock case seeds the next booking day while leaving historical windows untouched.
+
+The total counts XML `testcase` elements: Surefire root attributes report 197 while the two nested store reports incorrectly show root `tests="0"` despite containing 498 executed cases. All 695 testcase elements have no failure/error/skipped children.
 
 These are automated integration/domain checks, not a claim that a stakeholder demo or deployed HTTP order/cancellation journey occurred.
 

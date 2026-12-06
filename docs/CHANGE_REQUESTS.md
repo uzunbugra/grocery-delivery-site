@@ -94,6 +94,6 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 
 ### Status
 
-Implemented after #29 and #39 merged. Red commit `5da5f64`, implementation `a09d2c8`: backend 197 tests passed, frontend 34 tests passed (2026-12-06). `SlotApiTest` replaces evening usage 4 with 3; `EveningCapacityTest` adds rejection, 100 last-place races per store, existing-data reconciliation and rollback cases. See [full evidence and remaining integration checks](GDS14_VERIFICATION.md). Peer review, deployed end-to-end cancellation and sprint review/retrospective evidence remain outstanding.
+Implemented after #29 and #39 merged. Red commit `5da5f64`, implementation `a09d2c8`: backend 695 test cases (including nested store contracts) passed, frontend 34 tests passed (2026-12-06). `SlotApiTest` replaces evening usage 4 with 3; `EveningCapacityTest` adds rejection, 100 last-place races per store, existing-data reconciliation and rollback cases. See [full evidence and remaining integration checks](GDS14_VERIFICATION.md). Peer review, deployed end-to-end cancellation and sprint review/retrospective evidence remain outstanding.
 
 AI assistance: this record was drafted with AI assistance for Uğur Kurt from the interview notes, the PRs listed above and the Product Owner's report of the client's decision. The test results quoted were actually executed in the PRs they link.
