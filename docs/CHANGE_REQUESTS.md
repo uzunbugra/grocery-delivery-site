@@ -7,7 +7,7 @@ The course asks for at least two meaningful changes, one of them to a rule that 
 | Change | Rule | Implemented before the change? | Status |
 | --- | --- | --- | --- |
 | [CR-01](#cr-01-per-product-limit-10--5) (SRS CHG-01, [#35](https://github.com/uzunbugra/grocery-delivery-site/issues/35)) | Per-product quantity limit 10 → 5 | **Yes**: the backend shipped with 10 in GDS-06 ([#28](https://github.com/uzunbugra/grocery-delivery-site/pull/28)). The GDS-05 frontend branch (#22) also had 10 but entered `main` with 5. | Implemented and regression-tested |
-| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | No; the uniform capacity of 4 is only in open PRs: GDS-12 (#39) and the GDS-09 store (#29) | Accepted with written approval (STAKEHOLDERS 9.3); planned in GDS-14 (#14). |
+| [CR-02](#cr-02-evening-delivery-windows-take-3-orders) (SRS CHG-CAND-01 → CHG-06, [#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Evening delivery windows take 3 orders instead of 4 | Yes: uniform capacity 4 entered main through GDS-12 (#39) and the GDS-09 store (#29), before the GDS-14 change | Accepted with written approval (STAKEHOLDERS 9.3); implemented on GDS-14 branch, peer review pending. |
 
 CHG-02 to CHG-05 in the SRS also come from the client interview. They changed team assumptions before those rules were implemented, so this file treats them as elicitation results, not as change requests. The team still has to agree on this (see the review of #32).
 
@@ -73,8 +73,8 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 | Decision | Approved by the client and accepted by the Product Owner on 2026-12-03. Planned in GDS-14 ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14), Selim Kara). |
 | Approval evidence | The client's written approval, received by the Product Owner on 2026-12-03 and quoted verbatim in [STAKEHOLDERS.md section 9.3](STAKEHOLDERS.md#93-cr-02-approval). |
 | Affected IDs | A3, UR-04, SR-06, SR-07, SR-08, NFR-02; models CD-01 (`DeliverySlot.capacity`) and IM-01; F-01; SC-02; V-04, V-08 |
-| Affected code | `SlotSchedule.CAPACITY` in GDS-12 ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)) becomes capacity per window. The slot seed of the GDS-09 store ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)) needs the same capacities. `DeliverySlot` already has a capacity per slot, so its shape does not change. |
-| Impact | Daily capacity goes from 40 to 37 orders. Existing tests that assume 4 for every window must be replaced for the evening windows. Placement, full-slot display and the contention tests must use the capacity of the window, not a constant. Changing a seed value does not overwrite stored data in the SQLite store (#29), so an existing database needs a migration or a reset; GDS-14 has to decide which. |
+| Affected code | `SlotSchedule.DAY_CAPACITY` / `EVENING_CAPACITY` in GDS-12 ([#39](https://github.com/uzunbugra/grocery-delivery-site/pull/39)) becomes capacity per window. The slot seed of the GDS-09 store ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29)) needs the same capacities. `DeliverySlot` already has a capacity per slot, so its shape does not change. |
+| Impact | Daily capacity goes from 40 to 37 orders. Existing tests that assume 4 for every window must be replaced for the evening windows. Placement, full-slot display and the contention tests must use the capacity of the window, not a constant. Changing a seed value does not overwrite stored data in the SQLite store (#29), so GDS-14 transactionally reconciles configured bookable windows without resetting reservations. Over-capacity windows abort the whole update for operator resolution. |
 
 ### Revised acceptance criteria
 
@@ -88,12 +88,12 @@ The stock-boundary tests moved to a product with stock 3, so that they still tes
 
 | Where | Old expectation | New expectation |
 | --- | --- | --- |
-| `SlotScheduleTest.aWindowIsAvailableBelowCapacityAndFullFromCapacity` (#39) | Every window has capacity 4; usage 3 is available | Separate cases: 10:00–16:00 full at 4, 17:00–19:00 full at 3 |
+| `SlotScheduleTest.aWindowIsAvailableBelowCapacityAndFullFromCapacity` (#39) | Daytime fixture uses capacity 4; usage 3 is available (retained) | Add evening boundary cases: 17:00–19:00 full at 3; retain daytime full at 4 |
 | `SlotScheduleTest.listsOneHourWindows…` (#39) | `capacity()` is 4 for the first window | 4 for 10:00, 3 for 17:00–19:00 |
 | `OrderPlacementContract` / concurrency contract (#29) | Last-place races use a test slot with its own capacity | Add a race for the last place in an evening window seeded with capacity 3 |
 
 ### Status
 
-Accepted and planned in GDS-14; not implemented. GDS-14 implements it after #29 and #39 are merged, then runs the full regression and records the results here. The client's written approval is recorded in STAKEHOLDERS.md section 9.3.
+Implemented after #29 and #39 merged. Red commit `5da5f64`, implementation `a09d2c8`: backend 197 tests passed, frontend 34 tests passed (2026-12-06). `SlotApiTest` replaces evening usage 4 with 3; `EveningCapacityTest` adds rejection, 100 last-place races per store, existing-data reconciliation and rollback cases. See [full evidence and remaining integration checks](GDS14_VERIFICATION.md). Peer review, deployed end-to-end cancellation and sprint review/retrospective evidence remain outstanding.
 
 AI assistance: this record was drafted with AI assistance for Uğur Kurt from the interview notes, the PRs listed above and the Product Owner's report of the client's decision. The test results quoted were actually executed in the PRs they link.
