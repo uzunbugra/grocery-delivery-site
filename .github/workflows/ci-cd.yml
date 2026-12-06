@@ -68,9 +68,11 @@ jobs:
       - name: Start the test deployment
         run: |
           docker run -d --name grocery-test --publish 127.0.0.1:8080:8080 \
-            "grocery-delivery:$GITHUB_SHA"
+            --volume grocery-test-data:/app/data "grocery-delivery:$GITHUB_SHA"
       - name: Verify the test deployment
         run: ./scripts/smoke-test.sh
+      - name: Verify data survives replacing the container
+        run: ./scripts/restart-check.sh grocery-test "grocery-delivery:$GITHUB_SHA" grocery-test-data
       - name: Save the tested image
         run: docker save "grocery-delivery:$GITHUB_SHA" | gzip > grocery-delivery-image.tar.gz
         shell: bash
@@ -87,3 +89,31 @@ jobs:
             docker logs grocery-test
             docker rm -f grocery-test
           fi
+          docker volume rm -f grocery-test-data >/dev/null 2>&1 || true
+
+  docker-check:
+    name: Docker image and data volume check
+    needs: [backend, frontend]
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the Docker image
+        run: docker build -t grocery-delivery:check .
+      - name: Start a container with a data volume
+        run: |
+          docker run -d --name grocery-check --publish 127.0.0.1:8080:8080 \
+            --volume grocery-check-data:/app/data grocery-delivery:check
+      - name: Verify the container
+        run: ./scripts/smoke-test.sh
+      - name: Verify data survives replacing the container
+        run: ./scripts/restart-check.sh grocery-check grocery-delivery:check grocery-check-data
+      - name: Collect logs and clean up
+        if: always()
+        run: |
+          if docker container inspect grocery-check >/dev/null 2>&1; then
+            docker logs grocery-check
+            docker rm -f grocery-check
+          fi
+          docker volume rm -f grocery-check-data >/dev/null 2>&1 || true
