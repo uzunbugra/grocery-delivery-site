@@ -443,3 +443,80 @@ test('cart and slot changes cannot unlock placement while a POST request is pend
   assert.equal(keyCount(calls, `POST ${ORDERS_URL}`), 1);
   assert.equal(doc.getElementById('checkout-confirmation').hidden, false);
 });
+
+test('deferred 201 clears only submitted items and preserves products added after submission (#57)', async () => {
+  const deferred = createDeferred();
+  const { doc, app } = await bootCheckoutApp({
+    [`POST ${ORDERS_URL}`]: () => deferred.promise
+  });
+
+  app.addProduct('P01');
+  app.selectSlot('S-20261209-18');
+  setContact(doc);
+
+  const pending = app.placeOrder();
+
+  // Add P02 after placement was submitted
+  app.addProduct('P02');
+
+  deferred.resolve(jsonResponse(placedOrder({
+    items: [{ productId: 'P01', name: 'Apples', quantity: 1, unitPriceMinor: 4250, lineTotalMinor: 4250 }],
+    totalMinor: 4250
+  }), 201));
+  await pending;
+
+  assert.equal(doc.getElementById('checkout-confirmation').hidden, false);
+  assert.match(doc.getElementById('checkout-confirmation').textContent, /ORD-000001/);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P02', quantity: 1 }]);
+});
+
+test('deferred 422 maps itemIndex against submitted cart so removing a line never marks a replacement product (#57)', async () => {
+  const deferredFirst = createDeferred();
+  const deferredSecond = createDeferred();
+  let attempt = 0;
+  const { doc, app } = await bootCheckoutApp({
+    [`POST ${ORDERS_URL}`]: () => {
+      attempt += 1;
+      return attempt === 1 ? deferredFirst.promise : deferredSecond.promise;
+    }
+  });
+
+  // Case A: remove P01 (submitted index 0) while pending; 422 for itemIndex 0 must NOT mark P02
+  app.addProduct('P01');
+  app.addProduct('P02');
+  app.selectSlot('S-20261209-18');
+  setContact(doc);
+
+  const firstPending = app.placeOrder();
+  app.removeProduct('P01');
+
+  deferredFirst.resolve(jsonResponse({
+    code: 'UNKNOWN_PRODUCT',
+    message: 'Review the order details and try again.',
+    details: [{ code: 'UNKNOWN_PRODUCT', message: 'Product P01 is no longer available.', itemIndex: 0 }]
+  }, 422));
+  await firstPending;
+
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P02', quantity: 1 }]);
+  assert.notEqual(doc.getElementById('qty-P02').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('qty-error-P02').hidden, true);
+  assert.equal(doc.getElementById('checkout-error').hidden, false);
+
+  // Case B: add P01 before P02 or remove P01 from [P01, P02]; 422 for submitted index 1 marks P02
+  app.removeProduct('P02');
+  app.addProduct('P01');
+  app.addProduct('P02');
+  const secondPending = app.placeOrder();
+  app.removeProduct('P01');
+
+  deferredSecond.resolve(jsonResponse({
+    code: 'INSUFFICIENT_STOCK',
+    message: 'Review the order details and try again.',
+    details: [{ code: 'INSUFFICIENT_STOCK', message: 'Reduce milk quantity.', itemIndex: 1 }]
+  }, 422));
+  await secondPending;
+
+  assert.equal(doc.getElementById('qty-P02').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('qty-error-P02').hidden, false);
+  assert.match(doc.getElementById('qty-error-P02').textContent, /Reduce milk quantity\./);
+});
