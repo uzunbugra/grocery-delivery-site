@@ -1,8 +1,8 @@
 # Software Requirements Specification
 
-Version 0.4 — 1 December 2026 — GDS-03 — Lead: Selim Kara
+Version 0.5 — 6 December 2026 — GDS-03 — Lead: Selim Kara
 
-**Status: v0.4 reviewed by the client role-player on 2026-12-03 with findings RF-01 and RF-02.** The review and the corrections are recorded in section 10. Engineering review of the corrected revision is pending. GDS-03 stays open until the review findings are resolved.
+**Status: v0.5 incorporates client-approved CR-02 (STAKEHOLDERS section 9.3).** The GDS-03 baseline was merged in PR #32. GDS-14 implementation and verification are recorded in [GDS14_VERIFICATION.md](GDS14_VERIFICATION.md); this revision awaits peer review.
 
 ## 1. Purpose, sources and boundary
 
@@ -20,7 +20,7 @@ No course-guide review is claimed here; the interview is cited only through the 
 
 Inside: seeded catalogue, cart validation, stock reservation, slot allocation, simulated order placement/cancellation and order status. Outside: real payments, live delivery integration, route optimisation, courier tracking, POS integration and an administration UI. Delivery address and phone number are required fields (Q15), but seeds, tests and demos use synthetic values only; no real customer or payment data. Cancellation ownership is required even in the synthetic demo (SR-10/SR-11). A9 proposes the trusted identity boundary; authentication/session implementation needs Product Owner confirmation before integration or any public/real-data deployment.
 
-Glossary: available stock = units not reserved by active orders; slot capacity = maximum active orders in a delivery window (4, A3/Q10); validation = read-only check; placement = atomic reservation and order creation; cancellation = atomic transition and release; NFR = non-functional requirement.
+Glossary: available stock = units not reserved by active orders; slot capacity = maximum active orders in a delivery window (3 for windows starting at 17:00, 18:00 or 19:00; 4 otherwise, CR-02/A3); validation = read-only check; placement = atomic reservation and order creation; cancellation = atomic transition and release; NFR = non-functional requirement.
 
 ### 1.1 Stakeholders
 
@@ -38,13 +38,13 @@ See [STAKEHOLDERS.md section 2 at the reviewed GDS-02 draft](https://github.com/
 
 ## 2. Requirement metadata and unresolved decisions
 
-All requirements below have status **Proposed**, version **0.4**, author **Selim Kara**, and date **2026-12-01**. Business rules now follow client answers where an assumption cites a question (Q1–Q17); the client role-player reviewed the v0.4 business-rule summary on 2026-12-03 (section 10). Implementation verification is still pending. Priority uses Must/Should; type distinguishes functional (FR), business rule (BR), data (DR), quality (QR) and process constraint (PR). Sources, rationale, accountable engineering role and planned verification are recorded below and in section 9. The Product Owner and client role-player approve business rules; a peer reviews technical feasibility.
+The requirements retain their v0.4 metadata (Selim Kara, 2026-12-01), except CR-02-affected A3/UR-04/SR-06–SR-08/NFR-02 and associated models/forms/scenarios/verification, revised in v0.5 on 2026-12-06 with client approval from STAKEHOLDERS 9.3 and implementation peer review pending. Business rules now follow client answers where an assumption cites a question (Q1–Q17); the client role-player reviewed the v0.4 business-rule summary on 2026-12-03 (section 10). Implementation verification is still pending. Priority uses Must/Should; type distinguishes functional (FR), business rule (BR), data (DR), quality (QR) and process constraint (PR). Sources, rationale, accountable engineering role and planned verification are recorded below and in section 9. The Product Owner and client role-player approve business rules; a peer reviews technical feasibility.
 
 | Assumption | Rule after the 2026-12-01 interview | Interview status | Decision owner / affected IDs |
 | --- | --- | --- | --- |
 | A1 | 100 synthetic seeded products in six categories (bakery, dairy and eggs, fruit and vegetables, staples, drinks, cleaning). Previously about 20. | Changed (Q1) | Client + Product Owner / SR-01, NFR-01 |
 | A2 | Quantity is an integer from 1 to **5 sales units** per product per order; duplicate lines count toward the same limit. Previously 10. | Changed (Q4) | Client + Product Owner / SR-03, DT-01 |
-| A3 | One-hour slots 10:00–20:00 (first 10:00–11:00, last 19:00–20:00); capacity counts active orders, **4 per slot**, uniform initially. Bookable: today and the next 2 days, only slots starting at least 1 hour from now. Time windows use Europe/Istanbul; API timestamps identify their offset. | Confirmed and detailed (Q9–Q11) | Client + Product Owner / SR-06, SR-07 |
+| A3 | One-hour slots 10:00–20:00 (first 10:00–11:00, last 19:00–20:00); capacity counts active orders, **3 for 17:00–20:00 windows and 4 otherwise (CR-02)**. Bookable: today and the next 2 days, only slots starting at least 1 hour from now. Time windows use Europe/Istanbul; API timestamps identify their offset. | Changed by CR-02 (STAKEHOLDERS 9.3); window rules Q9–Q11 | Client + Product Owner / SR-06, SR-07 |
 | A4 | The online cancellation cutoff is **one hour before slot start**, inclusive per RF-02. Later requests go to the store by phone. Release is immediate; repeated cancellation causes no second release. Previously "until slot start". | Changed (Q12, Q13) and clarified (RF-02, #36) | Client + Product Owner / SR-10, SR-11 |
 | A5 | Cart editing/validation reserves nothing. Placement revalidates stock and slot; on failure no order is created, the affected product is named and the customer reduces/removes it, sees the new total and confirms again. An empty cart creates no order. | Changed (Q5, Q6) | Client + Product Owner / SR-04, SR-08, SR-13 |
 | A6 | Catalogue shows in-stock/out-of-stock rather than exact counts. | Confirmed (Q3) | Client + Product Owner / SR-01 |
@@ -52,7 +52,7 @@ All requirements below have status **Proposed**, version **0.4**, author **Selim
 | A8 | Prices in Turkish lira (TRY) stored as integer minor units; no discounts, delivery fees or real payment capture in MVP. | Confirmed (Q8) | Client + Product Owner / SR-01, SR-08 |
 | A9 | Catalogue is public; placing, listing and cancelling orders requires a signed-in customer (Q14). Product Owner decision 2026-12-01: sign-in with seeded synthetic customer accounts, no registration page. The server obtains the caller ID only from its authenticated session, persists it as the immutable order owner and never trusts an owner/caller ID from body, query, path or client-controlled header. Missing identity rejects with no mutation. Unknown-order and unauthorized cancellation use the same public ORDER_NOT_FOUND response (proposed technical mapping, #24). | Confirmed (Q14) + Product Owner decision | Product Owner + backend integration lead / SR-08, SR-10, SR-11, SR-14; [#24](https://github.com/uzunbugra/grocery-delivery-site/issues/24), PR #25 |
 
-Different capacities per slot remain a **change candidate**, not an approved baseline rule: evaluate in [GDS-13](https://github.com/uzunbugra/grocery-delivery-site/issues/13), implement only after approval in [GDS-14](https://github.com/uzunbugra/grocery-delivery-site/issues/14). Do not silently turn assumptions into client decisions; cite the interview question for every rule it changed.
+CR-02 is approved: windows starting at 17:00, 18:00 and 19:00 in Europe/Istanbul take at most 3 active orders; all other offered windows take 4. Source: [written client approval](STAKEHOLDERS.md#93-cr-02-approval), [CR-02 register](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders). Daily capacity is 37. SR-07/SR-08 reject a fourth evening order atomically; SC-02/V-08 require exactly one winner when two customers contend at usage 2. Full-slot display (V-04) uses the same per-window capacity. Historical reservations must not be deleted to apply this change.
 
 ## 3. User requirements
 
@@ -288,7 +288,7 @@ classDiagram
   Order --> OrderStatus : has
 ```
 
-Trace: SR-01–SR-04 (Product/Cart/CartLine), SR-07–SR-09 (Order/OrderLine/DeliverySlot), SR-10–SR-12 (retained cancellation state and reservation invariants). A2 limits aggregated quantity; A3 defines capacity units; A8 defines money representation. Initial uniform capacity is configured identically for every slot; different values require GDS-13 approval.
+Trace: SR-01–SR-04 (Product/Cart/CartLine), SR-07–SR-09 (Order/OrderLine/DeliverySlot), SR-10–SR-12 (retained cancellation state and reservation invariants). A2 limits aggregated quantity; A3 defines capacity units; A8 defines money representation. CR-02 supplies capacity per window: 3 for starts 17:00–19:00 Europe/Istanbul, 4 otherwise; the approval is recorded in STAKEHOLDERS 9.3.
 
 ### IM-02 — Cancellation interaction, including ownership rejection
 
@@ -378,7 +378,7 @@ Review checklist: validate business rules with the role-player; check completene
 
 Record actual review findings in this format: date; reviewer and role; exact revision reviewed; affected IDs; finding; decision and rationale; owner; resolution PR; confirmation. Do not replace pending fields with invented meeting or approval evidence.
 
-Change procedure: keep requirement IDs stable; propose a change with source, reason and affected UR/SR/NFR, model, test and issue IDs; obtain client/Product Owner decision; update the version and traceability; execute revised regression checks; retain before/after revisions and results. GDS-13/GDS-14 track the slot-capacity candidate. Versions 0.2 and 0.3 record review-driven documentation corrections. Version 0.4 records client answers from the interview as changes CHG-01 to CHG-05; the 2026-12-03 review confirmed SR-13 (RF-01) and clarified the inclusive cutoff (RF-02, #36).
+Change procedure: keep requirement IDs stable; propose a change with source, reason and affected UR/SR/NFR, model, test and issue IDs; obtain client/Product Owner decision; update the version and traceability; execute revised regression checks; retain before/after revisions and results. GDS-13 records approval of CR-02; GDS-14 implements and verifies it. Versions 0.2 and 0.3 record review-driven documentation corrections. Version 0.4 records client answers from the interview as changes CHG-01 to CHG-05; the 2026-12-03 review confirmed SR-13 (RF-01) and clarified the inclusive cutoff (RF-02, #36).
 
 | Version | Date | Change | Approval |
 | --- | --- | --- | --- |
@@ -386,6 +386,7 @@ Change procedure: keep requirement IDs stable; propose a change with source, rea
 | 0.2 | 2026-11-30 | Address Uğur’s PR #21 review: CD-01, IM-02, operation forms, per-requirement metadata, stakeholders/interfaces and structured change log; correct UR-05 source. | Pending stakeholder and independent review |
 | 0.3 | 2026-12-01 | Address #24: trusted identity proposal A9, placement owner binding, owner-only cancellation/repeat and unchanged resources on unauthorized requests; align SR-08/SR-10/SR-11, F-01/F-02, CD-01/IM-01/IM-02 and SC-03/V-06. | Identity mechanism and public error mapping proposed; Product Owner/peer review pending |
 | 0.4 | 2026-12-01 | Incorporate the client interview (PR #20, Q1–Q17): A1–A9 statuses; limit 10 → 5; cancellation cutoff 1 h before slot; correction flow at checkout; slot window/lead time; sign-in with seeded accounts and "My orders" (UR-05 Must); address/phone. New SR-13–SR-15; changes CHG-01–CHG-05. | Client reviewed the v0.4 summary on 2026-12-03 with RF-01/RF-02. RF-02 is applied here. Engineering peer review pending |
+| 0.5 | 2026-12-06 | CR-02: evening capacity 3, daytime 4; preserve existing reservations; update A3, SR-06–SR-08, CD-01/IM-01, F-01 and SC-02/V-04/V-08 interpretation and regression evidence. | Client approval recorded 2026-12-03; implementation peer review pending. |
 
 ### Requirement change log
 
@@ -401,5 +402,6 @@ These entries distinguish document corrections from business-rule changes. CHG-0
 | CHG-04 | Client role-player, interview Q1, Q9–Q11 | Realistic catalogue and delivery window. | A1, A3, SR-01, SR-06, NFR-01 | Seed grows to 100 products; slot list, lead time and 3-day window. | Client decision recorded 2026-12-01. | Not implemented; seed and slot work in GDS-04 follow-up/GDS-09. |
 | CHG-05 | Client role-player, interview Q14–Q15; Product Owner decision on sign-in | Customers act only on their own orders; orders need an address. | A9, UR-04, UR-05, SR-09, SR-14, SR-15, UI-02 | Seeded-account sign-in, "My orders" (Must) and address/phone fields. | Client decision + Product Owner decision recorded 2026-12-01. | Not implemented; GDS-09/GDS-10/GDS-12. |
 | CHG-CAND-01 | Scrum plan / GDS-02 document analysis; no client request recorded yet | Evaluate different capacities per delivery slot. | A3, UR-04, SR-06–SR-08, NFR-02; CD-01, IM-01, F-01, SC-02, V-04/V-08. | Requires slot-specific configuration, full-slot/concurrency regression and updated requirements evidence; estimate in GDS-13. | Pending client/Product Owner decision under GDS-13; not approved or implemented as a change. | Candidate only; GDS-14 implementation waits for approval. |
+| CHG-06 (supersedes CHG-CAND-01) | Sıla Karaköse / Product Owner, STAKEHOLDERS 9.3 | Evening traffic leaves less delivery time. | A3, UR-04, SR-06–SR-08, NFR-02; CD-01, IM-01, F-01, SC-02, V-04/V-08 | 17:00–20:00 capacity 4 → 3; daily 40 → 37; transactional existing-data reconciliation. | Approved 2026-12-03 (CR-02). | Implemented on GDS-14 branch; regression and remaining integration evidence: [verification record](GDS14_VERIFICATION.md). |
 
 AI tools assisted with drafting and consistency checks. Human review and verification remain pending.

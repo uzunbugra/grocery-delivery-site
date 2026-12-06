@@ -27,6 +27,10 @@ final class CancellationPolicy {
         }
     }
 
+    static Instant cutoff(Instant slotStart) {
+        return slotStart.minus(CANCELLATION_LEAD_TIME);
+    }
+
     static Decision evaluate(String requesterId, Optional<OrderSnapshot> existingOrder, Instant now) {
         if (requesterId == null || requesterId.isBlank() || existingOrder.isEmpty()) {
             return Decision.ORDER_NOT_FOUND;
@@ -39,7 +43,7 @@ final class CancellationPolicy {
         if (order.status() == OrderStatus.CANCELLED) {
             return Decision.ALREADY_CANCELLED;
         }
-        Instant cutoff = order.slotStart().minus(CANCELLATION_LEAD_TIME);
+        Instant cutoff = cutoff(order.slotStart());
         return now.isAfter(cutoff) ? Decision.CANCELLATION_NOT_ALLOWED : Decision.CANCEL;
     }
 }

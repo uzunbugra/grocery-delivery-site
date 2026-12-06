@@ -22,8 +22,8 @@ public final class App {
         int port = Integer.parseInt(env.getOrDefault("PORT", "8080"));
         Catalogue catalogue = Catalogue.fromEnvironment(env);
         Path database = databasePath(env);
-        ReservationStore store = SqliteReservationStore.open(database, catalogue, List.of());
-        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port), catalogue, store);
+        SqliteReservationStore store = SqliteReservationStore.open(database, catalogue, List.of());
+        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port), catalogue, store, Clock.systemUTC());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(1)));
         server.start();
         System.out.println("Using database " + database.toAbsolutePath());
@@ -42,17 +42,40 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, () -> catalogue);
+        return createServer(address, catalogue, new SlotSchedule(Clock.systemUTC(), slotId -> 0));
     }
 
-    /** With a store: every request sees the committed stock (ADR-0001). */
+    /** With a fixed slot schedule. Used by slot tests that control the clock and usage. */
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, SlotSchedule slots)
+            throws IOException {
+        return createServer(address, catalogue, null, Clock.systemUTC(), slots);
+    }
+
+    /** With a store: every request sees the committed stock and slot usage (ADR-0001). */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
             throws IOException {
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()));
+        return createServer(address, catalogue, store, Clock.systemUTC());
     }
 
-    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue)
-            throws IOException {
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store,
+                                   Clock clock) throws IOException {
+        return createServer(address, catalogue, store, clock,
+                new SlotSchedule(clock, store::slotUsage));
+    }
+
+    /** Production schedule seeds rolling windows and reconciles CR-02 before advertising them. */
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue,
+            SqliteReservationStore store, Clock clock) throws IOException {
+        SlotSchedule slots = new SlotSchedule(clock, store::slotUsage, store::synchronizeSlots);
+        // Fail startup rather than advertise capacity inconsistent with existing reservations.
+        slots.offers();
+        return createServer(address, catalogue, store, clock, slots);
+    }
+
+    private static HttpServer createServer(InetSocketAddress address, Catalogue catalogue,
+                                           ReservationStore store, Clock clock, SlotSchedule slots) throws IOException {
+        Supplier<Catalogue> currentCatalogue = store == null
+                ? () -> catalogue : () -> catalogue.withStock(store.stockLevels());
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
@@ -62,9 +85,12 @@ public final class App {
         }
 
         HttpServer server = HttpServer.create(address, 0);
-        server.createContext("/api/cart/validate", new CartApi(catalogue));
-        var sessionApi = new SessionApi(new CustomerSessions(Clock.systemUTC()));
+        server.createContext("/api/cart/validate", new CartApi(currentCatalogue));
+        var sessionApi = new SessionApi(new CustomerSessions(clock));
         server.createContext(SessionApi.PATH, sessionApi);
+        if (store != null) {
+            server.createContext(OrdersApi.PATH, new OrdersApi(store, sessionApi, new OrderPlacement(catalogue, store, clock), clock));
+        }
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {
@@ -77,7 +103,13 @@ public final class App {
                     case "/health" -> respond(exchange, 200, "application/json",
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
-                            catalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
+                            currentCatalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
+                    case "/api/slots" -> {
+                        // Availability changes with time and orders, so it is never cached.
+                        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+                        respond(exchange, 200, "application/json; charset=utf-8",
+                                slots.toJson().getBytes(StandardCharsets.UTF_8));
+                    }
                     default -> exchange.sendResponseHeaders(404, -1);
                 }
             }
