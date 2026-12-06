@@ -9,6 +9,7 @@ The starter service serves a homepage and a health endpoint. The first sprint ad
 - [Scrum plan, sprint goals and evidence index](docs/SCRUM.md)
 - [Catalogue API, seed data and reset](docs/CATALOGUE.md)
 - [Demo accounts and customer session API](docs/SESSIONS.md)
+- [NFR-01 load test](docs/NFR01_LOAD_TEST.md)
 - [Product Backlog](https://github.com/users/uzunbugra/projects/2/views/1)
 - [Sprint Board](https://github.com/users/uzunbugra/projects/2/views/2)
 - [Sprint milestones](https://github.com/uzunbugra/grocery-delivery-site/milestones)

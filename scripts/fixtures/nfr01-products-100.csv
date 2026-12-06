@@ -1,0 +1,103 @@
+productId,name,unitPriceMinor,availableStock
+# NFR-01 load-test seed (GDS-17, #38): 100 synthetic products.
+# P01-P20 are copied unchanged from src/main/resources/seed/products.csv; P21-P100 are generated, all in stock.
+P01,Whole milk 1 L,4250,25
+P02,Free-range eggs 10 pack,8900,12
+P03,Sourdough bread,6500,8
+P04,Bananas 1 kg,7400,15
+P05,Red apples 1 kg,5200,20
+P06,Tomatoes 1 kg,4800,18
+P07,Cucumbers 1 kg,3900,14
+P08,Plain yoghurt 1 kg,9500,10
+P09,White cheese 500 g,16500,6
+P10,Black olives 500 g,13500,0
+P11,Basmati rice 1 kg,11000,9
+P12,Red lentils 1 kg,8200,11
+P13,Spaghetti 500 g,3200,30
+P14,Olive oil 1 L,42000,4
+P15,Sunflower oil 1 L,12500,1
+P16,Ground coffee 250 g,18900,7
+P17,Black tea 1 kg,21000,5
+P18,Sparkling water 6 x 200 ml,6000,0
+P19,Orange juice 1 L,7500,13
+P20,Dark chocolate 80 g,4500,22
+P21,Pasta 250 g,19200,37
+P22,Flour 250 g,2900,50
+P23,Sugar 250 g,16600,22
+P24,Salt 250 g,30300,35
+P25,Honey 250 g,14000,48
+P26,Jam 250 g,27700,20
+P27,Butter 250 g,11400,33
+P28,Cheddar 250 g,25100,46
+P29,Biscuits 250 g,8800,18
+P30,Crackers 250 g,22500,31
+P31,Chickpeas 250 g,6200,44
+P32,Beans 250 g,19900,16
+P33,Oats 250 g,3600,29
+P34,Cereal 250 g,17300,42
+P35,Tuna 250 g,31000,14
+P36,Soup 250 g,14700,27
+P37,Ketchup 250 g,28400,40
+P38,Mustard 250 g,12100,12
+P39,Vinegar 250 g,25800,25
+P40,Spices 250 g,9500,38
+P41,Pasta 500 g,23200,10
+P42,Flour 500 g,6900,23
+P43,Sugar 500 g,20600,36
+P44,Salt 500 g,4300,49
+P45,Honey 500 g,18000,21
+P46,Jam 500 g,1700,34
+P47,Butter 500 g,15400,47
+P48,Cheddar 500 g,29100,19
+P49,Biscuits 500 g,12800,32
+P50,Crackers 500 g,26500,45
+P51,Chickpeas 500 g,10200,17
+P52,Beans 500 g,23900,30
+P53,Oats 500 g,7600,43
+P54,Cereal 500 g,21300,15
+P55,Tuna 500 g,5000,28
+P56,Soup 500 g,18700,41
+P57,Ketchup 500 g,2400,13
+P58,Mustard 500 g,16100,26
+P59,Vinegar 500 g,29800,39
+P60,Spices 500 g,13500,11
+P61,Pasta 1 kg,27200,24
+P62,Flour 1 kg,10900,37
+P63,Sugar 1 kg,24600,50
+P64,Salt 1 kg,8300,22
+P65,Honey 1 kg,22000,35
+P66,Jam 1 kg,5700,48
+P67,Butter 1 kg,19400,20
+P68,Cheddar 1 kg,3100,33
+P69,Biscuits 1 kg,16800,46
+P70,Crackers 1 kg,30500,18
+P71,Chickpeas 1 kg,14200,31
+P72,Beans 1 kg,27900,44
+P73,Oats 1 kg,11600,16
+P74,Cereal 1 kg,25300,29
+P75,Tuna 1 kg,9000,42
+P76,Soup 1 kg,22700,14
+P77,Ketchup 1 kg,6400,27
+P78,Mustard 1 kg,20100,40
+P79,Vinegar 1 kg,3800,12
+P80,Spices 1 kg,17500,25
+P81,Pasta 2 kg,31200,38
+P82,Flour 2 kg,14900,10
+P83,Sugar 2 kg,28600,23
+P84,Salt 2 kg,12300,36
+P85,Honey 2 kg,26000,49
+P86,Jam 2 kg,9700,21
+P87,Butter 2 kg,23400,34
+P88,Cheddar 2 kg,7100,47
+P89,Biscuits 2 kg,20800,19
+P90,Crackers 2 kg,4500,32
+P91,Chickpeas 2 kg,18200,45
+P92,Beans 2 kg,1900,17
+P93,Oats 2 kg,15600,30
+P94,Cereal 2 kg,29300,43
+P95,Tuna 2 kg,13000,15
+P96,Soup 2 kg,26700,28
+P97,Ketchup 2 kg,10400,41
+P98,Mustard 2 kg,24100,13
+P99,Vinegar 2 kg,7800,26
+P100,Spices 2 kg,21500,39
