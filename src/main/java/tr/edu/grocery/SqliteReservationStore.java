@@ -178,6 +178,27 @@ public final class SqliteReservationStore implements ReservationStore {
         return run(writeProperties, tx -> work.apply(tx));
     }
 
+    /** The journal mode and {@code PRAGMA synchronous} level (2 = FULL) of a store connection. */
+    record DurabilitySettings(String journalMode, int synchronous) {
+    }
+
+    /**
+     * Reads the durability settings on a connection opened the way the store opens its own, for
+     * writes or for reads. RF-03 (#60) relies on WAL with {@code synchronous=FULL}: a commit returns
+     * only after the WAL is synced to storage, and a placement or cancellation is confirmed only after
+     * its commit returns.
+     */
+    DurabilitySettings durabilitySettings(boolean write) {
+        return run(write ? writeProperties : readProperties, sql -> {
+            sql.setRollbackOnly();
+            String journalMode = sql.query("PRAGMA journal_mode", rows -> {
+                rows.next();
+                return rows.getString(1);
+            });
+            return new DurabilitySettings(journalMode, sql.queryInt("PRAGMA synchronous"));
+        });
+    }
+
     private <T> T read(Function<SqlTransaction, T> query) {
         return run(readProperties, tx -> {
             tx.setRollbackOnly();

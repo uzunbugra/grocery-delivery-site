@@ -200,6 +200,48 @@ class SqliteReservationStoreTest {
         assertEquals(SqliteReservationStore.SCHEMA_VERSION, store.schemaVersion());
     }
 
+    /**
+     * RF-03 (#60): every connection the store opens, for writes and for reads, uses WAL with
+     * synchronous=FULL, so a commit is synced to storage before it returns.
+     */
+    @Test
+    void everyConnectionSyncsCommitsToStorage() {
+        SqliteReservationStore store = SqliteReservationStore.open(dir.resolve("durability.db"),
+                OrderPlacementContract.CATALOGUE, SLOTS);
+
+        for (boolean write : new boolean[] {true, false}) {
+            SqliteReservationStore.DurabilitySettings settings = store.durabilitySettings(write);
+            assertEquals("wal", settings.journalMode(), "journal mode, write=" + write);
+            assertEquals(2, settings.synchronous(), "PRAGMA synchronous (2 = FULL), write=" + write);
+        }
+    }
+
+    /**
+     * RF-03 (#60): placement returns only after its commit. Another connection that opens the file
+     * straight afterwards, without the store, already sees the order, stock and slot usage.
+     */
+    @Test
+    void aPlacedOrderIsCommittedBeforePlacementReturns() throws Exception {
+        Path file = dir.resolve("committed.db");
+        Order order = placeOne(SqliteReservationStore.open(file, OrderPlacementContract.CATALOGUE, SLOTS), "P1", 2);
+
+        try (Connection other = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
+             Statement statement = other.createStatement()) {
+            var rows = statement.executeQuery("SELECT status FROM customer_order WHERE reference = '"
+                    + order.reference() + "'");
+            assertTrue(rows.next(), "order row visible to another connection");
+            assertEquals("PLACED", rows.getString(1));
+            rows.close();
+            rows = statement.executeQuery("SELECT available FROM product_stock WHERE product_id = 'P1'");
+            rows.next();
+            assertEquals(0, rows.getInt(1));
+            rows.close();
+            rows = statement.executeQuery("SELECT used FROM delivery_slot WHERE slot_id = 'S1'");
+            rows.next();
+            assertEquals(1, rows.getInt(1));
+        }
+    }
+
     private static Order placeOne(ReservationStore store, String productId, int quantity) {
         OrderPlacement placement = new OrderPlacement(OrderPlacementContract.CATALOGUE, store,
                 Clock.fixed(OrderPlacementContract.NOW, ZoneOffset.UTC));
