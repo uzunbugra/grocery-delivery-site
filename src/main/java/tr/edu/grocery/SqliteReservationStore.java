@@ -116,14 +116,41 @@ public final class SqliteReservationStore implements ReservationStore {
                 sql.update("INSERT OR IGNORE INTO product_stock (product_id, available) VALUES (?, ?)",
                         product.productId(), product.availableStock());
             }
-            for (DeliverySlot slot : slots) {
-                sql.update("INSERT OR IGNORE INTO delivery_slot (slot_id, starts_at, ends_at, capacity)"
-                        + " VALUES (?, ?, ?, ?)", slot.slotId(), slot.start().toString(), slot.end().toString(),
-                        slot.capacity());
-            }
+            synchronizeSlots(sql, slots);
             return null;
         });
         return store;
+    }
+
+    /**
+     * Seed new bookable windows and reconcile their configured capacity in one transaction.
+     * CR-02 never deletes orders: a lower capacity that cannot fit existing usage aborts the
+     * entire change. Call only with the current schedule's bookable windows, preserving history.
+     */
+    public void synchronizeSlots(List<DeliverySlot> slots) {
+        run(writeProperties, sql -> {
+            synchronizeSlots(sql, slots);
+            return null;
+        });
+    }
+
+    private static void synchronizeSlots(SqlTransaction sql, List<DeliverySlot> slots) {
+        for (DeliverySlot slot : slots) {
+            Optional<DeliverySlot> existing = sql.slot(slot.slotId());
+            if (existing.isPresent() && (!existing.get().start().equals(slot.start())
+                    || !existing.get().end().equals(slot.end()))) {
+                throw new IllegalStateException("Slot times differ for " + slot.slotId());
+            }
+            if (sql.slotUsage(slot.slotId()) > slot.capacity()) {
+                throw new IllegalStateException("Capacity change conflicts with existing reservations for "
+                        + slot.slotId() + "; resolve with the Product Owner before retrying");
+            }
+            sql.update("INSERT OR IGNORE INTO delivery_slot (slot_id, starts_at, ends_at, capacity)"
+                    + " VALUES (?, ?, ?, ?)", slot.slotId(), slot.start().toString(), slot.end().toString(),
+                    slot.capacity());
+            sql.update("UPDATE delivery_slot SET capacity = ? WHERE slot_id = ? AND capacity <> ?",
+                    slot.capacity(), slot.slotId(), slot.capacity());
+        }
     }
 
     /** Adds the version 2 order columns that are missing. Safe to run on every open. */
@@ -160,6 +187,11 @@ public final class SqliteReservationStore implements ReservationStore {
     @Override
     public Optional<Order> findOrder(String reference) {
         return read(sql -> sql.findOrder(reference));
+    }
+
+    @Override
+    public List<Order> ordersForOwner(String ownerId) {
+        return read(tx -> tx.ordersForOwner(ownerId));
     }
 
     @Override
@@ -355,6 +387,17 @@ public final class SqliteReservationStore implements ReservationStore {
         /** Null for an order saved by schema version 1, which had no contact columns. */
         private static DeliveryContact contact(String address, String phone) {
             return address == null && phone == null ? null : new DeliveryContact(address, phone);
+        }
+
+        List<Order> ordersForOwner(String ownerId) {
+            List<String> references = query("SELECT reference FROM customer_order WHERE owner_id = ?", rows -> {
+                List<String> result = new ArrayList<>();
+                while (rows.next()) {
+                    result.add(rows.getString(1));
+                }
+                return result;
+            }, ownerId);
+            return references.stream().map(reference -> findOrder(reference).orElseThrow()).toList();
         }
 
         Snapshot snapshot() {

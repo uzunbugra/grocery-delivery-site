@@ -67,7 +67,7 @@ class SlotApiTest {
     @Test
     void listsBookableWindowsWithIstanbulTimesAndAvailability() throws Exception {
         // 17:00 in Istanbul: 18:00 and 19:00 remain today, plus 20 windows on the next two days.
-        start("2026-12-03T14:00:00Z", Map.of("S-20261203-19", 4));
+        start("2026-12-03T14:00:00Z", Map.of("S-20261203-19", 3));
 
         HttpResponse<String> response = send("GET");
 
@@ -102,4 +102,45 @@ class SlotApiTest {
         assertEquals(405, response.statusCode());
         assertEquals("GET", response.headers().firstValue("Allow").orElseThrow());
     }
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path databaseDir;
+
+    @Test
+    void productionScheduleAndSqlitePlacementShareTheEveningCapacity() throws Exception {
+        Clock clock = Clock.fixed(Instant.parse("2026-12-10T06:00:00Z"), ZoneOffset.UTC);
+        Catalogue catalogue = new Catalogue("TRY", List.of(new Product("P1", "Milk", 100, 10)));
+        SqliteReservationStore store = SqliteReservationStore.open(databaseDir.resolve("live.db"), catalogue, List.of());
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), catalogue, store, clock);
+        server.start();
+        String id = "S-20261210-17";
+        assertEquals(3, store.inTransaction(tx -> tx.slot(id).orElseThrow().capacity()).intValue());
+        OrderPlacement placement = new OrderPlacement(catalogue, store, clock);
+        for (int i = 0; i < 3; i++) {
+            org.junit.jupiter.api.Assertions.assertInstanceOf(PlacementResult.Placed.class,
+                    placement.place("customer-" + i, List.of(new CartLine("P1", 1)), id,
+                            new DeliveryContact("Synthetic address", "0000000000")));
+        }
+        JsonArray slots = JsonParser.parseString(send("GET").body()).getAsJsonObject().getAsJsonArray("slots");
+        JsonObject evening = java.util.stream.StreamSupport.stream(slots.spliterator(), false)
+                .map(e -> e.getAsJsonObject()).filter(o -> o.get("slotId").getAsString().equals(id))
+                .findFirst().orElseThrow();
+        assertFalse(evening.get("available").getAsBoolean());
+        assertEquals(4, evening.keySet().size());
+        assertEquals(3, store.slotUsage(id));
+    }
+
+    @Test
+    void productionSchedulePreservesAuthenticatedOrderRoutes() throws Exception {
+        Clock clock = Clock.fixed(Instant.parse("2026-12-10T06:00:00Z"), ZoneOffset.UTC);
+        Catalogue catalogue = new Catalogue("TRY", List.of(new Product("P1", "Milk", 100, 10)));
+        SqliteReservationStore store = SqliteReservationStore.open(databaseDir.resolve("routes.db"), catalogue, List.of());
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), catalogue, store, clock);
+        server.start();
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/api/orders"))
+                .timeout(Duration.ofSeconds(5)).GET().build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, response.statusCode(), "order routes must remain registered and require a session");
+    }
+
 }

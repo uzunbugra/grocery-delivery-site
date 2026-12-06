@@ -12,7 +12,7 @@ This increment lists the bookable delivery windows and lets the customer choose 
 | Time zone | Europe/Istanbul. The API sends times with their offset (`+03:00`). |
 | Booking horizon | Today and the next 2 days, by the Istanbul date |
 | Lead time | A window is offered only if it starts at least 1 hour after the current server time. Exactly 1 hour is offered; 1 hour minus 1 second is not. |
-| Capacity | 4 active orders per window, the same for every window |
+| Capacity | 3 active orders for windows starting at 17:00, 18:00 and 19:00; 4 otherwise (CR-02, Europe/Istanbul) |
 | Full | A window is full when its active orders reach the capacity |
 
 The list is recomputed from the server clock on every request.
@@ -54,8 +54,7 @@ Times are shown as the API sends them (Istanbul time), whatever the browser's ti
 
 ## Integration with placement (#29)
 
-- `DeliverySlot` is copied unchanged from the GDS-09 branch, so the two branches merge without a conflict.
-- `SlotSchedule` takes the slot usage as a function. In this increment it is 0 for every window, because no orders exist yet. When #29 is merged, pass the reservation store's `slotUsage`, and seed the store from `bookableWindows()`. Placement must recheck the horizon and lead time with the current server time (SR-06).
+The production server synchronizes the current bookable windows into SQLite before serving them and reads availability from persisted slot usage. Placement uses those same stored capacities. Synchronization also seeds newly bookable dates as time advances. It preserves orders, stock, usage and order IDs; if an existing window has more reservations than its new capacity, the entire update rolls back and startup fails for explicit operator resolution. Historical windows outside the booking horizon are not rewritten. See [GDS-14 verification and operating instructions](GDS14_VERIFICATION.md).
 
 ## Not in this increment
 
