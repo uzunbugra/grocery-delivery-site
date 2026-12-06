@@ -64,7 +64,6 @@ The SQLite suite (221 tests, including 201 contention runs) passed three repeate
 
 ## Open items
 
-- **Team agreement on ADR-0001 (Q-03).** Still pending.
 - **End-to-end restart check.** CI replaces the container on the same data volume and checks that the database file survives (`scripts/restart-check.sh`). Once placement has an HTTP route, extend it to place an order before the restart and read the order back afterwards.
 - **HTTP route and error schema (Q-02).** Agree the route, the request and response JSON and the HTTP statuses with GDS-11 before wiring `OrderPlacement` into `App`. The codes above are the ones proposed in SR-05.
 - **Shared validation.** `/api/cart/validate` (GDS-06 `CartValidator`) and `OrderPlacement` both read live stock now, but they still implement the D1 to D3 checks separately.

@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -62,6 +63,8 @@ public final class App {
 
         HttpServer server = HttpServer.create(address, 0);
         server.createContext("/api/cart/validate", new CartApi(catalogue));
+        var sessionApi = new SessionApi(new CustomerSessions(Clock.systemUTC()));
+        server.createContext(SessionApi.PATH, sessionApi);
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {
