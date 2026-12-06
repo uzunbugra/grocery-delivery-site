@@ -520,3 +520,50 @@ test('deferred 422 maps itemIndex against submitted cart so removing a line neve
   assert.equal(doc.getElementById('qty-error-P02').hidden, false);
   assert.match(doc.getElementById('qty-error-P02').textContent, /Reduce milk quantity\./);
 });
+
+test('deferred 201 and 422 preserve a line removed and re-added while placement is pending (#57)', async () => {
+  const deferredSuccess = createDeferred();
+  const deferredReject = createDeferred();
+  let attempt = 0;
+  const { doc, app } = await bootCheckoutApp({
+    [`POST ${ORDERS_URL}`]: () => {
+      attempt += 1;
+      return attempt === 1 ? deferredSuccess.promise : deferredReject.promise;
+    }
+  });
+
+  // Case A: deferred 201 must preserve P01 when it was removed and re-added as a fresh line while pending
+  app.addProduct('P01');
+  app.selectSlot('S-20261209-18');
+  setContact(doc);
+
+  const firstPending = app.placeOrder();
+  app.removeProduct('P01');
+  app.addProduct('P01');
+
+  deferredSuccess.resolve(jsonResponse(placedOrder({
+    items: [{ productId: 'P01', name: 'Apples', quantity: 1, unitPriceMinor: 4250, lineTotalMinor: 4250 }],
+    totalMinor: 4250
+  }), 201));
+  await firstPending;
+
+  assert.equal(doc.getElementById('checkout-confirmation').hidden, false);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P01', quantity: 1 }]);
+
+  // Case B: deferred 422 must not mark the freshly re-added P01 line invalid
+  app.selectSlot('S-20261209-18');
+  const secondPending = app.placeOrder();
+  app.removeProduct('P01');
+  app.addProduct('P01');
+
+  deferredReject.resolve(jsonResponse({
+    code: 'INSUFFICIENT_STOCK',
+    message: 'Review the order details and try again.',
+    details: [{ code: 'INSUFFICIENT_STOCK', message: 'Reduce apples.', productId: 'P01' }]
+  }, 422));
+  await secondPending;
+
+  assert.notEqual(doc.getElementById('qty-P01').getAttribute('aria-invalid'), 'true');
+  assert.equal(doc.getElementById('qty-error-P01').hidden, true);
+  assert.deepEqual(plain(app.getCartPayload()), [{ productId: 'P01', quantity: 1 }]);
+});
