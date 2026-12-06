@@ -116,14 +116,41 @@ public final class SqliteReservationStore implements ReservationStore {
                 sql.update("INSERT OR IGNORE INTO product_stock (product_id, available) VALUES (?, ?)",
                         product.productId(), product.availableStock());
             }
-            for (DeliverySlot slot : slots) {
-                sql.update("INSERT OR IGNORE INTO delivery_slot (slot_id, starts_at, ends_at, capacity)"
-                        + " VALUES (?, ?, ?, ?)", slot.slotId(), slot.start().toString(), slot.end().toString(),
-                        slot.capacity());
-            }
+            synchronizeSlots(sql, slots);
             return null;
         });
         return store;
+    }
+
+    /**
+     * Seed new bookable windows and reconcile their configured capacity in one transaction.
+     * CR-02 never deletes orders: a lower capacity that cannot fit existing usage aborts the
+     * entire change. Call only with the current schedule's bookable windows, preserving history.
+     */
+    public void synchronizeSlots(List<DeliverySlot> slots) {
+        run(writeProperties, sql -> {
+            synchronizeSlots(sql, slots);
+            return null;
+        });
+    }
+
+    private static void synchronizeSlots(SqlTransaction sql, List<DeliverySlot> slots) {
+        for (DeliverySlot slot : slots) {
+            Optional<DeliverySlot> existing = sql.slot(slot.slotId());
+            if (existing.isPresent() && (!existing.get().start().equals(slot.start())
+                    || !existing.get().end().equals(slot.end()))) {
+                throw new IllegalStateException("Slot times differ for " + slot.slotId());
+            }
+            if (sql.slotUsage(slot.slotId()) > slot.capacity()) {
+                throw new IllegalStateException("Capacity change conflicts with existing reservations for "
+                        + slot.slotId() + "; resolve with the Product Owner before retrying");
+            }
+            sql.update("INSERT OR IGNORE INTO delivery_slot (slot_id, starts_at, ends_at, capacity)"
+                    + " VALUES (?, ?, ?, ?)", slot.slotId(), slot.start().toString(), slot.end().toString(),
+                    slot.capacity());
+            sql.update("UPDATE delivery_slot SET capacity = ? WHERE slot_id = ? AND capacity <> ?",
+                    slot.capacity(), slot.slotId(), slot.capacity());
+        }
     }
 
     /** Adds the version 2 order columns that are missing. Safe to run on every open. */
@@ -181,6 +208,27 @@ public final class SqliteReservationStore implements ReservationStore {
     @Override
     public <T> T inTransaction(Function<StoreTransaction, T> work) {
         return run(writeProperties, tx -> work.apply(tx));
+    }
+
+    /** The journal mode and {@code PRAGMA synchronous} level (2 = FULL) of a store connection. */
+    record DurabilitySettings(String journalMode, int synchronous) {
+    }
+
+    /**
+     * Reads the durability settings on a connection opened the way the store opens its own, for
+     * writes or for reads. RF-03 (#60) relies on WAL with {@code synchronous=FULL}: a commit returns
+     * only after the WAL is synced to storage, and a placement or cancellation is confirmed only after
+     * its commit returns.
+     */
+    DurabilitySettings durabilitySettings(boolean write) {
+        return run(write ? writeProperties : readProperties, sql -> {
+            sql.setRollbackOnly();
+            String journalMode = sql.query("PRAGMA journal_mode", rows -> {
+                rows.next();
+                return rows.getString(1);
+            });
+            return new DurabilitySettings(journalMode, sql.queryInt("PRAGMA synchronous"));
+        });
     }
 
     private <T> T read(Function<SqlTransaction, T> query) {

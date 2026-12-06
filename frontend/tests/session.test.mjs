@@ -36,7 +36,8 @@ test('shows the customer after sign-in and restores the form after sign-out', as
 
   signOut.click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(requests[2].method, 'DELETE');
+  // Sign-in also reloads My orders (#61), so find the sign-out request by method.
+  assert.ok(requests.some((r) => r.path === '/api/session' && r.method === 'DELETE'));
   assert.equal(form.hidden, false);
   assert.equal(signOut.hidden, true);
 });

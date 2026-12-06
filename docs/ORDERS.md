@@ -41,7 +41,7 @@ There are two implementations:
 
 - **`SqliteReservationStore`** is the persistent store chosen in [ADR-0001](adr/0001-persistence.md).
   - **Transactions.** Each transaction opens its own connection and starts with `BEGIN IMMEDIATE`, so the database serializes writers. A waiting writer sees the committed result of the previous one. Reads use a deferred transaction, which takes a consistent snapshot without blocking writers.
-  - **Settings.** WAL journal, `synchronous=FULL`, a 10-second busy timeout and foreign keys enforced.
+  - **Settings.** WAL journal, `synchronous=FULL`, a 10-second busy timeout and foreign keys enforced. With WAL and `FULL`, a commit returns only after the WAL is synced to storage, and placement returns only after its commit. This is what the client condition RF-03 relies on ([ADR-0001](adr/0001-persistence.md#client-condition-rf-03), #60).
   - **Defences.** Reservations are conditional `UPDATE`s, so overselling cannot happen even if a check is skipped. `CHECK` constraints keep stock at or above 0 and slot usage between 0 and the slot's capacity.
   - **Opening a file.** `SqliteReservationStore.open(file, catalogue, slots)` creates any missing directories and the schema, and upgrades an older file (see below). It inserts products and slots that are new in the seed and keeps all existing stock, usage and orders. Changing a seed value for an existing product or slot does not overwrite stored data.
 - **`InMemoryReservationStore`** is kept for fast tests. One lock serializes transactions, and each transaction edits a private copy that replaces the committed state only on success. Its state is lost on restart.
@@ -62,7 +62,7 @@ The tests are written as contracts and run against both stores.
 | `ReservationStoreContract` | Commit, rollback-only, rollback on exception, and refusal to oversell or to overfill a slot. |
 | `OrderPlacementConcurrencyContract` | NFR-02. In 100 fresh repetitions, two customers race for the last unit: one succeeds and one gets `INSUFFICIENT_STOCK`. In another 100, two race for the last slot place: one succeeds and one gets `SLOT_UNAVAILABLE`. Stock never goes negative and slot usage never exceeds capacity. A third test has 32 customers race for 5 units, and exactly 5 succeed. |
 | `InMemoryReservationStoreTest` | Runs the three contracts against the in-memory store. |
-| `SqliteReservationStoreTest` | Runs the three contracts against SQLite on a new file for each store. Also covers SR-12: committed orders, stock and slot usage survive reopening the file; references stay unique; rolled-back work is absent after reopening; reopening keeps stock and adds new seed products; the schema version is recorded. A real version 1 file is upgraded to version 2 with its order and reference sequence intact, and still accepts a version 1 insert. |
+| `SqliteReservationStoreTest` | Runs the three contracts against SQLite on a new file for each store. Also covers SR-12: committed orders, stock and slot usage survive reopening the file; references stay unique; rolled-back work is absent after reopening; reopening keeps stock and adds new seed products; the schema version is recorded. A real version 1 file is upgraded to version 2 with its order and reference sequence intact, and still accepts a version 1 insert. For RF-03: every connection uses WAL with `synchronous=FULL`, and a placed order is visible to another connection as soon as placement returns. |
 
 The SQLite suite (221 tests, including 201 contention runs) passed three repeated runs locally.
 
