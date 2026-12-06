@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 
 public final class App {
     private App() {
@@ -40,6 +41,8 @@ public final class App {
 
         HttpServer server = HttpServer.create(address, 0);
         server.createContext("/api/cart/validate", new CartApi(catalogue));
+        var sessionApi = new SessionApi(new CustomerSessions(Clock.systemUTC()));
+        server.createContext(SessionApi.PATH, sessionApi);
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {

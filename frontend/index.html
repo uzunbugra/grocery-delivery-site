@@ -352,6 +352,31 @@
         color: var(--danger);
       }
 
+      .session-panel {
+        margin-bottom: 1rem;
+      }
+
+      .session-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 0.75rem;
+      }
+
+      .session-form[hidden] {
+        display: none;
+      }
+
+      .session-form label {
+        display: grid;
+        gap: 0.25rem;
+      }
+
+      .session-form input {
+        padding: 0.5rem;
+        font: inherit;
+      }
+
       #cart-section[aria-busy="true"] .cart-list {
         opacity: 0.7;
       }
@@ -493,6 +518,19 @@
           Simulated local grocery delivery store. Editing or validating your cart does not reserve stock or delivery slots.
         </p>
         <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+
+        <section id="session-section" class="panel session-panel" aria-labelledby="session-heading">
+          <div class="panel-header">
+            <h2 id="session-heading">Customer account</h2>
+            <button id="session-sign-out" class="btn-secondary" type="button" hidden>Sign out</button>
+          </div>
+          <form id="session-form" class="session-form" method="post" action="/api/session">
+            <label>Username <input id="session-username" autocomplete="username" maxlength="64" required></label>
+            <label>Password <input id="session-password" type="password" autocomplete="current-password" maxlength="128" required></label>
+            <button id="session-sign-in" class="btn-primary" type="submit">Sign in</button>
+          </form>
+          <p id="session-status" role="status"></p>
+        </section>
 
         <div class="workspace-grid">
           <section id="catalogue-section" class="panel" aria-labelledby="catalogue-heading">
@@ -703,10 +741,79 @@
           return el;
         }
 
+        function createSessionControls(doc, fetchFn) {
+          var form = doc.getElementById('session-form');
+          var user = doc.getElementById('session-username');
+          var password = doc.getElementById('session-password');
+          var signIn = doc.getElementById('session-sign-in');
+          var signOut = doc.getElementById('session-sign-out');
+          var status = doc.getElementById('session-status');
+          var busy = false;
+
+          function showCustomer(username) {
+            form.hidden = Boolean(username);
+            signOut.hidden = !username;
+            status.textContent = username ? 'Signed in as ' + username + '.' : 'Sign in to place orders.';
+          }
+
+          async function updateSession(method) {
+            if (busy) return;
+            busy = true;
+            signIn.disabled = true;
+            signOut.disabled = true;
+            var request = { method: method, credentials: 'same-origin', cache: 'no-store' };
+            if (method === 'POST') {
+              request.headers = { 'Content-Type': 'application/json' };
+              request.body = JSON.stringify({ username: user.value.trim(), password: password.value });
+              password.value = '';
+            }
+            try {
+              var response = await fetchFn('/api/session', request);
+              if (method === 'DELETE' && response.status === 204) {
+                showCustomer(null);
+                user.focus();
+              } else if (response.status === 401) {
+                showCustomer(null);
+                if (method === 'POST') {
+                  status.textContent = 'Username or password is incorrect.';
+                  password.focus();
+                }
+              } else if (response.ok && method !== 'DELETE') {
+                var payload = await response.json();
+                if (!payload || typeof payload.username !== 'string' || !payload.username) {
+                  throw new Error('Invalid session response');
+                }
+                showCustomer(payload.username);
+              } else {
+                throw new Error('Session request failed');
+              }
+            } catch (error) {
+              status.textContent = 'Could not update your session. Please try again.';
+            } finally {
+              busy = false;
+              signIn.disabled = false;
+              signOut.disabled = false;
+              if (method === 'POST' && !signOut.hidden) signOut.focus();
+            }
+          }
+
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            updateSession('POST');
+          });
+          signOut.addEventListener('click', function () {
+            updateSession('DELETE');
+          });
+          return function () {
+            return updateSession('GET');
+          };
+        }
+
         function createGroceryApp(options) {
           var opts = options || {};
           var doc = opts.document || root.document;
           var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
+          var loadSession = createSessionControls(doc, fetchFn);
           var appRoot = doc.getElementById('app');
           var apiUrl = opts.apiUrl || (appRoot && appRoot.getAttribute('data-catalogue-url')) || '/api/products';
           var validateUrl = opts.validateUrl || (appRoot && appRoot.getAttribute('data-validate-url')) || '/api/cart/validate';
@@ -2083,6 +2190,7 @@
             loadOrders: loadOrders,
             cancelOrder: cancelOrder,
             loadCatalogue: loadCatalogue,
+            loadSession: loadSession,
             addProduct: addProduct,
             incrementQuantity: incrementQuantity,
             decrementQuantity: decrementQuantity,
@@ -2109,6 +2217,7 @@
             app.loadCatalogue();
             app.loadSlots();
             app.loadOrders();
+            app.loadSession();
           };
           if (root.document.readyState === 'loading') {
             root.document.addEventListener('DOMContentLoaded', start);
