@@ -244,6 +244,61 @@ class OrdersApiTest {
         assertEquals(before, store.snapshot());
     }
 
+    @Test
+    void rejectsUnsupportedMediaTypeAndOversizedPlacementWithoutReserving() throws Exception {
+        String cookie = signInAsAda();
+        var before = store.snapshot();
+
+        var unsupported = send(request("/api/orders").header("Cookie", cookie)
+                .header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString(VALID_PLACEMENT)));
+        assertEquals(415, unsupported.statusCode());
+        assertEquals("UNSUPPORTED_MEDIA_TYPE", JsonParser.parseString(unsupported.body())
+                .getAsJsonObject().get("code").getAsString());
+
+        // The JSON remains valid if the size limit is accidentally removed.
+        var oversized = place(cookie, VALID_PLACEMENT + " ".repeat(16_384));
+        assertEquals(413, oversized.statusCode());
+        assertEquals("PAYLOAD_TOO_LARGE", JsonParser.parseString(oversized.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void anEmptyCartIsRejectedWithoutSlotOrContactErrors() throws Exception {
+        var before = store.snapshot();
+        var response = place(signInAsAda(), """
+                {"items":[]}
+                """);
+
+        assertEquals(422, response.statusCode());
+        var error = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertEquals("INVALID_CART", error.get("code").getAsString());
+        assertFalse(error.has("details"));
+        assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void invalidContactNamesBothFieldsInOrderWithoutReserving() throws Exception {
+        var before = store.snapshot();
+        var response = place(signInAsAda(), """
+                {"items":[{"productId":"P3","quantity":1}],"slotId":"S1","deliveryAddress":" "}
+                """);
+
+        assertEquals(422, response.statusCode());
+        var error = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertEquals("INVALID_DELIVERY_DETAILS", error.get("code").getAsString());
+        var details = error.getAsJsonArray("details");
+        assertEquals(2, details.size());
+        var address = details.get(0).getAsJsonObject();
+        var phone = details.get(1).getAsJsonObject();
+        assertEquals("INVALID_DELIVERY_DETAILS", address.get("code").getAsString());
+        assertEquals("INVALID_DELIVERY_DETAILS", phone.get("code").getAsString());
+        assertEquals("deliveryAddress", address.get("field").getAsString());
+        assertEquals("deliveryPhone", phone.get("field").getAsString());
+        assertEquals(before, store.snapshot());
+    }
+
     private HttpResponse<String> place(String cookie, String body) throws Exception {
         var request = request("/api/orders?ownerId=customer-bora")
                 .header("X-Customer-Id", "customer-bora")
