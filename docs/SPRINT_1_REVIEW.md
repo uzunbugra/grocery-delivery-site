@@ -116,7 +116,7 @@ Observed risks: (1) frontend PR #22 is awaiting review and GDS-07 is still Todo 
 
 Measure: **5/5 cases have recorded API and integrated-UI outcomes before the next review; 0 cases are marked passed without evidence.** If a case is blocked, retain its blocked status and owner instead of counting it as passed.
 
-Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before the next sprint review**. Completion evidence and inspection at the following retrospective: **pending**. This is a proposed improvement, not an invented team agreement.
+Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before the next sprint review**. Completion evidence: [SPRINT_2_REVIEW.md, section 2](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01) (5/5 API and UI outcomes, 2026-12-07). Inspection at the following retrospective: **pending**. This is a proposed improvement, not an invented team agreement.
 
 ## 6. Completion checklist
 
