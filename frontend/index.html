@@ -741,7 +741,8 @@
           return el;
         }
 
-        function createSessionControls(doc, fetchFn) {
+        // onChange(username or null) runs when the signed-in customer changes (#61).
+        function createSessionControls(doc, fetchFn, onChange) {
           var form = doc.getElementById('session-form');
           var user = doc.getElementById('session-username');
           var password = doc.getElementById('session-password');
@@ -749,8 +750,18 @@
           var signOut = doc.getElementById('session-sign-out');
           var status = doc.getElementById('session-status');
           var busy = false;
+          var known; // undefined until the first answer from the server
 
-          function showCustomer(username) {
+          function showCustomer(username, method) {
+            renderCustomer(username);
+            var previous = known;
+            known = username || null;
+            // The first GET only sets the starting point; the page loads orders on its own.
+            var changed = previous === undefined ? method !== 'GET' : previous !== known;
+            if (changed && onChange) onChange(known);
+          }
+
+          function renderCustomer(username) {
             form.hidden = Boolean(username);
             signOut.hidden = !username;
             status.textContent = username ? 'Signed in as ' + username + '.' : 'Sign in to place orders.';
@@ -770,10 +781,10 @@
             try {
               var response = await fetchFn('/api/session', request);
               if (method === 'DELETE' && response.status === 204) {
-                showCustomer(null);
+                showCustomer(null, method);
                 user.focus();
               } else if (response.status === 401) {
-                showCustomer(null);
+                showCustomer(null, method);
                 if (method === 'POST') {
                   status.textContent = 'Username or password is incorrect.';
                   password.focus();
@@ -783,7 +794,7 @@
                 if (!payload || typeof payload.username !== 'string' || !payload.username) {
                   throw new Error('Invalid session response');
                 }
-                showCustomer(payload.username);
+                showCustomer(payload.username, method);
               } else {
                 throw new Error('Session request failed');
               }
@@ -813,7 +824,9 @@
           var opts = options || {};
           var doc = opts.document || root.document;
           var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
-          var loadSession = createSessionControls(doc, fetchFn);
+          var loadSession = createSessionControls(doc, fetchFn, function (username) {
+            handleSessionChange(username);
+          });
           var appRoot = doc.getElementById('app');
           var apiUrl = opts.apiUrl || (appRoot && appRoot.getAttribute('data-catalogue-url')) || '/api/products';
           var validateUrl = opts.validateUrl || (appRoot && appRoot.getAttribute('data-validate-url')) || '/api/cart/validate';
@@ -1781,7 +1794,29 @@
           // FB-02: cancelled orders stay listed. RF-02: the server's canCancel decides the button.
 
           var ORDERS_FAILURE = 'We could not load your orders. Please try again.';
-          var ordersState = { requestId: 0, list: [], confirming: null, pending: null };
+          // session: bumped when the customer changes, so answers for the previous customer are dropped.
+          var ordersState = { requestId: 0, session: 0, list: [], confirming: null, pending: null };
+
+          function showOrdersSignedOut() {
+            ordersRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Sign in to see your orders.'));
+          }
+
+          // #61: sign-out clears the list and any pending cancellation; sign-in loads the new customer's orders.
+          function handleSessionChange(username) {
+            if (!ordersRegion) return;
+            ordersState.session += 1;
+            ordersState.requestId += 1;
+            ordersState.list = [];
+            ordersState.confirming = null;
+            ordersState.pending = null;
+            showOrdersError('');
+            setOrdersBusy(false);
+            if (username) {
+              loadOrders();
+            } else {
+              showOrdersSignedOut();
+            }
+          }
 
           function normalizeOrder(raw) {
             if (!raw || typeof raw !== 'object' || typeof raw.reference !== 'string' || !raw.reference) return null;
@@ -1946,7 +1981,7 @@
               renderOrders();
             } else if (outcome === 'signed-out') {
               ordersState.list = [];
-              ordersRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Sign in to see your orders.'));
+              showOrdersSignedOut();
             } else {
               var box = createEl(doc, 'div', { className: 'state-box', role: 'status' });
               box.appendChild(createEl(doc, 'p', null, ORDERS_FAILURE));
@@ -1970,6 +2005,8 @@
           async function cancelOrder(reference) {
             if (ordersState.pending) return;
             ordersState.pending = reference;
+            var session = ordersState.session;
+            var stale = function () { return session !== ordersState.session; };
             showOrdersError('');
             var cardEl = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"]') : null;
             if (cardEl) {
@@ -1984,6 +2021,7 @@
             } catch (err) {
               response = null;
             }
+            if (stale()) return;
             ordersState.pending = null;
             ordersState.confirming = null;
 
@@ -1996,6 +2034,7 @@
               } catch (err) {
                 updated = null;
               }
+              if (stale()) return;
               var confirmed = false;
               if (updated && updated.reference === reference && updated.status === 'CANCELLED') {
                 for (var j = 0; j < ordersState.list.length; j += 1) {
@@ -2003,10 +2042,11 @@
                 }
                 renderOrders();
                 confirmed = true;
-              } else if (await loadOrders() === 'loaded') {
+              } else if (await loadOrders() === 'loaded' && !stale()) {
                 var refreshed = findOrder(reference);
                 confirmed = Boolean(refreshed && refreshed.status === 'CANCELLED');
               }
+              if (stale()) return;
               if (confirmed) {
                 // The cancel button is gone; keep keyboard focus on the same order.
                 var heading = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"] h3') : null;
@@ -2019,13 +2059,16 @@
             }
             if (response && response.status === 409) {
               var message = await readErrorMessage(response);
+              if (stale()) return;
               await loadOrders();
+              if (stale()) return;
               showOrdersError(message || 'Online cancellation has closed for order ' + reference + '. To change it, call the store.');
               return;
             }
             if (response && (response.status === 404 || response.status === 401)) {
               // SR-11: a 404 can mean an expired session; reload the list to tell them apart.
               var outcome = await loadOrders();
+              if (stale()) return;
               if (outcome === 'signed-out') {
                 showOrdersError('You may have been signed out. Sign in again, then check your orders.');
               } else if (outcome === 'loaded') {
@@ -2037,6 +2080,7 @@
               return;
             }
             await loadOrders();
+            if (stale()) return;
             showOrdersError(unknownCancelOutcome(reference));
           }
 

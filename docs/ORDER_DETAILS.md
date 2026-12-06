@@ -24,14 +24,16 @@ Work item: [#12](https://github.com/uzunbugra/grocery-delivery-site/issues/12). 
 | `404` (or `401`) on cancel | The status is not changed. The list is reloaded to check the session: `401` → the customer may have been signed out; loaded → "We could not find order …"; the reload fails → "We could not check order … because your orders could not be loaded. Use Try again below." with the Try again button (#51). |
 | Network error or `5xx` on cancel | "We could not confirm the cancellation of order …. Check the status below before trying again." and the list is refreshed. A repeat cancellation is safe because the contract returns `200` for it. |
 | No orders | "You have no orders yet." |
-| `401` on the list | "Sign in to see your orders." (the sign-in screen comes with #42) |
+| `401` on the list | "Sign in to see your orders." |
+| Sign-out ([#61](https://github.com/uzunbugra/grocery-delivery-site/issues/61)) | The list, any open cancel confirmation and any order message are cleared at once, and "Sign in to see your orders." is shown. A list or cancellation answer that arrives later for the previous customer is ignored. |
+| Sign-in (#61) | My orders is loaded again for the customer who signed in. A different customer never sees the previous customer's orders. |
 | Other errors or malformed answer | "We could not load your orders. Please try again." with a Try again button |
 
 The cancel button is shown only from the server's `canCancel`, not from the browser clock (see #48 for the same issue with slots). The cancellation endpoint still rechecks the cutoff.
 
 ## Not in this increment
 
-- The routes themselves (#29, #25) and sign-in (#42). Against the current `main` server, `GET /api/orders` returns `404`, so the section shows "We could not load your orders." This PR stays in draft until those routes exist.
+- The routes themselves (#29, #25, #56). Against the current `main` server, `GET /api/orders` returns `404`, so the section shows "We could not load your orders." This PR stays in draft until those routes exist.
 - Placing an order and showing it in My orders right after checkout: GDS-11 (#11).
 
 ## TDD evidence — 4 December 2026
@@ -43,7 +45,9 @@ Commands: `node --test frontend/tests/*.test.mjs` (Node.js 26.14.0) and `mvn --b
 | Red | `bd5ed70` | Frontend: 43 tests, 10 failures, all in `order-details.test.mjs` (`app.loadOrders is not a function`) |
 | Green | `4165c15` | Frontend 43/43, Java 71/71 |
 | Red (#51) | `a86cf7b` | Frontend: 46 tests, 2 failures: a `200` with `{}` announced the cancellation while the refreshed order was still Placed; a `404` with a failed recheck said the order was not found |
-| Green | this commit | Frontend 46/46, Java 71/71 |
+| Green | `19c92f3` | Frontend 46/46, Java 71/71 |
+| Red (#61), 6 December | `e5eec63` | Frontend: 52 tests, 5 failures, all in `session-orders.test.mjs`: after sign-out the old order card stayed; sign-in did not reload My orders; late answers from the old session brought the order back |
+| Green (#61) | this commit | Frontend 52/52, Java 587/587. `session.test.mjs` now finds the sign-out request by method, because sign-in also loads My orders. |
 
 Manual check in the packaged JAR on `http://localhost:8080`, with `fetch` for `/api/orders` mocked in the browser console because the route does not exist yet: three orders (placed before the cutoff, placed after the cutoff, cancelled) showed as in the table above. Cancel order opened the confirmation with focus on "Yes, cancel order", and confirming changed the order to "Cancelled". Without the mock, the section showed the load error, as expected.
 
