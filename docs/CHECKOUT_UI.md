@@ -21,7 +21,7 @@ Work item: [#11](https://github.com/uzunbugra/grocery-delivery-site/issues/11). 
 | --- | --- |
 | Cart empty | **Place simulated order** button is disabled. |
 | Missing slot / local cart error / blank delivery contact | Submission is blocked client-side; missing fields receive `aria-invalid="true"` + `aria-describedby` alerts, and focus moves to the first problem field. |
-| Request pending (`Q-04`) | `#checkout-section` sets `aria-busy="true"` and disables **Place simulated order** so double-clicks send only one `POST /api/orders`. |
+| Request pending (`Q-04`) | `#checkout-section` sets `aria-busy="true"` and disables **Place simulated order** so double-clicks send only one `POST /api/orders`. Cart or slot edits while pending keep checkout locked until the response settles ([#54](https://github.com/uzunbugra/grocery-delivery-site/issues/54)). |
 | `201 Created` (`PLACED`) | `#checkout-confirmation` (`data-checkout-status="confirmed"`) renders the reference, `Placed` status, simulated-payment notice, Istanbul slot window, submitted delivery address/phone, item lines, and server total; focuses `#checkout-confirmation`; clears cart & selected slot; refreshes `GET /api/orders` and `GET /api/slots`. |
 | `422` stale availability (`SR-13`) | Cart, quantities, and delivery contact are preserved. Product/quantity/stock `details` highlight affected cart lines (`aria-invalid` + inline message); `SLOT_UNAVAILABLE` shows `#slot-error` and refreshes `GET /api/slots`; `INVALID_DELIVERY_DETAILS` marks the affected contact field. Top-level summary explains the problem with a retry path, and focus moves to the first affected control. |
 | `401 AUTH_REQUIRED` | Cart, slot, and delivery contact stay intact; `#checkout-error` prompts the customer to sign in. |
@@ -35,7 +35,9 @@ Command: `node --test --test-reporter=tap frontend/tests/*.test.mjs` (Node.js v2
 | --- | --- | --- |
 | Red | `fec1687` | Frontend: 54 tests, 46 pass, 8 fail (all new tests in `frontend/tests/checkout.test.mjs`; `app.placeOrder is not a function`, missing `#checkout-section` / `#place-order-btn`). Includes the stale-availability `422` multi-line + slot recovery test first. |
 | Green | `6e5f265` | Frontend: 54/54 pass (`home.test.mjs`, `catalogue-cart.test.mjs`, `cart-validation.test.mjs`, `slot-selection.test.mjs`, `order-details.test.mjs`, `checkout.test.mjs`). |
-| Refactor | this commit | Extracted `renderCheckoutConfirmation()` and reused `clearCartServerErrors()` in `invalidateValidation()`; added this specification. Frontend: 54/54 pass. |
+| Refactor | `9dbe3cf` | Extracted `renderCheckoutConfirmation()` and reused `clearCartServerErrors()` in `invalidateValidation()`; added this specification. Frontend: 54/54 pass. |
+| Red (#54) | `af3ef4a` | Frontend: 55 tests, 54 pass, 1 fail (`cart and slot changes cannot unlock placement while a POST request is pending (#54)` sent 2 POSTs). |
+| Green (#54) | this commit | `clearCheckoutErrors()` preserves `pending` state across cart and slot changes. Frontend: 55/55 pass. |
 
 Backend routes (`POST /api/orders`, sign-in) are tracked in #29 and #42; until merged onto `main`, the checkout tests exercise the contract in `docs/ORDERS_API.md` via mocked `fetchImpl`.
 

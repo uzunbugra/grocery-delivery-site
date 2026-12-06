@@ -2131,7 +2131,7 @@
           }
 
           function clearCheckoutErrors() {
-            if (checkoutState.status === 'confirmed') return;
+            if (checkoutState.status === 'confirmed' || checkoutState.status === 'pending') return;
             checkoutState.status = 'idle';
             checkoutState.message = '';
             checkoutState.fieldErrors.deliveryAddress = null;
