@@ -1,7 +1,7 @@
 # ADR-0001: Persist orders and reservations in embedded SQLite
 
-**Status:** Accepted on 2026-12-06. It answers SRS Q-03. See [Team decision](#team-decision).
-**Date:** 2026-12-01 (proposed), 2026-12-06 (accepted)
+**Status:** Accepted on 2026-12-06. It answers SRS Q-03. See [Team decision](#team-decision). Amended for the client condition RF-03 ([#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60)); see [Client condition RF-03](#client-condition-rf-03).
+**Date:** 2026-12-01 (proposed), 2026-12-06 (accepted and amended)
 **Proposed by:** Alper Tekin (backend persistence lead)
 **Deciders:** The Scrum Team. Buğra Uzun reviews integration, CI and Docker. Uğur Kurt confirms the restart guarantee with the client.
 **Related:** SR-07, SR-08, SR-12, NFR-02, NFR-04, Q-03, [GDS-09](https://github.com/uzunbugra/grocery-delivery-site/issues/9), [GDS-16](https://github.com/uzunbugra/grocery-delivery-site/issues/16), [ORDERS.md](../ORDERS.md)
@@ -31,7 +31,7 @@ Store all mutable state in **one embedded SQLite database file**, accessed throu
 - Keep the database at `/app/data/grocery.db` in a Docker named volume. Override the path with `DATABASE_PATH`.
 - On the first start with an empty database, create the schema and load the product seed (`products.csv`) and the slot seed. Reset by stopping the service and deleting the file or volume.
 - Track the schema in a `schema_version` table with numbered SQL scripts. During the course, allow only additive changes so that the previous release can still open the file (GDS-16).
-- **Guarantee claimed for SR-12:** committed data survives an ordinary restart and a killed process (`docker kill`). Power-loss durability is not claimed. SQLite can provide it, but we will not verify it on the demo hardware.
+- **Guarantee for SR-12, amended for RF-03:** a placement or cancellation is confirmed to the customer only after its transaction has committed. Every store connection uses WAL with `synchronous=FULL`, so a commit returns only after SQLite has synced the WAL to storage. A confirmed operation therefore survives an ordinary restart and a killed process (`docker kill`), and it survives a power cut **if the storage honours flush requests**. An operation that had not committed when the power failed may be lost, but the customer was never told that it succeeded. The limits and the evidence are in [Client condition RF-03](#client-condition-rf-03).
 
 ## Options considered
 
@@ -111,7 +111,7 @@ The store stays behind `ReservationStore`, and the same contention tests run aga
 
 **Revisit if:**
 - more than one service instance is needed,
-- the client asks for power-loss guarantees,
+- the deployment storage cannot honour flush requests, or the Product Owner and client do not accept the RF-03 evidence (see [Client condition RF-03](#client-condition-rf-03)),
 - the course requires a client/server database.
 
 **Docs to update:**
@@ -128,11 +128,36 @@ The decision was requested on [#9](https://github.com/uzunbugra/grocery-delivery
 | --- | --- | --- |
 | Buğra Uzun | Integration, CI and Docker | ["Agree" on #9](https://github.com/uzunbugra/grocery-delivery-site/issues/9#issuecomment-7461373749) |
 | Selim Kara | Architecture | ["Agree" on #9](https://github.com/uzunbugra/grocery-delivery-site/issues/9#issuecomment-7462632512) |
-| Uğur Kurt | Client contact for the restart guarantee | Agreed (reported to Alper on 6 December). To be added on #9 together with the client confirmation. |
+| Uğur Kurt | Product Owner, client contact for the restart guarantee | [Approved #29 as Product Owner, including this ADR](https://github.com/uzunbugra/grocery-delivery-site/pull/29#pullrequestreview-6212913702). He then recorded the client's answer as RF-03 in [#59](https://github.com/uzunbugra/grocery-delivery-site/pull/59), which amends the guarantee. |
 | Yusuf Eren | Team member | Agreed (reported to Alper on 6 December). To be added on #9. |
 | Alper Tekin | Proposer | Proposed this ADR. |
 
 Buğra and Selim both set one condition, which this ADR adopts: the killed-process guarantee is the **agreed target** for SR-12. The CI volume check (database file and marker survive replacement) and the domain-level `docker kill` run in the [GDS-16 rehearsal](https://github.com/uzunbugra/grocery-delivery-site/issues/16) are preliminary evidence. The guarantee counts as verified once a recorded run places an order over HTTP, kills or replaces the container, and reads back the order, stock and slot usage (action item 6).
+
+## Client condition RF-03
+
+The Product Owner asked the client whether the original guarantee was acceptable: confirmed orders, stock and slot usage survive a restart or an unexpected shutdown, but not necessarily a power cut. The client approved it on one condition, recorded as RF-03 in `docs/STAKEHOLDERS.md` ([#59](https://github.com/uzunbugra/grocery-delivery-site/pull/59)): losing an operation in a power cut is acceptable only while it has not been confirmed to the customer. Once the customer has seen "Your order is confirmed" or "Your order is cancelled", the order status, stock and slot usage must still reflect that operation after a power cut. The original text listed this request as a reason to revisit the decision. The decision itself still stands, and only the guarantee changes, as shown in [Decision](#decision).
+
+**Why SQLite already meets it.**
+1. In WAL mode with `synchronous=FULL`, SQLite syncs the WAL on every commit before the commit returns.
+2. `SqliteReservationStore.inTransaction` returns only after `commit()` has returned.
+3. The HTTP handlers send the confirmation only after placement or cancellation returns: `201` for `POST /api/orders` on [#58](https://github.com/uzunbugra/grocery-delivery-site/pull/58) and `200` for cancellation on [#56](https://github.com/uzunbugra/grocery-delivery-site/pull/56).
+
+So no code change is needed. The confirmation boundary in RF-03 is the commit boundary.
+
+**Limits.**
+- The guarantee holds only if the storage really writes data when SQLite asks it to flush. A disk with a volatile write cache, or a virtual disk whose host ignores flushes, can lose a synced commit. Docker Desktop on Windows and macOS stores volumes in a Linux virtual machine, so a power cut on the host depends on the host passing flushes through to the physical disk.
+- We do not run a physical power-cut test. Neither the CI volume check nor the `docker kill` runs show that a commit reached the disk; they show that it reached the operating system.
+
+**Evidence.**
+
+| Level | What it shows | Where |
+| --- | --- | --- |
+| Configuration | Every store connection, for writes and reads, runs with `journal_mode=wal` and `synchronous=2` (FULL). With `synchronous=NORMAL` the test fails. | `SqliteReservationStoreTest.everyConnectionSyncsCommitsToStorage` |
+| Commit before return | Straight after placement returns, another connection sees the order, the stock and the slot usage. | `SqliteReservationStoreTest.aPlacedOrderIsCommittedBeforePlacementReturns` |
+| Restart and killed process | Committed data survives reopening the file, container replacement and `docker kill`. | Restart tests, CI volume check, GDS-16 rehearsal 1 on [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16) |
+| Confirmation boundary over HTTP | The response is sent after the commit. A recorded run that places and cancels over HTTP, kills the container and reads back the order status, stock and slot usage is still to do. | [#58](https://github.com/uzunbugra/grocery-delivery-site/pull/58), [#56](https://github.com/uzunbugra/grocery-delivery-site/pull/56), action item 8 |
+| Power cut | Not tested physically. The claim rests on the configuration, the ordering and storage that honours flushes. | To be accepted by the Product Owner, action item 8 |
 
 ## Action items
 
@@ -143,3 +168,4 @@ Buğra and Selim both set one condition, which this ADR adopts: the killed-proce
 5. [x] Dockerfile: create `/app/data` owned by 10001 and declare a volume. In CI, add a restart check to the test deployment: place data, restart the container and verify the data. Owner: Alper with Buğra's review. *Done:* the main deployment and a new branch/PR job replace the container on the same volume and check the database file. Placing an order first waits for the HTTP route.
 6. [ ] Wire the store into `App` and make `/api/products` `inStock` read live stock. Do this after the API schema is agreed with GDS-11 (Q-02). Owners: Alper and Yusuf. *Partly done:* the service opens the store, and `/api/products` and `/api/cart/validate` read live stock. The placement route still waits for Q-02.
 7. [ ] GDS-16: document backup, restore and rollback with the database file, and verify that the previous image opens the newer file. Owners: Buğra and Alper.
+8. [ ] RF-03 ([#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60)): once the HTTP placement and cancellation routes are on `main`, record a run that places and cancels an order, kills the container and reads back the order status, stock and slot usage. Ask the Product Owner to accept the verification gap for a physical power cut before the guarantee is shown to the client as met. Owner: Alper.
