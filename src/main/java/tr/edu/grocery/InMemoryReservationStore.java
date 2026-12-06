@@ -114,6 +114,15 @@ public final class InMemoryReservationStore implements ReservationStore {
         }
 
         @Override
+        public void restoreStock(String productId, int quantity) {
+            Integer available = stock.get(productId);
+            if (available == null || quantity < 1 || available > Integer.MAX_VALUE - quantity) {
+                throw new IllegalStateException("Cannot restore stock for " + productId);
+            }
+            stock.put(productId, available + quantity);
+        }
+
+        @Override
         public Optional<DeliverySlot> slot(String slotId) {
             return Optional.ofNullable(slots.get(slotId));
         }
@@ -131,6 +140,33 @@ public final class InMemoryReservationStore implements ReservationStore {
                 throw new IllegalStateException("Slot " + slotId + " is full");
             }
             usage.put(slotId, used + 1);
+        }
+
+        @Override
+        public void releaseSlot(String slotId) {
+            int used = slotUsage(slotId);
+            if (used == 0) {
+                throw new IllegalStateException("No reservation to release for slot " + slotId);
+            }
+            if (used == 1) {
+                usage.remove(slotId);
+            } else {
+                usage.put(slotId, used - 1);
+            }
+        }
+
+        @Override
+        public Optional<Order> findOrder(String reference) {
+            return Optional.ofNullable(orders.get(reference));
+        }
+
+        @Override
+        public void markCancelled(String reference) {
+            Order order = orders.get(reference);
+            if (order == null || order.status() != Order.Status.PLACED) {
+                throw new IllegalStateException("Order is not placed: " + reference);
+            }
+            orders.put(reference, order.asCancelled());
         }
 
         @Override
