@@ -11,11 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.ToIntFunction;
+import java.util.function.Consumer;
 
 /**
  * Bookable delivery windows (SRS A3, SR-06): one-hour windows from 10:00 to 20:00 in
  * Europe/Istanbul for today and the next 2 days, starting at least one hour after now.
- * Capacity is 4 active orders per window, the same for every window.
+ * CR-02: capacity is 3 for 17:00–20:00, otherwise 4 active orders per window.
  */
 final class SlotSchedule {
     static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
@@ -23,7 +24,8 @@ final class SlotSchedule {
     static final int LAST_HOUR = 20;
     static final int BOOKING_DAYS = 3;
     static final Duration LEAD_TIME = Duration.ofHours(1);
-    static final int CAPACITY = 4;
+    static final int DAY_CAPACITY = 4;
+    static final int EVENING_CAPACITY = 3;
 
     private static final DateTimeFormatter ID_DATE = DateTimeFormatter.BASIC_ISO_DATE;
     private static final DateTimeFormatter API_TIME = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -34,12 +36,19 @@ final class SlotSchedule {
 
     private final Clock clock;
     private final ToIntFunction<String> usage;
+    private final Consumer<List<DeliverySlot>> synchronize;
 
     /**
      * @param usage active orders per slot ID; until placement (GDS-09) is integrated this is the
      *              reservation store's slot usage, or 0 for every slot.
      */
     SlotSchedule(Clock clock, ToIntFunction<String> usage) {
+        this(clock, usage, slots -> { });
+    }
+
+    /** Persist the offered windows before reading their current usage. */
+    SlotSchedule(Clock clock, ToIntFunction<String> usage, Consumer<List<DeliverySlot>> synchronize) {
+        this.synchronize = Objects.requireNonNull(synchronize, "synchronize");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.usage = Objects.requireNonNull(usage, "usage");
     }
@@ -60,7 +69,8 @@ final class SlotSchedule {
             for (int hour = FIRST_HOUR; hour < LAST_HOUR; hour++) {
                 Instant start = date.atTime(hour, 0).atZone(ZONE).toInstant();
                 if (!start.isBefore(earliestStart)) {
-                    slots.add(new DeliverySlot(slotId(date, hour), start, start.plus(Duration.ofHours(1)), CAPACITY));
+                    slots.add(new DeliverySlot(slotId(date, hour), start, start.plus(Duration.ofHours(1)),
+                            hour >= 17 ? EVENING_CAPACITY : DAY_CAPACITY));
                 }
             }
         }
@@ -70,7 +80,9 @@ final class SlotSchedule {
     /** Bookable windows with availability; a window is full once its usage reaches capacity. */
     List<Offer> offers() {
         List<Offer> offers = new ArrayList<>();
-        for (DeliverySlot slot : bookableWindows()) {
+        List<DeliverySlot> windows = bookableWindows();
+        synchronize.accept(windows);
+        for (DeliverySlot slot : windows) {
             offers.add(new Offer(slot, usage.applyAsInt(slot.slotId()) < slot.capacity()));
         }
         return offers;
