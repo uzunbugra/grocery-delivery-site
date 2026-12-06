@@ -812,7 +812,7 @@
           return el;
         }
 
-        // onChange(username or null) runs when the signed-in customer changes (#61).
+        // onChange(username or null, previous username) runs when the signed-in customer changes (#61).
         function createSessionControls(doc, fetchFn, onChange) {
           var form = doc.getElementById('session-form');
           var user = doc.getElementById('session-username');
@@ -829,7 +829,7 @@
             known = username || null;
             // The first GET only sets the starting point; the page loads orders on its own.
             var changed = previous === undefined ? method !== 'GET' : previous !== known;
-            if (changed && onChange) onChange(known);
+            if (changed && onChange) onChange(known, previous);
           }
 
           function renderCustomer(username) {
@@ -895,7 +895,9 @@
           var opts = options || {};
           var doc = opts.document || root.document;
           var fetchFn = opts.fetchImpl || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
-          var loadSession = createSessionControls(doc, fetchFn, function (username) {
+          var loadSession = createSessionControls(doc, fetchFn, function (username, previous) {
+            // Details typed before the first sign-in belong to the same person, so they stay.
+            if (previous) resetCheckoutForSession();
             handleSessionChange(username);
           });
           var appRoot = doc.getElementById('app');
@@ -2187,14 +2189,29 @@
           // ---- GDS-11: Checkout submission and stale-availability recovery ----
           // Contract: docs/ORDERS_API.md. Rules: SR-08, SR-09, SR-13, SR-15, UI-02, Q-04.
 
-          var checkoutState = {
-            status: 'idle',
-            message: '',
-            order: null,
-            submittedAddress: '',
-            submittedPhone: '',
-            fieldErrors: { deliveryAddress: null, deliveryPhone: null }
-          };
+          function idleCheckoutState() {
+            return {
+              status: 'idle',
+              message: '',
+              order: null,
+              submittedAddress: '',
+              submittedPhone: '',
+              fieldErrors: { deliveryAddress: null, deliveryPhone: null }
+            };
+          }
+
+          var checkoutState = idleCheckoutState();
+          // Bumped when a customer's session ends, so a late placement answer is dropped.
+          var checkoutSession = 0;
+
+          // The confirmation and the form hold the previous customer's address and phone (SR-14, SR-15).
+          function resetCheckoutForSession() {
+            checkoutSession += 1;
+            checkoutState = idleCheckoutState();
+            if (deliveryAddressInput) deliveryAddressInput.value = '';
+            if (deliveryPhoneInput) deliveryPhoneInput.value = '';
+            renderCheckout();
+          }
 
           function setContactFieldError(inputEl, errEl, errId, message) {
             if (inputEl) {
@@ -2474,6 +2491,7 @@
               return { productId: item.productId, quantity: item.quantity };
             });
             var submittedSlotId = slotId;
+            var submittedSession = checkoutSession;
 
             checkoutState.status = 'pending';
             checkoutState.message = '';
@@ -2505,6 +2523,9 @@
             } catch (networkError) {
               response = null;
             }
+
+            // The new customer must not see this answer. The order itself is in its owner's My orders.
+            if (submittedSession !== checkoutSession) return;
 
             if (response && response.ok) {
               var committed = normalizeOrder(body);
