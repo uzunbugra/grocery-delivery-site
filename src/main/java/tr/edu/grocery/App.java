@@ -22,8 +22,8 @@ public final class App {
         int port = Integer.parseInt(env.getOrDefault("PORT", "8080"));
         Catalogue catalogue = Catalogue.fromEnvironment(env);
         Path database = databasePath(env);
-        ReservationStore store = SqliteReservationStore.open(database, catalogue, List.of());
-        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port), catalogue, store);
+        SqliteReservationStore store = SqliteReservationStore.open(database, catalogue, List.of());
+        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port), catalogue, store, Clock.systemUTC());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(1)));
         server.start();
         System.out.println("Using database " + database.toAbsolutePath());
@@ -61,6 +61,15 @@ public final class App {
                                    Clock clock) throws IOException {
         return createServer(address, catalogue, store, clock,
                 new SlotSchedule(clock, store::slotUsage));
+    }
+
+    /** Production schedule seeds rolling windows and reconciles CR-02 before advertising them. */
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue,
+            SqliteReservationStore store, Clock clock) throws IOException {
+        SlotSchedule slots = new SlotSchedule(clock, store::slotUsage, store::synchronizeSlots);
+        // Fail startup rather than advertise capacity inconsistent with existing reservations.
+        slots.offers();
+        return createServer(address, catalogue, store, clock, slots);
     }
 
     private static HttpServer createServer(InetSocketAddress address, Catalogue catalogue,
