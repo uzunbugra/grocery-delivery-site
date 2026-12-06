@@ -42,7 +42,7 @@ public final class App {
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, () -> catalogue, null, Clock.systemUTC());
+        return createServer(address, catalogue, null, Clock.systemUTC());
     }
 
     /** With a store: every request sees the committed stock (ADR-0001). */
@@ -53,11 +53,8 @@ public final class App {
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store,
                                    Clock clock) throws IOException {
-        return createServer(address, () -> catalogue.withStock(store.stockLevels()), store, clock);
-    }
-
-    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue,
-                                           ReservationStore store, Clock clock) throws IOException {
+        Supplier<Catalogue> currentCatalogue = store == null
+                ? () -> catalogue : () -> catalogue.withStock(store.stockLevels());
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
             if (input == null) {
@@ -67,11 +64,11 @@ public final class App {
         }
 
         HttpServer server = HttpServer.create(address, 0);
-        server.createContext("/api/cart/validate", new CartApi(catalogue));
+        server.createContext("/api/cart/validate", new CartApi(currentCatalogue));
         var sessionApi = new SessionApi(new CustomerSessions(clock));
         server.createContext(SessionApi.PATH, sessionApi);
         if (store != null) {
-            server.createContext(OrdersApi.PATH, new OrdersApi(store, sessionApi, clock));
+            server.createContext(OrdersApi.PATH, new OrdersApi(store, sessionApi, new OrderPlacement(catalogue, store, clock), clock));
         }
         server.createContext("/", exchange -> {
             try (exchange) {
@@ -85,7 +82,7 @@ public final class App {
                     case "/health" -> respond(exchange, 200, "application/json",
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
-                            catalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
+                            currentCatalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
                     default -> exchange.sendResponseHeaders(404, -1);
                 }
             }

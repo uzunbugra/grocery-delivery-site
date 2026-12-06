@@ -204,6 +204,27 @@ class OrdersApiTest {
     }
 
     @Test
+    void placedOrderAndReservationsSurviveServerRestart() throws Exception {
+        String originalCookie = signInAsAda();
+        var response = place(originalCookie, VALID_PLACEMENT);
+        assertEquals(201, response.statusCode());
+        String path = response.headers().firstValue("Location").orElseThrow();
+
+        server.stop(0);
+        store = SqliteReservationStore.open(data.resolve("orders.db"), CATALOGUE, List.of());
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), CATALOGUE, store,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        server.start();
+
+        assertEquals(401, send(request(path).header("Cookie", originalCookie).GET()).statusCode());
+        var detail = send(request(path).header("Cookie", signInAsAda()).GET());
+        assertEquals(200, detail.statusCode());
+        assertEquals(response.body(), detail.body());
+        assertEquals(17, store.availableStock("P3"));
+        assertEquals(3, store.slotUsage(FUTURE.slotId()));
+    }
+
+    @Test
     void placementReportsProductAndSlotProblemsWithoutChangingReservations() throws Exception {
         var before = store.snapshot();
         String cookie = signInAsAda();
