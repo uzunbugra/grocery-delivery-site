@@ -7,29 +7,59 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class App {
     private App() {
     }
 
     public static void main(String[] args) throws IOException {
-        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port));
+        Map<String, String> env = System.getenv();
+        int port = Integer.parseInt(env.getOrDefault("PORT", "8080"));
+        Catalogue catalogue = Catalogue.fromEnvironment(env);
+        Path database = databasePath(env);
+        ReservationStore store = SqliteReservationStore.open(database, catalogue, List.of());
+        HttpServer server = createServer(new InetSocketAddress("0.0.0.0", port), catalogue, store);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(1)));
         server.start();
+        System.out.println("Using database " + database.toAbsolutePath());
         System.out.println("Listening on port " + server.getAddress().getPort());
     }
 
+    /** {@code DATABASE_PATH}, or {@code data/grocery.db} relative to the working directory. */
+    static Path databasePath(Map<String, String> env) {
+        String configured = env.get("DATABASE_PATH");
+        return configured == null || configured.isBlank() ? Path.of("data", "grocery.db") : Path.of(configured);
+    }
+
+    /** Without a store: availability comes from the seed. Used by tests that need no database. */
     static HttpServer createServer(InetSocketAddress address) throws IOException {
         return createServer(address, Catalogue.fromEnvironment(System.getenv()));
     }
 
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue) throws IOException {
-        return createServer(address, catalogue, new SlotSchedule(java.time.Clock.systemUTC(), slotId -> 0));
+        return createServer(address, () -> catalogue, new SlotSchedule(Clock.systemUTC(), slotId -> 0));
     }
 
+    /** With a fixed slot schedule. Used by slot tests that control the clock and usage. */
     static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, SlotSchedule slots)
+            throws IOException {
+        return createServer(address, () -> catalogue, slots);
+    }
+
+    /** With a store: every request sees the committed stock and slot usage (ADR-0001). */
+    static HttpServer createServer(InetSocketAddress address, Catalogue catalogue, ReservationStore store)
+            throws IOException {
+        return createServer(address, () -> catalogue.withStock(store.stockLevels()),
+                new SlotSchedule(Clock.systemUTC(), store::slotUsage));
+    }
+
+    private static HttpServer createServer(InetSocketAddress address, Supplier<Catalogue> catalogue,
+            SlotSchedule slots)
             throws IOException {
         byte[] page;
         try (InputStream input = App.class.getResourceAsStream("/web/index.html")) {
@@ -55,7 +85,7 @@ public final class App {
                     case "/health" -> respond(exchange, 200, "application/json",
                             "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     case "/api/products" -> respond(exchange, 200, "application/json; charset=utf-8",
-                            catalogue.toJson().getBytes(StandardCharsets.UTF_8));
+                            catalogue.get().toJson().getBytes(StandardCharsets.UTF_8));
                     case "/api/slots" -> {
                         // Availability changes with time and orders, so it is never cached.
                         exchange.getResponseHeaders().set("Cache-Control", "no-store");
