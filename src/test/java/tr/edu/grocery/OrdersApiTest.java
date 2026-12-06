@@ -32,7 +32,8 @@ class OrdersApiTest {
     @BeforeEach
     void start() throws Exception {
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        store = SqliteReservationStore.open(data.resolve("orders.db"), CATALOGUE, List.of(FUTURE));
+        var slot = new DeliverySlot(FUTURE.slotId(), FUTURE.start(), FUTURE.end(), 3);
+        store = SqliteReservationStore.open(data.resolve("orders.db"), CATALOGUE, List.of(slot));
         var placement = new OrderPlacement(CATALOGUE, store, clock);
         var cart = List.of(new CartLine("P3", 1));
         ada = assertInstanceOf(PlacementResult.Placed.class,
@@ -125,6 +126,46 @@ class OrdersApiTest {
         assertEquals(409, response.statusCode());
         assertTrue(response.body().contains("CANCELLATION_NOT_ALLOWED"));
         assertEquals(before, store.snapshot());
+    }
+
+    @Test
+    void listsTheNewestOrderFirstWithoutIncludingOtherCustomers() throws Exception {
+        var placement = new OrderPlacement(CATALOGUE, store, Clock.fixed(NOW, ZoneOffset.UTC));
+        var newest = assertInstanceOf(PlacementResult.Placed.class,
+                placement.place("customer-ada", List.of(new CartLine("P3", 1)), FUTURE.slotId(), CONTACT)).order();
+        var response = send(request("/api/orders").header("Cookie", signInAsAda()).GET());
+
+        assertEquals(200, response.statusCode());
+        var orders = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("orders");
+        assertEquals(2, orders.size());
+        // The database counter orders references even for orders created in the same millisecond.
+        assertEquals(newest.reference(), orders.get(0).getAsJsonObject().get("reference").getAsString());
+        assertEquals(ada.reference(), orders.get(1).getAsJsonObject().get("reference").getAsString());
+    }
+
+    @Test
+    void reconstructsTheEndOfALegacyOrderAndIncludesTheExactEndBoundary() throws Exception {
+        Order legacy = store.inTransaction(tx -> {
+            tx.reserveStock("P3", 1);
+            tx.reserveSlot(FUTURE.slotId());
+            var order = new Order(tx.nextReference(), "customer-ada", FUTURE.slotId(), FUTURE.start(),
+                    null, null, null, ada.lines(), ada.totalMinor(), ada.currency(), Order.Status.PLACED);
+            tx.saveOrder(order);
+            return order;
+        });
+        server.stop(0);
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), CATALOGUE, store,
+                Clock.fixed(FUTURE.end(), ZoneOffset.UTC));
+        server.start();
+
+        var response = send(request(path(legacy)).header("Cookie", signInAsAda()).GET());
+
+        assertEquals(200, response.statusCode());
+        var order = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertTrue(order.get("createdAt").isJsonNull());
+        assertEquals("2026-12-10T14:00:00+03:00", order.getAsJsonObject("slot").get("end").getAsString());
+        assertTrue(order.get("deliveryWindowEnded").getAsBoolean());
+        assertFalse(order.get("canCancel").getAsBoolean());
     }
 
     private String signInAsAda() throws Exception {
