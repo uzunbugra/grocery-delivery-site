@@ -204,6 +204,35 @@ class OrdersApiTest {
     }
 
     @Test
+    void placementEnforcesTheFiveUnitLimitBeforeReserving() throws Exception {
+        String cookie = signInAsAda();
+        var before = store.snapshot();
+
+        var aboveLimit = place(cookie, VALID_PLACEMENT.replace("\"quantity\":1", "\"quantity\":6"));
+        assertEquals(422, aboveLimit.statusCode());
+        assertEquals("INVALID_QUANTITY", JsonParser.parseString(aboveLimit.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+
+        var duplicateLines = place(cookie, """
+                {"items":[{"productId":"P3","quantity":3},{"productId":"P3","quantity":3}],
+                 "slotId":"S1","deliveryAddress":"Demo address","deliveryPhone":"0000000000"}
+                """);
+        assertEquals(422, duplicateLines.statusCode());
+        assertEquals("INVALID_QUANTITY", JsonParser.parseString(duplicateLines.body())
+                .getAsJsonObject().get("code").getAsString());
+        assertEquals(before, store.snapshot());
+
+        var atLimit = place(cookie, VALID_PLACEMENT.replace("\"quantity\":1", "\"quantity\":5"));
+        assertEquals(201, atLimit.statusCode());
+        var line = JsonParser.parseString(atLimit.body()).getAsJsonObject()
+                .getAsJsonArray("items").get(0).getAsJsonObject();
+        assertEquals(5, line.get("quantity").getAsInt());
+        assertEquals(13, store.availableStock("P3"));
+        assertEquals(3, store.slotUsage(FUTURE.slotId()));
+    }
+
+    @Test
     void placedOrderAndReservationsSurviveServerRestart() throws Exception {
         String originalCookie = signInAsAda();
         var response = place(originalCookie, VALID_PLACEMENT);
