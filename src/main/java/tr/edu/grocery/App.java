@@ -70,6 +70,9 @@ public final class App {
         server.createContext("/api/cart/validate", new CartApi(catalogue));
         var sessionApi = new SessionApi(new CustomerSessions(clock));
         server.createContext(SessionApi.PATH, sessionApi);
+        if (store != null) {
+            server.createContext(OrdersApi.PATH, new OrdersApi(store, sessionApi, clock));
+        }
         server.createContext("/", exchange -> {
             try (exchange) {
                 if (!"GET".equals(exchange.getRequestMethod())) {

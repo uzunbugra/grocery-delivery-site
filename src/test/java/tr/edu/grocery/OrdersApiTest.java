@@ -88,7 +88,12 @@ class OrdersApiTest {
     void cancelsThroughTheSessionAndKeepsCancelledOrdersVisible() throws Exception {
         String cookie = signInAsAda();
         var before = store.snapshot();
-        assertEquals(404, cancel(bora, cookie).statusCode());
+        var other = cancel(bora, cookie);
+        assertEquals(404, other.statusCode());
+        assertEquals(other.body(), cancel(ada, null).body());
+        var unknown = send(request("/api/orders/ORD-999999/cancel").header("Cookie", cookie)
+                .POST(HttpRequest.BodyPublishers.noBody()));
+        assertEquals(other.body(), unknown.body());
         assertEquals(before, store.snapshot());
 
         var cancelled = cancel(ada, cookie);
@@ -104,6 +109,22 @@ class OrdersApiTest {
         var list = send(request("/api/orders").header("Cookie", cookie).GET());
         assertTrue(list.body().contains("CANCELLED"));
         assertFalse(list.body().contains(bora.reference()));
+    }
+
+    @Test
+    void rejectsAnOwnersLateCancellationWithoutChangingReservations() throws Exception {
+        server.stop(0);
+        server = App.createServer(new InetSocketAddress("127.0.0.1", 0), CATALOGUE, store,
+                Clock.fixed(NOW.plusSeconds(1), ZoneOffset.UTC));
+        server.start();
+        String cookie = signInAsAda();
+        var before = store.snapshot();
+
+        var response = cancel(ada, cookie);
+
+        assertEquals(409, response.statusCode());
+        assertTrue(response.body().contains("CANCELLATION_NOT_ALLOWED"));
+        assertEquals(before, store.snapshot());
     }
 
     private String signInAsAda() throws Exception {

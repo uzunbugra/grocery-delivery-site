@@ -163,6 +163,11 @@ public final class SqliteReservationStore implements ReservationStore {
     }
 
     @Override
+    public List<Order> ordersForOwner(String ownerId) {
+        return read(tx -> tx.ordersForOwner(ownerId));
+    }
+
+    @Override
     public Map<String, Integer> stockLevels() {
         return read(sql -> Map.copyOf(sql.query("SELECT product_id, available FROM product_stock",
                 SqlTransaction::toIntMap)));
@@ -355,6 +360,17 @@ public final class SqliteReservationStore implements ReservationStore {
         /** Null for an order saved by schema version 1, which had no contact columns. */
         private static DeliveryContact contact(String address, String phone) {
             return address == null && phone == null ? null : new DeliveryContact(address, phone);
+        }
+
+        List<Order> ordersForOwner(String ownerId) {
+            List<String> references = query("SELECT reference FROM customer_order WHERE owner_id = ?", rows -> {
+                List<String> result = new ArrayList<>();
+                while (rows.next()) {
+                    result.add(rows.getString(1));
+                }
+                return result;
+            }, ownerId);
+            return references.stream().map(reference -> findOrder(reference).orElseThrow()).toList();
         }
 
         Snapshot snapshot() {

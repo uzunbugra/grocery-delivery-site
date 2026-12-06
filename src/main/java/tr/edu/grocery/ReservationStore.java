@@ -1,5 +1,6 @@
 package tr.edu.grocery;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -23,6 +24,8 @@ public interface ReservationStore {
     int slotUsage(String slotId);
 
     Optional<Order> findOrder(String reference);
+
+    List<Order> ordersForOwner(String ownerId);
 
     Snapshot snapshot();
 

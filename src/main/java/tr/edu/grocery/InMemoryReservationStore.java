@@ -55,6 +55,11 @@ public final class InMemoryReservationStore implements ReservationStore {
     }
 
     @Override
+    public List<Order> ordersForOwner(String ownerId) {
+        return read(() -> orders.values().stream().filter(order -> order.ownerId().equals(ownerId)).toList());
+    }
+
+    @Override
     public Map<String, Integer> stockLevels() {
         return read(() -> Map.copyOf(stock));
     }
