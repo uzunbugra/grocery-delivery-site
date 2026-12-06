@@ -1,6 +1,6 @@
 # Sprint 2 progress report (week three) — GDS-13
 
-**Status: first snapshot 2026-12-03, before Sprint 2 started (7 December); sections 2–4 updated 2026-12-07.** Section 1 still describes 2026-12-03. The week-three report is due in Sprint 2, week 1 (7–13 December). This snapshot records the state the sprint starts from. Update section 5 at the end of week three with the results actually measured then. No measurement, review or client feedback below is claimed beyond the linked evidence.
+**Status: first snapshot 2026-12-03, before Sprint 2 started (7 December); sections 1–4 updated 2026-12-07.** The week-three report is due in Sprint 2, week 1 (7–13 December). This snapshot records the state the sprint starts from. Update section 5 at the end of week three with the results actually measured then. No measurement, review or client feedback below is claimed beyond the linked evidence.
 
 Prepared by Uğur Kurt (Product Owner). Work item: [GDS-13 #13](https://github.com/uzunbugra/grocery-delivery-site/issues/13). Sprint Goal ([SCRUM.md](SCRUM.md)): place and cancel an order while preserving stock and slot limits when requests compete.
 
@@ -9,7 +9,7 @@ Prepared by Uğur Kurt (Product Owner). Work item: [GDS-13 #13](https://github.c
 | Change | Status | Record |
 | --- | --- | --- |
 | CR-01: limit 10 → 5 (changes the backend rule shipped in #28) | Implemented: backend #34, cart #22, validation message #33, all merged | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-01-per-product-limit-10--5) |
-| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40)) | Accepted on 2026-12-03 with the client's written approval and reason (STAKEHOLDERS 9.3); planned in GDS-14 (#14). | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
+| CR-02: evening windows 17:00–20:00 take 3 orders ([#40](https://github.com/uzunbugra/grocery-delivery-site/issues/40), closed) | Accepted on 2026-12-03 with the client's written approval and reason (STAKEHOLDERS 9.3). Implemented in [#62](https://github.com/uzunbugra/grocery-delivery-site/pull/62), merged on 2026-12-07, with SRS v0.5. GDS-14 ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14)) stays open for the deployed cancel-to-reopen check and the review records. | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md#cr-02-evening-delivery-windows-take-3-orders) |
 
 Client clarifications that do not change an existing rule (weekly questions, 2026-12-03, [STAKEHOLDERS.md section 9.1](STAKEHOLDERS.md#91-weekly-questions)):
 
@@ -21,7 +21,11 @@ Both refine the GDS-12 acceptance criterion "the order page reflects completion 
 Client review of SRS v0.4 (revision `a353194`, 2026-12-03, [STAKEHOLDERS.md section 9.2](STAKEHOLDERS.md#92-client-review-of-srs-v04)): approved with two clarifications.
 
 - **RF-01** confirms SR-13: if the chosen window fills before confirmation, no order is created and the customer chooses another window.
-- **RF-02** confirms [#36](https://github.com/uzunbugra/grocery-delivery-site/issues/36), which was found from interview Q12 during the review of #32: cancellation is also allowed exactly 1 hour before slot start. SRS v0.4 (A4, SR-10, SR-11, F-02, SM-01, IM-02, SC-03, V-06) rejects at that boundary and must allow it. The policy in #25 still uses slot start as the cutoff. It already allows cancelling exactly 1 hour before, but it also allows cancelling during the last hour before slot start, which must be rejected.
+- **RF-02** confirms [#36](https://github.com/uzunbugra/grocery-delivery-site/issues/36), which was found from interview Q12 during the review of #32: cancellation is also allowed exactly 1 hour before slot start. On 2026-12-03, SRS v0.4 rejected at that boundary and the policy in #25 still used slot start as the cutoff. **Now implemented:** #25 (merged 2026-12-06) enforces the inclusive cutoff, slot start − 1 h, and #36 is closed. The SRS says "at or before the cutoff" (SR-10, V-06). The cancellation routes (#52, #56) and My orders (#50) use the same rule.
+
+Client condition on the persistence guarantee (2026-12-06, [STAKEHOLDERS.md section 9.4](STAKEHOLDERS.md#94-persistence-guarantee-adr-0001), [#59](https://github.com/uzunbugra/grocery-delivery-site/pull/59)):
+
+- **RF-03:** a placement or cancellation already confirmed to the customer must still be reflected in order status, stock and slot usage after a power cut. ADR-0001 and SR-12 were revised in [#63](https://github.com/uzunbugra/grocery-delivery-site/pull/63). The recorded evidence and the Product Owner's decision on the power-cut gap are still open in [#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60) (section 4).
 
 ## 2. Integration status of Sprint 2 work
 
