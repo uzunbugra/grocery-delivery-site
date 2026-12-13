@@ -1,0 +1,72 @@
+{
+  "requirement": "NFR-01",
+  "config": {
+    "baseUrl": "http://127.0.0.1:8080",
+    "requests": 1000,
+    "concurrency": 10,
+    "warmup": 50,
+    "p95LimitMs": 500,
+    "timeoutMs": 10000,
+    "out": "C:/Users/tekin/AppData/Local/Temp/claude/s/628885905444/scratchpad/nfr/58c3935-r2",
+    "container": "grocery-nfr01",
+    "expectedProducts": 100
+  },
+  "environment": {
+    "startedAt": "2026-12-13T11:41:07.247Z",
+    "node": "v22.19.0",
+    "platform": "Windows_NT 10.0.26300 (x64)",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz x12",
+    "memoryGb": 15.8,
+    "gitCommit": "58c3935f606cf2c714b659a1fd5afef8d61f19e0",
+    "dockerServer": "29.2.1",
+    "container": "grocery-nfr01",
+    "image": "grocery-delivery:58c3935",
+    "imageRevision": null,
+    "finishedAt": "2026-12-13T11:41:14.007Z"
+  },
+  "catalogueProducts": 100,
+  "operations": [
+    {
+      "operation": "catalogue",
+      "requests": 1000,
+      "ok": 1000,
+      "businessRejections": 0,
+      "businessRejectionCodes": {},
+      "serverErrors": 0,
+      "unexpected": 0,
+      "latencyMs": {
+        "min": 2.01,
+        "p50": 10.09,
+        "p95": 19.43,
+        "p99": 25.71,
+        "max": 30.47,
+        "mean": 10.71
+      },
+      "p95LimitMs": 500,
+      "pass": true
+    },
+    {
+      "operation": "cart_validation",
+      "requests": 1000,
+      "ok": 800,
+      "businessRejections": 200,
+      "businessRejectionCodes": {
+        "INSUFFICIENT_STOCK": 100,
+        "INVALID_QUANTITY": 100
+      },
+      "serverErrors": 0,
+      "unexpected": 0,
+      "latencyMs": {
+        "min": 1.61,
+        "p50": 49.96,
+        "p95": 51.75,
+        "p99": 60.38,
+        "max": 71.85,
+        "mean": 47.28
+      },
+      "p95LimitMs": 500,
+      "pass": true
+    }
+  ],
+  "pass": true
+}
