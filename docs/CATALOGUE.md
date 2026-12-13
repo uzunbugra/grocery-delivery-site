@@ -93,3 +93,15 @@ including absence of exact stock counts. The SQLite regression starts with the
 original 20 products, reserves existing stock, reopens with all 100, checks that
 old stock/orders/slot usage remain intact and new stocks are seeded, then checks
 that a second reopen is idempotent. No database reset is required.
+
+Browser check (Safari, packaged JAR, isolated SQLite, 2026-12-13): the page
+announced “Catalogue loaded with 100 products”; P100 was shown as out of stock
+with its Add control disabled. Added P01 and, using browser Find to reach the end
+of the list, P99. Both appeared in the cart; Check cart returned “Your cart is
+valid. Total: 90.50 TRY.” The existing page layout and controls support the larger
+list without a frontend change. No claim of a full accessibility audit is made.
+
+The NFR-01 benchmark fixture is deliberately retained: its fixed valid-cart mix
+requires P100 in stock whereas the packaged seed includes it as an out-of-stock
+example. This keeps previous measurements reproducible. Updated script fixture
+compatibility checks passed: `node --test scripts/tests/*.test.mjs` — 14/14.
