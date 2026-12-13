@@ -1,6 +1,6 @@
 # Catalogue API and seed data (GDS-04)
 
-Requirements: SR-01 and UR-01 in the proposed SRS (PR #21), assumptions A1, A6 and A8. Issue: [GDS-04](https://github.com/uzunbugra/grocery-delivery-site/issues/4).
+Requirements: SR-01, UR-01 and assumptions A1, A6 and A8 in [SRS.md](SRS.md). Issue: [GDS-04](https://github.com/uzunbugra/grocery-delivery-site/issues/4).
 
 ## `GET /api/products`
 
@@ -33,7 +33,7 @@ An empty catalogue returns `{"currency":"TRY","products":[]}` with status 200. O
 
 ## Seed data
 
-The packaged seed is [`src/main/resources/seed/products.csv`](../src/main/resources/seed/products.csv). It contains 20 synthetic products, `P01` to `P20`. `P10` and `P18` are out of stock. `P15` has one unit, which is useful for the GDS-09 last-unit contention test. The rows have this format:
+The packaged seed is [`src/main/resources/seed/products.csv`](../src/main/resources/seed/products.csv). It contains 100 synthetic products, `P01` to `P100`, covering bakery, dairy and eggs, fruit and vegetables, staples, drinks and cleaning. The original P01–P20 rows are unchanged; P21–P100 extend the seed (#69). Categories group the CSV comments; the public product schema is unchanged. `P10`, `P18`, `P40`, `P60`, `P80` and `P100` are seeded out of stock. `P15` has one unit, which is useful for the GDS-09 last-unit contention test. The rows have this format:
 
 ```text
 productId,name,unitPriceMinor,availableStock
@@ -70,8 +70,26 @@ The seed is loaded into the SQLite database the first time the service starts (G
 
 On later starts, products that are new in the seed are added with their seeded stock. Changing the price or name of an existing product takes effect on the next start, because prices and names are always read from the seed. Changing the stock of an existing product in the seed has no effect until the database is reset.
 
-## Assumptions to confirm
+## Seed scope
 
-- The currency is TRY. A8 says the currency still needs confirmation with the client.
-- The seed has 20 products, matching A1.
-- Prices and stock values are synthetic.
+- The currency is TRY (client interview Q8, SRS A8).
+- The packaged seed has exactly 100 products in the six client-requested groups (interview Q1, SRS A1).
+- Prices and stock values are synthetic; they are demo data, not current retail prices.
+
+## #69 verification — 2026-12-13
+
+The default seed now has exactly 100 unique, deterministic IDs in numeric order.
+The existing P01–P20 rows (names, prices and stock) are preserved, including the
+P10/P18 out-of-stock cases and the P15 last-unit fixture. New synthetic products
+P21–P100 cover the six groups in SRS A1; no category field, parser change or new
+dependency is needed. Prices are illustrative TRY minor units.
+
+Executed with Java 21: `mvn -q clean verify` — 923 testcase elements, no failures,
+errors or skips, including nested store contracts. Frontend:
+`node --test frontend/tests/*.test.mjs` — 69 passed, none failed or skipped.
+The revised size test first failed against the old seed (expected 100, got 20).
+The API regression checks all 100 products and the unchanged public field set,
+including absence of exact stock counts. The SQLite regression starts with the
+original 20 products, reserves existing stock, reopens with all 100, checks that
+old stock/orders/slot usage remain intact and new stocks are seeded, then checks
+that a second reopen is idempotent. No database reset is required.

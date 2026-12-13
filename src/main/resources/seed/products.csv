@@ -21,3 +21,95 @@ P17,Black tea 1 kg,21000,5
 P18,Sparkling water 6 x 200 ml,6000,0
 P19,Orange juice 1 L,7500,13
 P20,Dark chocolate 80 g,4500,22
+
+# Bakery — synthetic demo products.
+P21,Whole wheat bread,4500,26
+P22,Rye bread,5500,27
+P23,Sesame bread rings 4 pack,6000,28
+P24,Plain bagels 4 pack,6500,29
+P25,Croissants 4 pack,12000,30
+P26,Sandwich rolls 6 pack,7200,5
+P27,Flatbread 5 pack,5000,6
+P28,Tortilla wraps 8 pack,8500,7
+P29,Breadsticks 200 g,4200,8
+P30,Crackers 200 g,3800,9
+P31,Oat biscuits 250 g,5600,10
+P32,Plain cake 400 g,9000,11
+
+# Dairy and eggs — synthetic demo products.
+P33,Semi-skimmed milk 1 L,4000,12
+P34,Lactose-free milk 1 L,5200,13
+P35,Butter 250 g,12500,14
+P36,Kashar cheese 500 g,19500,15
+P37,Cottage cheese 400 g,8500,16
+P38,Kefir 1 L,6500,17
+P39,Ayran 1 L,4500,18
+P40,Strained yoghurt 500 g,7800,0
+P41,Cooking cream 200 ml,5500,20
+P42,Mozzarella 200 g,10500,21
+P43,Eggs 6 pack,5800,22
+P44,Goat cheese 200 g,13500,23
+
+# Fruit and vegetables — synthetic demo products.
+P45,Oranges 1 kg,5500,24
+P46,Mandarins 1 kg,6500,25
+P47,Pears 1 kg,6200,26
+P48,Lemons 1 kg,4800,27
+P49,Grapefruit 1 kg,5200,28
+P50,Kiwi 500 g,8500,29
+P51,Carrots 1 kg,2800,30
+P52,Potatoes 1 kg,2500,5
+P53,Onions 1 kg,2200,6
+P54,Spinach 500 g,4500,7
+P55,Broccoli 500 g,6500,8
+P56,Cauliflower 1 piece,7800,9
+P57,Lettuce 1 piece,3500,10
+P58,Green peppers 500 g,4800,11
+P59,Mushrooms 400 g,7500,12
+P60,Courgettes 1 kg,5200,0
+P61,Aubergines 1 kg,6800,14
+P62,Garlic 250 g,4200,15
+
+# Staples — synthetic demo products.
+P63,Chickpeas 1 kg,9500,16
+P64,White beans 1 kg,11000,17
+P65,Green lentils 1 kg,9000,18
+P66,Fine bulgur 1 kg,4500,19
+P67,Coarse bulgur 1 kg,4800,20
+P68,Long-grain rice 1 kg,8500,21
+P69,Flour 1 kg,3800,22
+P70,Granulated sugar 1 kg,4200,23
+P71,Table salt 750 g,1800,24
+P72,Tomato paste 700 g,6500,25
+P73,Canned tomatoes 400 g,3500,26
+P74,Canned sweetcorn 340 g,4800,27
+P75,Canned tuna 160 g,8500,28
+P76,Rolled oats 500 g,5800,29
+P77,Peanut butter 300 g,11000,30
+P78,Strawberry jam 380 g,7500,5
+P79,Honey 450 g,16500,6
+P80,Tahini 300 g,9800,0
+
+# Drinks — synthetic demo products.
+P81,Still water 1.5 L,1500,8
+P82,Still water 6 x 500 ml,4800,9
+P83,Apple juice 1 L,6800,10
+P84,Peach juice 1 L,6800,11
+P85,Sour cherry juice 1 L,7800,12
+P86,Green tea 20 bags,6500,13
+P87,Chamomile tea 20 bags,6200,14
+P88,Instant coffee 100 g,12500,15
+P89,Cocoa powder 100 g,6500,16
+P90,Lemonade 1 L,5500,17
+
+# Cleaning — synthetic demo products.
+P91,Dishwashing liquid 750 ml,6500,18
+P92,Laundry detergent 1.5 L,18500,19
+P93,Fabric softener 1 L,9800,20
+P94,All-purpose cleaner 1 L,7500,21
+P95,Glass cleaner 500 ml,5500,22
+P96,Bathroom cleaner 750 ml,8500,23
+P97,Kitchen degreaser 750 ml,9500,24
+P98,Cleaning sponges 5 pack,4200,25
+P99,Bin liners 20 pack,4800,26
+P100,Microfibre cloths 3 pack,6800,0
