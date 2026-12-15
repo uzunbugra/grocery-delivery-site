@@ -2,7 +2,7 @@
 // Requirements: SR-06, SR-10 and UR-06 in docs/SRS.md.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { jsonResponse, loadFrontendHarness } from './support/dom-harness.mjs';
+import { createDeferred, jsonResponse, loadFrontendHarness } from './support/dom-harness.mjs';
 
 const FREED = 'S-20261209-17';
 const OTHER = 'S-20261209-18';
@@ -137,6 +137,29 @@ test('a failed slot reload keeps the choice and the cancellation message', async
   assert.match(doc.getElementById('slot-selection').textContent, /not rechecked/);
   const retry = doc.getElementById('slot-region').querySelector('[data-action="retry-slots"]');
   assert.equal(retry !== null, true, 'a retry is offered');
+});
+
+test('the slot list stays in place while it reloads after a cancellation', async () => {
+  const reload = createDeferred();
+  const { doc, app } = await bootApp({
+    slots: (s) => (s.slotRequests === 1 ? slotsResponse([slot(17, false), slot(18, true)]) : reload.promise)
+  });
+
+  await cancelOrder(doc);
+
+  // Replacing the list with "Loading…" would shrink the page and move the order on screen.
+  assert.equal(radio(doc, FREED) !== null, true, 'the previous list is still shown');
+  assert.equal(doc.getElementById('slot-region').getAttribute('aria-busy'), 'true');
+
+  // A choice made meanwhile is checked against the new list.
+  radio(doc, OTHER).click();
+  reload.resolve(slotsResponse([slot(17, true), slot(18, false)]));
+  await settle();
+
+  assert.equal(doc.getElementById('slot-region').getAttribute('aria-busy'), null);
+  assert.equal(radio(doc, FREED).disabled, false);
+  assert.equal(app.getSelectedSlot(), null);
+  assert.match(doc.getElementById('slot-error').textContent, /is now full/);
 });
 
 test('a cancellation that is not confirmed does not reload the slots', async () => {
