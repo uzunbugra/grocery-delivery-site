@@ -275,4 +275,24 @@ class SqliteReservationStoreTest {
                 Clock.fixed(OrderPlacementContract.NOW, ZoneOffset.UTC));
         return OrderPlacementContract.placed(placement.place("customer", List.of(new CartLine(productId, quantity)), "S1", OrderPlacementContract.CONTACT));
     }
+    @Test
+    void expandingPackagedSeedAddsEightyProductsWithoutResettingExistingStock() {
+        Catalogue expanded = Catalogue.seeded();
+        Catalogue original = new Catalogue(expanded.currency(), expanded.products().subList(0, 20));
+        Path file = dir.resolve("expanded-catalogue.db");
+        var store = SqliteReservationStore.open(file, original, List.of());
+        store.inTransaction(tx -> { tx.reserveStock("P01", 4); return null; });
+        var before = store.snapshot();
+
+        var reopened = SqliteReservationStore.open(file, expanded, List.of());
+        assertEquals(100, reopened.stockLevels().size());
+        before.stock().forEach((id, stock) -> assertEquals(stock.intValue(), reopened.availableStock(id)));
+        assertEquals(before.orders(), reopened.snapshot().orders());
+        assertEquals(before.slotUsage(), reopened.snapshot().slotUsage());
+        for (Product product : expanded.products().subList(20, 100)) {
+            assertEquals(product.availableStock(), reopened.availableStock(product.productId()));
+        }
+        assertEquals(reopened.snapshot(), SqliteReservationStore.open(file, expanded, List.of()).snapshot());
+    }
+
 }

@@ -40,6 +40,7 @@ The list is recomputed from the server clock on every request.
 | Situation | What the customer sees |
 | --- | --- |
 | Loading | "Loading delivery slots…", the region is `aria-busy`, Refresh slots is disabled |
+| Reload after a confirmed cancellation ([#71](https://github.com/uzunbugra/grocery-delivery-site/issues/71)) | The slots are requested again without pressing Refresh slots. The current list stays in place and the region is `aria-busy` until the answer arrives, so the page does not jump. A chosen slot stays selected if the server still offers it. If the reload fails, the usual failure box with Try again is shown, and the cancellation message is not replaced. |
 | Slots loaded | One `fieldset` per day with a legend such as "Thursday 3 December" and one radio per window ("18:00–19:00"). Nothing is pre-selected. |
 | Full window | Listed, disabled, and labelled "(full)", so the state is not shown by colour alone |
 | A window is chosen | "Selected: Thursday 3 December, 19:00–20:00" in a polite status |
