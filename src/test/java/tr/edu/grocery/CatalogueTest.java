@@ -19,10 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CatalogueTest {
 
     @Test
-    void seededCatalogueHasTwentyProductsWithUniqueStableIdsInOrder() {
+    void seededCatalogueHasOneHundredProductsWithUniqueStableIdsInOrder() {
         List<Product> products = Catalogue.seeded().products();
 
-        assertEquals(20, products.size());
+        assertEquals(100, products.size());
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < products.size(); i++) {
             assertEquals(String.format("P%02d", i + 1), products.get(i).productId());
@@ -51,7 +51,7 @@ class CatalogueTest {
         Catalogue catalogue = Catalogue.seeded();
 
         assertEquals("P10", catalogue.find("P10").orElseThrow().productId());
-        assertFalse(catalogue.find("P99").isPresent());
+        assertFalse(catalogue.find("P101").isPresent());
     }
 
     @Test

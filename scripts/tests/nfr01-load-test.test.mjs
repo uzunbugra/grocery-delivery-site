@@ -67,7 +67,7 @@ describe('workload (#38)', () => {
       ['INSUFFICIENT_STOCK', 'INVALID_QUANTITY']);
   });
 
-  test('the fixture has 100 unique products, keeps the packaged seed and covers every valid cart', () => {
+  test('the fixture has 100 unique products, keeps the original twenty products and covers every valid cart', () => {
     const rows = seedRows(fixture);
     const products = new Map(rows.map((row) => {
       const [id, , price, stock] = row.split(',');
@@ -76,7 +76,7 @@ describe('workload (#38)', () => {
     assert.equal(rows.length, 100);
     assert.equal(products.size, 100);
     const packaged = fileURLToPath(new URL('../../src/main/resources/seed/products.csv', import.meta.url));
-    assert.deepEqual(rows.slice(0, 20), seedRows(packaged));
+    assert.deepEqual(rows.slice(0, 20), seedRows(packaged).slice(0, 20));
     for (const cart of CART_MIX.filter((c) => c.expect === 'ok')) {
       for (const item of cart.items) {
         assert.ok(products.has(item.productId), `${item.productId} missing from the fixture`);
