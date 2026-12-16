@@ -54,4 +54,4 @@ All eight runs pass NFR-01. Catalogue latency changes little and varies between 
 
 ## Follow-up
 
-- Update [NFR01_LOAD_TEST.md](../NFR01_LOAD_TEST.md) so its finding points to this ADR. Coordinate with Selim first, as #70 asks.
+- [NFR01_LOAD_TEST.md](../NFR01_LOAD_TEST.md) now points its finding to this ADR and the run above, agreed with Selim on [#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74). Its earlier runs stay as dated evidence.
