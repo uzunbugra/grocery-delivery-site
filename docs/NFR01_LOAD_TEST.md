@@ -19,7 +19,7 @@ docker rm -f grocery-nfr01
 
 Use the image of the revision being assessed, built with its `org.opencontainers.image.revision` label as CI does. `--container` makes the script record the image and its revision label. Without the container's own volume, each run starts from the seed.
 
-**Seed.** The packaged seed has 20 products, so the assessed run mounts [`scripts/fixtures/nfr01-products-100.csv`](../scripts/fixtures/nfr01-products-100.csv) through `CATALOGUE_SEED_FILE` (see [CATALOGUE.md](CATALOGUE.md)). Its first 20 rows are the packaged seed unchanged, so `P10` is still out of stock. `P21` to `P100` are generated synthetic products, all in stock. A script test checks both.
+**Seed decision (#69, 2026-12-13).** The packaged catalogue now has 100 realistic synthetic products in six groups. Keep the separate benchmark fixture to preserve the measured workload and reproduce previous runs. The assessed run still mounts [`scripts/fixtures/nfr01-products-100.csv`](../scripts/fixtures/nfr01-products-100.csv) through `CATALOGUE_SEED_FILE` (see [CATALOGUE.md](CATALOGUE.md)). Its first 20 rows match P01–P20 of the packaged seed unchanged, so `P10` is still out of stock. `P21` to `P100` are generated synthetic products, all in stock. A script test checks the retained first 20 rows and validates every cart against the benchmark fixture. The fixture and packaged seed intentionally differ for P21–P100: for example P100 is out of stock in the packaged catalogue but in stock in the benchmark. Do not run this fixed cart mix against the packaged seed and interpret its expected rejection as a performance regression. No earlier benchmark is reclassified as a measurement of the expanded packaged catalogue.
 
 | Option | Default | Meaning |
 | --- | --- | --- |

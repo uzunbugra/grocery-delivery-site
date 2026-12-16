@@ -115,4 +115,21 @@ class CatalogueApiTest {
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
+    @Test
+    void packagedCatalogueExposesAllOneHundredProductsWithoutStockCounts() throws Exception {
+        start(Catalogue.seeded());
+        HttpResponse<String> response = get("/api/products");
+        assertEquals(200, response.statusCode());
+        var products = com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject()
+                .getAsJsonArray("products");
+        assertEquals(100, products.size());
+        assertEquals("P01", products.get(0).getAsJsonObject().get("productId").getAsString());
+        assertEquals("P100", products.get(99).getAsJsonObject().get("productId").getAsString());
+        for (var item : products) {
+            assertEquals(java.util.Set.of("productId", "name", "unitPriceMinor", "currency", "inStock"),
+                    item.getAsJsonObject().keySet());
+        }
+        assertFalse(products.get(99).getAsJsonObject().get("inStock").getAsBoolean());
+    }
+
 }
