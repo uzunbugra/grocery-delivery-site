@@ -1837,12 +1837,17 @@
             renderSlots();
           }
 
-          async function loadSlots() {
+          // quiet: a background reload. The current list stays in place until the answer arrives, so the
+          // page does not jump, and a failure is shown in the list but not announced over another result.
+          async function loadSlots(options) {
             if (!slotRegion) return;
+            var quiet = Boolean(options && options.quiet);
             slotState.requestId += 1;
             var requestId = slotState.requestId;
             setSlotsBusy(true);
-            slotRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Loading delivery slots…'));
+            if (!quiet) {
+              slotRegion.replaceChildren(createEl(doc, 'p', { className: 'state-box', role: 'status' }, 'Loading delivery slots…'));
+            }
             var list;
             try {
               if (!fetchFn) throw new Error('fetch is not available');
@@ -1858,7 +1863,7 @@
                   + ' (not rechecked; refresh the slots to confirm it is still free)';
               }
               scheduleSlotExpiry();
-              announce('Delivery slots could not be loaded.');
+              if (!quiet) announce('Delivery slots could not be loaded.');
               return;
             }
             if (requestId !== slotState.requestId) return;
@@ -2142,6 +2147,8 @@
                 var heading = ordersRegion ? ordersRegion.querySelector('[data-reference="' + reference + '"] h3') : null;
                 if (heading && typeof heading.focus === 'function') heading.focus();
                 announce('Order ' + reference + ' was cancelled.');
+                // #71: the cancellation freed a place, so offer it without a manual refresh.
+                loadSlots({ quiet: true });
               } else {
                 showOrdersError(unknownCancelOutcome(reference));
               }
