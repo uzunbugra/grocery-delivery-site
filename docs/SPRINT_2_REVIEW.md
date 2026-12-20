@@ -76,3 +76,33 @@ Change already made on 2026-12-07 by the repository owner: `main` no longer requ
 | Agreed action, owner and measure (R-02 or another) | |
 
 AI assistance: Claude Code ran the checks in sections 1 and 2 and drafted this document for Buğra Uzun. It did not generate any meeting record, feedback or decision.
+
+
+## 6. Follow-up reviews and Selim’s retrospective contribution — 2026-12-16
+
+This dated addendum updates the pending follow-up reviews above. The original technical runs keep their original dates, revisions and attribution.
+
+### Post-merge reviews
+
+| PR | Final reviewed head | Review and verification |
+| --- | --- | --- |
+| [#58](https://github.com/uzunbugra/grocery-delivery-site/pull/58) | `37d63595deb91154e0a9cb3e49c095ac7fe4099e` | Selim approved the merged changes after reviewing all four changed files and the commits added after the earlier review. Clean detached checkout, Java 21: `OrdersApiTest,SlotApiTest`, 18 cases passed. Inverting the owner-session guard made `placementBindsOwnerFromSessionAndReturnsCreatedOrder` fail; restored code passed all 18 again. |
+| [#65](https://github.com/uzunbugra/grocery-delivery-site/pull/65) | `73fb7acf901b9c1119300951560a7f4953ab482f` | Selim approved the merged fix. Clean detached checkout: 69 frontend tests passed. Inverting the late-response guard failed the session-checkout suite; restored code passed all five focused tests. Confirmation/contact clearing, late 201/422/503 responses and initial sign-in contact retention were reviewed. |
+| [#67 review](https://github.com/uzunbugra/grocery-delivery-site/pull/67#pullrequestreview-6376150457) | `8355ba611849057fd3b6057e6dc6309a0e8d63d7` | Selim approved all four changed documents. The linked CI run `47710171269` was independently checked as successful on `24e8274`, including backend, frontend and deployment jobs. Original browser/Docker observations remain attributed to their original run. |
+
+These are post-merge reviews, not evidence of approvals before the original merges. No new manual browser/Docker execution is claimed by these follow-up checks. The paragraph in section 3 about branch protection describes 7 December only, not the current ruleset.
+
+### Selim’s individual retrospective assessment
+
+Source: [Selim’s authorised contribution on GDS-14](https://github.com/uzunbugra/grocery-delivery-site/issues/14#issuecomment-7767771028). This is one participant’s contribution; it does not record a completed team meeting or a shared decision.
+
+- Went well: integrated placement, cancellation and stock/slot boundaries were verified; CR-02 was implemented and boundary-tested. R-01 retained 5/5 API outcomes and improved integrated UI outcomes from 0/5 to 5/5.
+- Difficulties: dependent PRs delayed integration and review. Shared-file changes caused a compile failure without textual conflicts (#64). Combined session/checkout testing exposed contact details left after sign-out, fixed by #65.
+- R-01 assessment: Selim considers the added browser checks useful and recommends continuing them. Team adoption and the team’s assessment remain unrecorded.
+- Proposed R-02: for PRs affecting a shared page or endpoint, check the integrated flow against current main before merge and record the commit, environment, steps and outcome in the PR.
+- Selim’s own commitment: apply this to his PRs and check for the evidence in relevant reviews. Selim owns tracking his contribution. Team-wide adoption remains proposed.
+- Proposed measure: all applicable PRs have a pre-merge flow-check record; integration defects found after merge are logged. Inspect the outcome at the Sprint 3 retrospective. This is a proposal, not a measured result.
+
+### Remaining closure evidence
+
+Sections 4 and 5 still need the actual Review date/participants/demo revision, attributed client feedback, the Product Owner’s Sprint Goal assessment and backlog decisions, and the team’s retrospective participation and agreed action. Selim’s technical assessment is that the recorded order/cancellation and concurrency checks support the Sprint Goal; this does not replace the Product Owner’s decision. GDS-14 remains open until these records exist.
