@@ -1,6 +1,6 @@
 # Sprint 2 review and retrospective — GDS-14
 
-**Status: technical evidence recorded; the team's Review and Retrospective are still to be held.** Sections 1 to 3 were executed. Sections 4 and 5 are for the team to fill in. No meeting, attendance, feedback or acceptance is claimed here.
+**Status: technical evidence recorded. The team held the Review and Retrospective on 29 December 2026.** Sections 1 to 3 were executed. Sections 4 and 5 record the meeting as reported by Uğur Kurt.
 
 Work item: [GDS-14 #14](https://github.com/uzunbugra/grocery-delivery-site/issues/14). Sprint Goal ([SCRUM.md](SCRUM.md)): place and cancel an order while preserving stock and slot limits when requests compete.
 
@@ -54,26 +54,49 @@ From the GitHub history up to 2026-12-06, before the remaining Sprint 2 PRs were
 
 Change already made on 2026-12-07 by the repository owner: `main` no longer requires an approving review. CI is still required and only the owner can merge. The Definition of Done still asks for a peer review.
 
-**Proposed action R-02 (not yet agreed; owner to be chosen):** keep at most one open PR per person and run the combined flow in a browser before merging PRs that share a page or route. Measure in Sprint 3: median time from opening to merge below 31 hours, and no integration defect found after merge.
+**Proposed action R-02 (as proposed on 7 December; section 5 records what the team agreed):** keep at most one open PR per person and run the combined flow in a browser before merging PRs that share a page or route. Measure in Sprint 3: median time from opening to merge below 31 hours, and no integration defect found after merge.
 
-## 4. Sprint Review — to be filled in by the team
+## 4. Sprint Review
 
-| Field | Record |
-| --- | --- |
-| Date and participants | |
-| Revision demonstrated | |
-| Client or role-player feedback (who, exact words, source) | |
-| Sprint Goal outcome, decided by the Product Owner | |
-| Unfinished scope and backlog changes | |
-
-## 5. Sprint Retrospective — to be filled in by the team
+Source: notes sent by Uğur Kurt (Product Owner) on 29 December 2026. The meeting was held nine days after the Sprint ended.
 
 | Field | Record |
 | --- | --- |
-| Date and participants | |
-| R-01: adopted? Did it help? | |
-| What went well, what did not | |
-| Agreed action, owner and measure (R-02 or another) | |
+| Date and participants | 29 December 2026. Uğur Kurt, Selim Kara, Buğra Uzun, Alper Tekin, Yusuf Eren Bozkurt and Sıla Karaköse (client role-player). |
+| Revision demonstrated | Not written down in the meeting notes. The latest `main` on that day was `e373b2a`. |
+| Client feedback | See below. |
+| Sprint 1 Goal outcome, decided by the Product Owner | **Achieved.** The catalogue, adding products to the cart, and the checks for invalid quantities and insufficient stock were completed. This decision had not been recorded after Sprint 1. |
+| Sprint 2 Goal outcome, decided by the Product Owner | **Achieved.** Placing and cancelling orders was completed, and the stock and delivery capacity rules held when requests competed. |
+| Unfinished scope and backlog changes | [#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74) (`TCP_NODELAY`, [#70](https://github.com/uzunbugra/grocery-delivery-site/issues/70)) is **deferred**. The performance measurements so far meet the target, so the team chose not to take an extra risk before the release. |
+
+### Client feedback
+
+Said by Sıla Karaköse in the meeting and written down by the team. The English is a translation.
+
+| ID | Original | English |
+| --- | --- | --- |
+| FB-03 | “Sipariş verme ve iptal etme işlemleri beklediğim gibi çalışıyor. Özellikle iptal edilen siparişten sonra teslimat saatinin otomatik olarak tekrar açılması güzel olmuş.” | "Placing and cancelling orders works as I expected. I especially like that the delivery time opens again automatically after an order is cancelled." |
+| FB-04 | “Genel olarak sistem anlaşılır ve kullanımı kolay. Şu an temel işlemler açısından eksik gördüğüm bir şey yok. Son sürümde ödeme işlemlerini ve sistemin yoğun kullanımda nasıl çalıştığını da görmek isterim.” | "Overall the system is clear and easy to use. I see nothing missing in the basic operations right now. In the final version I would also like to see the payment operations and how the system works under heavy use." |
+
+**Open request from FB-04.** The client wants to see payment and heavy use in the final version. Real payment is outside the agreed scope (A8), so only the simulated payment step can be shown. Heavy use is covered by the NFR-01 run ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)) and the NFR-02 contention tests. The Product Owner still has to confirm this answer with the client.
+
+This feedback is about the Sprint 2 increment. It is not the acceptance of the final release ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)).
+
+## 5. Sprint Retrospective
+
+Source: the same notes.
+
+| Field | Record |
+| --- | --- |
+| Date and participants | 29 December 2026, in the same meeting. |
+| R-01: did it help? | **Yes.** With the shared checklist, the cases with a recorded browser result went from 0/5 to 5/5. API results stayed at 5/5 (section 2). |
+| What went well | Client requests were implemented, the tests passed, and the code reviews within the team worked well. |
+| What was difficult | Sixteen PRs merged in one night. This caused merge conflicts and repeated reviews. |
+| Agreed action | **R-02 is accepted.** Before a PR that changes a shared page is merged, the whole flow is tested and the results are written in the PR. |
+| Owner | Selim Kara |
+| Measure | The notes do not name one. Selim's proposal in section 6 is the starting point: every applicable PR has a flow-check record before merge, and integration defects found after merge are logged. The result is checked at the Sprint 3 Retrospective. |
+
+R-02 as agreed does not include the earlier proposals of one open PR per person or a merge-time target (section 3).
 
 AI assistance: Claude Code ran the checks in sections 1 and 2 and drafted this document for Buğra Uzun. It did not generate any meeting record, feedback or decision.
 
@@ -104,5 +127,7 @@ Source: [Selim’s authorised contribution on GDS-14](https://github.com/uzunbug
 - Proposed measure: all applicable PRs have a pre-merge flow-check record; integration defects found after merge are logged. Inspect the outcome at the Sprint 3 retrospective. This is a proposal, not a measured result.
 
 ### Remaining closure evidence
+
+**Update, 29 December 2026:** sections 4 and 5 now contain these records. The paragraph below describes 16 December.
 
 Sections 4 and 5 still need the actual Review date/participants/demo revision, attributed client feedback, the Product Owner’s Sprint Goal assessment and backlog decisions, and the team’s retrospective participation and agreed action. Selim’s technical assessment is that the recorded order/cancellation and concurrency checks support the Sprint Goal; this does not replace the Product Owner’s decision. GDS-14 remains open until these records exist.
