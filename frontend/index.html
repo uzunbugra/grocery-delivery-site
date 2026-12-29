@@ -95,9 +95,37 @@
         align-items: start;
       }
 
+      .cart-shortcut {
+        display: none;
+      }
+
       @media (max-width: 820px) {
         .workspace-grid {
           grid-template-columns: 1fr;
+        }
+
+        /* GDS-24: the cart follows the whole catalogue here. The link sticks to the bottom of the
+           screen only while the catalogue is in view, so it never covers the cart or checkout. */
+        .cart-shortcut {
+          display: block;
+          position: sticky;
+          bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+          z-index: 10;
+          margin-top: 1rem;
+          padding: 0.75rem 1rem;
+          border: 2px solid var(--surface);
+          border-radius: 8px;
+          background: var(--text);
+          color: #ffffff;
+          font-weight: 600;
+          text-align: center;
+          text-decoration: none;
+          box-shadow: 0 2px 10px rgba(21, 34, 27, 0.35);
+        }
+
+        /* Keeps a focused control clear of the link when the browser scrolls to it. */
+        #catalogue-region button {
+          scroll-margin-bottom: 6rem;
         }
       }
 
@@ -590,6 +618,7 @@
             <div id="catalogue-region" aria-live="polite">
               <p class="state-box">Loading grocery catalogue…</p>
             </div>
+            <a id="cart-shortcut" class="cart-shortcut" href="#cart-heading">Go to cart</a>
           </section>
 
           <aside id="cart-section" class="panel" aria-labelledby="cart-heading">
@@ -906,6 +935,7 @@
 
           var catalogueRegion = doc.getElementById('catalogue-region');
           var reloadBtn = doc.getElementById('reload-catalogue-btn');
+          var cartShortcut = doc.getElementById('cart-shortcut');
           var cartSection = doc.getElementById('cart-section');
           var cartLimitNote = doc.getElementById('cart-limit-note');
           var cartRegion = doc.getElementById('cart-region');
@@ -971,9 +1001,17 @@
             }
           }
 
+          // GDS-24: units in the cart; lines with an invalid quantity are not counted.
+          function updateCartShortcut() {
+            if (!cartShortcut) return;
+            var count = getCartPayload().reduce(function (sum, item) { return sum + item.quantity; }, 0);
+            cartShortcut.textContent = 'Go to cart' + (count > 0 ? ' (' + count + (count === 1 ? ' item)' : ' items)') : '');
+          }
+
           function emitCartChanged() {
             invalidateValidation();
             clearCheckoutErrors();
+            updateCartShortcut();
             if (appRoot && typeof appRoot.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
               appRoot.dispatchEvent(new root.CustomEvent('grocery:cart-changed', {
                 bubbles: true,

@@ -31,6 +31,10 @@ Two products are shown here. Line breaks were added for readability; the service
 
 An empty catalogue returns `{"currency":"TRY","products":[]}` with status 200. Other methods return 405 with `Allow: GET`.
 
+## Reaching the cart on a narrow screen (GDS-24)
+
+Up to 820 px wide, the page has one column and the cart follows all 100 products. A **Go to cart** link therefore stays at the bottom of the screen while the catalogue is in view. It shows the number of units in the cart, without lines that have an invalid quantity, and moves the view and the keyboard focus to the cart. It sits inside the catalogue section, so it does not cover the cart, checkout or My orders. Wider screens show the cart beside the catalogue and have no link. Issue: [#77](https://github.com/uzunbugra/grocery-delivery-site/issues/77).
+
 ## Seed data
 
 The packaged seed is [`src/main/resources/seed/products.csv`](../src/main/resources/seed/products.csv). It contains 100 synthetic products, `P01` to `P100`, covering bakery, dairy and eggs, fruit and vegetables, staples, drinks and cleaning. The original P01–P20 rows are unchanged; P21–P100 extend the seed (#69). Categories group the CSV comments; the public product schema is unchanged. `P10`, `P18`, `P40`, `P60`, `P80` and `P100` are seeded out of stock. `P15` has one unit, which is useful for the GDS-09 last-unit contention test. The rows have this format:
