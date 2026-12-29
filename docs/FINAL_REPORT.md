@@ -36,11 +36,13 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 
 | Sprint | Goal | Delivered | Sprint Goal decision by the Product Owner |
 | --- | --- | --- | --- |
-| 1, 23 Nov – 6 Dec | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **PENDING**, never recorded |
-| 2, 7 – 20 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77. [Record](SPRINT_2_REVIEW.md) | **PENDING** ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14)) |
+| 1, 23 Nov – 6 Dec | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
+| 2, 7 – 20 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
 | 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | **PENDING**: #15, #16, #17, #38 and #72 are open | **PENDING** |
 
 **Sprint 1 demonstration.** Selim Kara stated on [#8](https://github.com/uzunbugra/grocery-delivery-site/issues/8) that it took place on 2 December 2026 with all five team members. No client feedback from it is recorded.
+
+**Sprint 2 Review and Retrospective.** Held on 29 December 2026 with all five team members and the client role-player. Sıla Karaköse said that placing and cancelling orders works as she expected and that nothing is missing in the basic operations. In the final version she also wants to see payment and heavy use. The team accepted R-02 (section 8) and deferred #74.
 
 ### Deviations from the plan
 
@@ -49,7 +51,7 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 | Client interview in week 1 | Held on 1 December, in week 2 | Early requirements were assumptions. The quantity limit had to change after it was implemented (CR-01). |
 | Separate requirements reviewer | The client role-player also reviewed the requirements | The review is less independent. The reason is in [STAKEHOLDERS.md](STAKEHOLDERS.md#1-client). |
 | Steady integration during Sprint 2 | Sixteen PRs merged between 20:00 on 6 December and 01:27 on 7 December | Stacked PRs caused conflicts and repeated reviews ([SPRINT_2_PROGRESS.md](SPRINT_2_PROGRESS.md#2-integration-status-of-sprint-2-work)). |
-| Sprint 2 Review and Retrospective by 20 December | Not recorded by 29 December | #14 is open. |
+| Sprint 2 Review and Retrospective by 20 December | Held on 29 December, nine days late | The agreed action R-02 has only a few days left to show a result. |
 | Code freeze on 23 December | Not done by 29 December | Acceptance, performance and recovery checks could not start on a release candidate. |
 
 ## 3. Requirements and changes
@@ -75,6 +77,8 @@ Both changes affected a rule that was already implemented. Details, replaced tes
 | RF-02 | Cancellation is allowed up to and including one hour before the window starts. | 3 December |
 | RF-03 | An operation already confirmed to the customer must survive a power cut. | 6 December |
 
+**Client feedback on the Sprint 2 increment:** positive (FB-03, FB-04). Her exact words are in [SPRINT_2_REVIEW.md](SPRINT_2_REVIEW.md#client-feedback).
+
 **Client acceptance of the finished product: PENDING** ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)).
 
 ## 4. Design and main decisions
@@ -96,7 +100,7 @@ A static page (`frontend/index.html`) calls a Java 21 service that uses the JDK 
 | The owner of an order comes only from the server session (A9) | A request cannot claim another customer's identity | Sessions are in memory, so a restart signs customers out. |
 | Unknown orders and other customers' orders give the same answer | Does not reveal that an order exists | The message is less specific. |
 | Reserve stock at confirmation, not in the cart (Q5) | Stock goes to whoever completes an order first | A checked cart can still fail at placement, so the page explains what to correct (SR-13). |
-| `TCP_NODELAY` ([#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74), ADR-0002 proposed) | Lower response time for cart checks | **PENDING**: merge or defer. |
+| Defer `TCP_NODELAY` ([#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74), 29 December) | The measurements so far meet the target, and a late change adds risk before the release | Cart checks stay slower than they could be. |
 
 ## 5. Test-driven development
 
@@ -205,10 +209,10 @@ Proposed selection. Selim Kara confirms the final three under [#17](https://gith
 
 | Improvement | Before | After | State |
 | --- | --- | --- | --- |
-| **R-01:** record API and browser results for five shared cart cases before a review | 1 December: 5 of 5 API, 0 of 5 browser | 7 December: 5 of 5 API, 5 of 5 browser ([record](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01)) | Measured. The team's adoption is not recorded. |
-| **R-02:** check the combined flow on current `main` before merging PRs that share a page or route | Up to 6 December: median 31 hours from opening to merge for 20 PRs | **PENDING** | Proposed. The team has not agreed on it. |
+| **R-01:** record API and browser results for five shared cart cases before a review | 1 December: 5 of 5 API, 0 of 5 browser | 7 December: 5 of 5 API, 5 of 5 browser ([record](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01)) | Measured. The team said on 29 December that it helped. |
+| **R-02:** test the whole flow before merging a PR that changes a shared page, and write the results in the PR | **PENDING**: no baseline has been counted yet | **PENDING** | Accepted on 29 December. Owner: Selim Kara. |
 
-For information only: the four PRs merged after 7 December (#73, #75, #76, #78) had a median of 74 hours from opening to merge. This is a small sample, it is slower than before, and it does not measure R-02.
+For information only: 20 PRs merged up to 6 December had a median of 31 hours from opening to merge. The four PRs merged after 7 December (#73, #75, #76, #78) had a median of 74 hours. This is a small sample, it is slower than before, and it does not measure R-02.
 
 ## 9. Contributions
 
@@ -269,14 +273,14 @@ Dates are proposals. The team confirms them.
 
 | Open point | Course evidence | Owner | Proposed date |
 | --- | --- | --- | --- |
-| Merge or defer #74, then freeze and tag `v1.0.0-rc1` ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) | Release | Buğra, Alper | 30 Dec |
-| Hold and record the Sprint 2 Review and Retrospective ([#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14)) | Process | Selim, team | 30 Dec |
-| Sprint Goal decisions for Sprints 1 and 2 | Process | Uğur | 30 Dec |
+| Freeze the code without #74 and tag `v1.0.0-rc1` ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) | Release | Buğra | 30 Dec |
+| Merge the Sprint 2 meeting record and close [#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14) | Process | Buğra, Selim | 30 Dec |
+| Answer FB-04: agree with the client how payment (simulated) and heavy use are shown | Requirements | Uğur | 31 Dec |
 | A labelled, controlled CI failure on a branch, with its fix | CI | Buğra | 30 Dec |
 | Acceptance scenarios and keyboard-only run ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) | Product, tests | Yusuf, Uğur | 31 Dec |
 | Client feedback and acceptance | Product | Uğur | 31 Dec |
 | NFR-01 run on the release candidate ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)) | Tests | Alper | 31 Dec |
-| NFR-02 result, final three defects, and a second process improvement with before-and-after evidence ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)) | Tests, process | Selim | 31 Dec |
+| NFR-02 result, final three defects, and before-and-after evidence for R-02 ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)) | Tests, process | Selim | 31 Dec |
 | Independent setup with time, and rollback with release images ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) | Delivery | Yusuf, Buğra | 31 Dec |
 | Update SRS status text. It still says that scenarios are not executed, all checks are unverified, and CHG-03 and CHG-05 are not implemented. | Requirements | Selim | 1 Jan |
 | How the team replaced the Daily Scrum when it could not meet, with evidence | Process | Selim | 1 Jan |
