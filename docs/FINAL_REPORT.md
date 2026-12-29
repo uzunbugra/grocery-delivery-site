@@ -178,8 +178,11 @@ The `Contract` classes run against both the in-memory and the SQLite store.
 
 The pipeline is [`.github/workflows/ci-cd.yml`](../.github/workflows/ci-cd.yml). Backend and frontend tests run first, and packaging needs both to pass. On `main`, the pipeline builds an image labelled with its commit, starts it, runs the smoke test, checks that data survives a container replacement and publishes the image.
 
-- **History on 29 December:** 266 recorded runs, all successful, 37 of them on `main`.
-- **Failed pipeline: PENDING.** The course asks for one genuine failed run with its fix, or a labelled controlled exercise. The history has no failed run. The compile error in #64 was found locally, not by a failed run.
+- **History up to 29 December:** 266 recorded runs, all successful, 37 of them on `main`. The first failed runs came later that day.
+- **Genuine failed pipeline, 29 December:** both test jobs failed on #79 and #74 although the tests passed ([run 52558317266](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52558317266)).
+  - **Cause:** the artifact storage was full, and the report upload was part of the test jobs. Every merge stored a 120 MB image for 90 days.
+  - **Fix:** [#81](https://github.com/uzunbugra/grocery-delivery-site/pull/81) stops an upload problem from failing the tests, stores fewer images and shortens retention. In [run 52559917433](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52559917433) the storage was still full, and both test jobs passed.
+  - **PENDING:** review and merge of #81, and the first `main` run with it.
 - **Merging:** only the repository owner can merge to `main`. It needs both test checks and one approving review.
 - **Review exceptions:** #58, #65 and #67 merged on 7 December without an approval. Selim Kara reviewed and approved all three on 16 December ([record](SPRINT_2_REVIEW.md#6-follow-up-reviews-and-selims-retrospective-contribution--2026-12-16)).
 
@@ -276,7 +279,7 @@ Dates are proposals. The team confirms them.
 | Freeze the code without #74 and tag `v1.0.0-rc1` ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) | Release | Buğra | 30 Dec |
 | Merge the Sprint 2 meeting record and close [#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14) | Process | Buğra, Selim | 30 Dec |
 | Answer FB-04: agree with the client how payment (simulated) and heavy use are shown | Requirements | Uğur | 31 Dec |
-| A labelled, controlled CI failure on a branch, with its fix | CI | Buğra | 30 Dec |
+| Merge #81 and check the first `main` run with it ([#80](https://github.com/uzunbugra/grocery-delivery-site/issues/80)) | CI | Buğra | 30 Dec |
 | Acceptance scenarios and keyboard-only run ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) | Product, tests | Yusuf, Uğur | 31 Dec |
 | Client feedback and acceptance | Product | Uğur | 31 Dec |
 | NFR-01 run on the release candidate ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)) | Tests | Alper | 31 Dec |
