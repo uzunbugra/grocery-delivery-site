@@ -106,7 +106,7 @@ Demonstration record: planned for the Sprint 1 Review on 2026-12-06 (date from i
 
 Check RV-1 to RV-4 with the client and ask whether the stock-rejection wording follows her Q7 examples and whether error recovery matches her Q6 expectation. Record statements with their source; proposed questions are not feedback. Link accepted changes to the SRS change log and backlog.
 
-Final Sprint Goal decision: **pending**. At the review, record achieved / partially achieved / not achieved, supporting observations, unfinished scope and the Product Owner/client assessment. At this snapshot the backend catalogue and cart validation are merged, while the UI integration and stakeholder demonstration are still pending.
+Final Sprint Goal decision: **achieved**. The Product Owner, Uğur Kurt, decided this in the meeting of 29 December 2026 ([SPRINT_2_REVIEW.md, section 4](SPRINT_2_REVIEW.md#4-sprint-review)). No client feedback from the Sprint 1 demonstration is recorded. The text below is the original instruction and snapshot of 1 December. At the review, record achieved / partially achieved / not achieved, supporting observations, unfinished scope and the Product Owner/client assessment. At this snapshot the backend catalogue and cart validation are merged, while the UI integration and stakeholder demonstration are still pending.
 
 ## 5. Retrospective proposal
 
@@ -116,7 +116,7 @@ Observed risks: (1) frontend PR #22 is awaiting review and GDS-07 is still Todo 
 
 Measure: **5/5 cases have recorded API and integrated-UI outcomes before the next review; 0 cases are marked passed without evidence.** If a case is blocked, retain its blocked status and owner instead of counting it as passed.
 
-Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before the next sprint review**. Completion evidence: [SPRINT_2_REVIEW.md, section 2](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01) (5/5 API and UI outcomes, 2026-12-07). Inspection at the following retrospective: **pending**. This is a proposed improvement, not an invented team agreement.
+Adoption/owner confirmation: **pending retrospective**. Due checkpoint: **before the next sprint review**. Completion evidence: [SPRINT_2_REVIEW.md, section 2](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01) (5/5 API and UI outcomes, 2026-12-07). Inspection: on 29 December 2026 the team said that the action helped ([SPRINT_2_REVIEW.md, section 5](SPRINT_2_REVIEW.md#5-sprint-retrospective)). A formal adoption at the end of Sprint 1 was never recorded.
 
 ## 6. Completion checklist
 
