@@ -1,0 +1,40 @@
+2026-12-30T18:15:55.706907+00:00 Docker 29.8.0
+Health endpoint and homepage passed at http://127.0.0.1:50496
+RC2 b27c6375f2aef855f7ecdb0afd733e58b87fc2ae smoke 2.75s
+Slot S-20270101-18
+HTTP orders/detail OK 0 P15 inStock True slot available True
+HTTP 201 ORD-000001 P01 2
+HTTP orders/detail OK 1 P15 inStock True slot available True
+SQLite integrity OK; P01 P15 used capacity (23, 1, 1, 3)
+Offline backup complete. Roll back to RC1.
+Health endpoint and homepage passed at http://127.0.0.1:50513
+RC1 e373b2ac4a4d6753d83101907d2657ce95e1aaa4 smoke 1.29s
+HTTP orders/detail OK 1 P15 inStock True slot available True
+HTTP 201 ORD-000002 P01 1
+HTTP orders/detail OK 2 P15 inStock True slot available True
+SQLite integrity OK; P01 P15 used capacity (22, 1, 2, 3)
+Roll forward to RC2.
+Health endpoint and homepage passed at http://127.0.0.1:50529
+RC2 b27c6375f2aef855f7ecdb0afd733e58b87fc2ae smoke 1.24s
+HTTP orders/detail OK 2 P15 inStock True slot available True
+HTTP 201 ORD-000003 P15 1
+SIGKILL exit 137
+Health endpoint and homepage passed at http://127.0.0.1:50541
+RC2 b27c6375f2aef855f7ecdb0afd733e58b87fc2ae smoke 1.25s
+HTTP orders/detail OK 3 P15 inStock False slot available False
+SQLite integrity OK; P01 P15 used capacity (22, 0, 3, 3)
+Reset with fresh volume.
+Health endpoint and homepage passed at http://127.0.0.1:50553
+RC2 b27c6375f2aef855f7ecdb0afd733e58b87fc2ae smoke 1.25s
+HTTP orders/detail OK 0 P15 inStock True slot available True
+SQLite integrity OK; P01 P15 used capacity (25, 1, 0, 3)
+Restore offline backup into separate volume.
+SQLite integrity OK; P01 P15 used capacity (23, 1, 1, 3)
+All SQL dump rows match original snapshot.
+Health endpoint and homepage passed at http://127.0.0.1:50562
+RC2 b27c6375f2aef855f7ecdb0afd733e58b87fc2ae smoke 1.22s
+HTTP orders/detail OK 1 P15 inStock True slot available True
+HTTP 201 ORD-000002 P15 1
+HTTP orders/detail OK 2 P15 inStock False slot available True
+SQLite integrity OK; P01 P15 used capacity (23, 0, 2, 3)
+PASS; isolated volumes removed
