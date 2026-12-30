@@ -1,6 +1,6 @@
 # Final report — Grocery Delivery Site (GDS-18)
 
-**Status: draft, 30 December 2026.** Coordinated by Uğur Kurt for Team 42. Work item: [GDS-18 #18](https://github.com/uzunbugra/grocery-delivery-site/issues/18).
+**Status: ready for review, 31 December 2026.** Coordinated by Uğur Kurt for Team 42. Work item: [GDS-18 #18](https://github.com/uzunbugra/grocery-delivery-site/issues/18).
 
 The RC1 results below retain their original revision, `e373b2a`. Selim checked his sections against `main` at `9e32e5f` and the linked GitHub records on 30 December 2026; RC2 results are separately attributed below. Text marked **PENDING** has no evidence yet. Section 12 lists every open point with its owner. Nothing marked pending may be read as done.
 
@@ -9,7 +9,7 @@ The RC1 results below retain their original revision, `e373b2a`. Selim checked h
 | Original candidate (RC1 evidence below) | [`v1.0.0-rc1`](https://github.com/uzunbugra/grocery-delivery-site/tree/v1.0.0-rc1), tagged on 29 December 2026 ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) |
 | Source revision of RC1 | `e373b2ac4a4d6753d83101907d2657ce95e1aaa4` |
 | CI run and image of RC1 | [Run 50633904552](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/50633904552), [Docker image](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/50633904552/artifacts/17368349458), kept until 20 March 2027 |
-| Final release `v1.0.0`: tag, full SHA, CI run and image | **PENDING** ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
+| Final release | [v1.0.0](https://github.com/uzunbugra/grocery-delivery-site/releases/tag/v1.0.0), published on 30 December 2026 at 9e32e5f54d885135cc0604972af790085a3430fe. [CI 52828015354](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52828015354) passed 924 backend and 78 frontend tests, smoke checks and the data persistence check. The release includes the tested Docker image and SHA-256 file. |
 
 **Latest assessed candidate:** [`v1.0.0-rc2`](https://github.com/uzunbugra/grocery-delivery-site/releases/tag/v1.0.0-rc2), `b27c6375f2aef855f7ecdb0afd733e58b87fc2ae`, [CI 52808751775](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52808751775). RC1 and RC2 are separate runs; neither is described here as the final release.
 
@@ -40,7 +40,7 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 | --- | --- | --- | --- |
 | 1, 23 Nov – 6 Dec | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
 | 2, 7 – 20 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77; GDS-14 closed on 30 December after #79 merged. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
-| 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final acceptance and release must be checked separately. | **PENDING** |
+| 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final release published and its HTTP acceptance and performance checks passed. | **PENDING** |
 
 **Sprint 1 demonstration.** Selim Kara stated on [#8](https://github.com/uzunbugra/grocery-delivery-site/issues/8) that it took place on 2 December 2026 with all five team members. No client feedback from it is recorded.
 
@@ -81,7 +81,7 @@ Both changes affected a rule that was already implemented. Details, replaced tes
 
 **Client feedback on the Sprint 2 increment:** positive (FB-03, FB-04). Her exact words are in [SPRINT_2_REVIEW.md](SPRINT_2_REVIEW.md#client-feedback).
 
-**Client acceptance of the finished product: PENDING** ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)).
+**Client acceptance of RC2.** Alper Tekin recorded the client role-player’s acceptance on 30 December. The final release used the same application code. [Acceptance record](https://github.com/uzunbugra/grocery-delivery-site/issues/15#issuecomment-8231122140).
 
 ## 4. Design and main decisions
 
@@ -106,17 +106,19 @@ A static page (`frontend/index.html`) calls a Java 21 service that uses the JDK 
 
 ## 5. Test-driven development
 
-One cycle per member is shown here. On 29 December each revision was exported with `git archive` and its tests were run again (Windows 11, Java 21, Node.js 26.14.0). All results matched the original records.
+One cycle per member is shown here. On 29 December each revision was exported with `git archive` and its tests were run again (Windows 11, Java 21, Node.js 26.14.0). The historical results matched the original records. The 31 December follow-up is recorded separately below.
 
 | Member, item | Rule | Red | Green | Refactor |
 | --- | --- | --- | --- | --- |
 | Selim Kara, GDS-06 (SR-03, SR-04) | Cart validation | `6c4229a`: 36 cases, 12 failures | `e2c7ddb`: 36 of 36 | `ec09e3a`: 59 of 59 |
 | Alper Tekin, GDS-09 (SR-07, SR-08) | Atomic placement | `e25e4ad`: 235 cases, 213 failures | `7102b8e`: 235 of 235 | `a6e7ee6`: 235 of 235 |
-| Buğra Uzun, GDS-10 (SR-10, SR-11) | Atomic cancellation | `951f849`: 784 cases, 208 failures and errors | `adab2bd`: 785 of 785 | None recorded |
-| Yusuf Eren Bozkurt, GDS-11 (SR-05, SR-13) | Checkout and stale stock | `fec1687`: 54 tests, 8 failures | `6e5f265`: 54 of 54 | None recorded |
+| Buğra Uzun, GDS-10 (SR-10, SR-11) | Atomic cancellation | `951f849`: 784 cases, 208 failures and errors | `adab2bd`: 785 of 785 | [5f533c8](https://github.com/uzunbugra/grocery-delivery-site/pull/85), 924 of 924 after the 31 December follow-up |
+| Yusuf Eren Bozkurt, GDS-11 (SR-05, SR-13) | Checkout and stale stock | `fec1687`: 54 tests, 8 failures | `6e5f265`: 54 of 54 | [9dbe3cf](https://github.com/uzunbugra/grocery-delivery-site/commit/9dbe3cf), 54 of 54 |
 | Uğur Kurt, GDS-07 (SR-05) | Cart check results on the page | `434b202`: 19 tests, 10 failures | `044f080`: 19 of 19 | `cfe78ba`: 19 of 19 |
 
 **Selim’s independent TDD check, 30 December:** clean detached checkouts of `6c4229a`, `e2c7ddb` and `ec09e3a`, Java 21 on macOS, `mvn -q clean verify`. Surefire XML totals reproduced 36/12 failures, 36/0 and 59/0 respectively, with no errors or skips. The focused `CartValidatorTest` Red/Green cycle has 16 cases; the table counts the whole suite, including existing tests ([CART_VALIDATION.md](CART_VALIDATION.md)).
+
+Buğra’s post-release refactor extracted the cancellation policy snapshot mapping. Java 21 verification passed 924 of 924 tests before and after the change. After the refactor, 78 frontend and 14 script tests also passed.
 
 **Why the Red runs show missing behaviour:**
 
@@ -178,12 +180,12 @@ The `Contract` classes run against both the in-memory and the SQLite store.
 
 | NFR | Target | Result so far | Assessed result |
 | --- | --- | --- | --- |
-| NFR-01 | p95 at most 500 ms, no server errors | Preliminary, 7 December: catalogue 47.37 ms, cart validation 47.84 ms, 0 server errors ([#31](https://github.com/uzunbugra/grocery-delivery-site/pull/31)) | **Passed on RC2:** catalogue p95 32.81 ms; cart p95 21.66 ms; 0 server errors. Alper’s 30 December assessed run and raw data: [NFR01_LOAD_TEST.md](NFR01_LOAD_TEST.md). |
-| NFR-02 | 100 races each: one winner, one release | Last unit, last window place and duplicate cancellation: 100 repetitions each, for both stores. These are store tests, not HTTP tests. | **Passed on `v1.0.0-rc1`**, 29 December ([Selim Kara's record](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8199704181)). To be repeated if `v1.0.0` is a different commit. |
-| NFR-03 | Keyboard-only run passes | Automated focus and error-message tests only | **PENDING** ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) |
+| NFR-01 | p95 at most 500 ms, no server errors | RC2 passed with p95 32.81 ms for catalogue and 21.66 ms for cart validation, zero server errors. [RC2 evidence](NFR01_LOAD_TEST.md). | **Passed on v1.0.0.** Catalogue p95 23.77 ms and cart validation p95 11.22 ms, zero server errors and unexpected responses. Ten clients, 100 products and 1,000 measured requests per operation. [Summary](evidence/gds-v1.0.0-final-checks/summary.md) and [raw samples](evidence/gds-v1.0.0-final-checks/samples.csv). |
+| NFR-02 | 100 races each: one winner, one release | Last-stock, last-slot and repeat cancellation checks cover both stores. | **Passed on RC2.** [GDS-17 assessment](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8232033018). The final image also passed the focused HTTP races and cancellation checks below. |
+| NFR-03 | Keyboard-only run passes | Automated focus and error-message tests. | **Passed on RC2.** The keyboard-only run covered placement and cancellation. [Test record](https://github.com/uzunbugra/grocery-delivery-site/issues/15#issuecomment-8230962599). |
 | NFR-04 | Setup in at most 10 minutes by another person | Not measured | **PENDING** ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
 
-**Acceptance scenarios SC-01 to SC-03 on the release: PENDING** ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)). An earlier browser run on `24e8274` covered sign-in, filling an evening window, cancelling and booking again ([SPRINT_2_REVIEW.md](SPRINT_2_REVIEW.md#1-integrated-increment)).
+**SC-01 to SC-03 passed over HTTP on the published v1.0.0 image.** The run covered cart boundaries, races for the last unit and slot, cancellation ownership, single release after repeat cancellation and persistence after restart. [Transcript](evidence/gds-v1.0.0-final-checks/acceptance.txt) and [runner](evidence/gds-v1.0.0-final-checks/acceptance.py). The browser and client acceptance results retain their RC2 revision in [#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15).
 
 ## 7. Continuous integration and delivery
 
@@ -196,6 +198,8 @@ The pipeline is [`.github/workflows/ci-cd.yml`](../.github/workflows/ci-cd.yml).
   - #81 subsequently merged as `69922c2`; the reviewed main run passed (six successful checks, two skipped).
 - **Merging:** only the repository owner can merge to `main`. It needs both test checks and one approving review.
 - **Review exceptions:** #58 had an approval before later changes; #65 and #67 merged without a peer approval. Follow-up review of the final revisions was therefore still needed. Selim Kara reviewed and approved all three on 16 December ([record](SPRINT_2_REVIEW.md#6-follow-up-reviews-and-selims-retrospective-contribution--2026-12-16)).
+
+**Post-release refactor.** Alper Tekin approved [#85](https://github.com/uzunbugra/grocery-delivery-site/pull/85), merged as 5f84118580449163d147967c6cda941ec56c62d7. [Main CI 52850219801](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52850219801) passed 924 backend and 78 frontend tests, Docker smoke checks, data persistence after container replacement and image publication. The v1.0.0 tag points to the earlier release revision.
 
 **Recovery evidence so far:**
 
@@ -292,17 +296,17 @@ Dates are proposals. The team confirms them.
 | Open point | Course evidence | Owner | Proposed date |
 | --- | --- | --- | --- |
 | **DONE:** Sprint 2 record merged in #79 (`bf3f399`); [#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14) closed and project status Done | Process | Buğra, Selim | 30 Dec |
-| Answer FB-04: agree with the client how payment (simulated) and heavy use are shown | Requirements | Uğur | 31 Dec |
+| **DONE:** RC2 client acceptance covered simulated payment and behaviour under load | Requirements | Uğur, Alper | 30 Dec |
 | **DONE:** #81 merged (`69922c2`); main checks passed | CI | Buğra | 30 Dec |
-| Acceptance scenarios and keyboard-only run ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) | Product, tests | Yusuf, Uğur | 31 Dec |
-| Client feedback and acceptance | Product | Uğur | 31 Dec |
+| **DONE:** final image HTTP acceptance and RC2 keyboard-only run | Product, tests | Yusuf, Uğur, Buğra | 30 Dec |
+| **DONE:** RC2 client feedback and acceptance recorded in #15 | Product | Uğur, Alper | 30 Dec |
 | **DONE:** assessed RC2 NFR-01 results merged in #84; see section 6 | Tests | Alper | 30 Dec |
 | **DONE:** section 8 records the final three defects and scoped R-02 baseline from completed #17 | Tests, process | Selim | 30 Dec |
 | Independent setup with time, and rollback with release images ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) | Delivery | Yusuf, Buğra | 31 Dec |
 | **UPDATED in this PR:** SRS v0.7 links implemented changes and revision-specific verification; final acceptance remains separate | Requirements | Selim | 30 Dec |
 | **PENDING evidence:** how Daily Scrum was replaced when calls were impossible. SCRUM.md permits a same-day progress/adaptation thread, but no dated replacement thread was located in the inspected Sprint records. Do not claim that this occurred without a source. | Process | Selim | 1 Jan |
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
-| Release `v1.0.0` and fill in the table at the top | Release | Buğra | 1 Jan |
+| **DONE:** v1.0.0 published and final CI linked above | Release | Buğra | 30 Dec |
 | Sprint 3 Review and Retrospective, demo rehearsal | Process, demo | Team | 2–3 Jan |
 | Instructor access to the repository, board and CI, and a downloadable archive of the evidence | Submission | Buğra | 2 Jan |
 
@@ -317,7 +321,7 @@ Dates are proposals. The team confirms them.
 | Rule changes | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md), [GDS14_VERIFICATION.md](GDS14_VERIFICATION.md) |
 | Decisions | [ADR-0001](adr/0001-persistence.md), [ORDERS_API.md](ORDERS_API.md) |
 | Behaviour and TDD records | [CATALOGUE.md](CATALOGUE.md), [CART_VALIDATION.md](CART_VALIDATION.md), [CART_VALIDATION_UI.md](CART_VALIDATION_UI.md), [DELIVERY_SLOTS.md](DELIVERY_SLOTS.md), [ORDERS.md](ORDERS.md), [CHECKOUT_UI.md](CHECKOUT_UI.md), [ORDER_DETAILS.md](ORDER_DETAILS.md), [SESSIONS.md](SESSIONS.md) |
-| Load test | [NFR01_LOAD_TEST.md](NFR01_LOAD_TEST.md) |
+| Load test and final HTTP acceptance | [RC2 load test](NFR01_LOAD_TEST.md), [final-image evidence](evidence/gds-v1.0.0-final-checks/) |
 | Sprint records | [Sprint 1](SPRINT_1_REVIEW.md), [week three](SPRINT_2_PROGRESS.md), [Sprint 2](SPRINT_2_REVIEW.md), Sprint 3 **PENDING** |
 | Setup, deployment and rollback | [README.md](../README.md), [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16), [#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60) |
 

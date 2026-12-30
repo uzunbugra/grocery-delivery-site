@@ -1,0 +1,5 @@
+Health endpoint and homepage passed at http://127.0.0.1:52235
+SC-01 PASS: valid cart, seven error cases and unchanged stock
+SC-02 PASS: last unit and last slot each produced one order and one expected rejection
+Health endpoint and homepage passed at http://127.0.0.1:52277
+SC-03 PASS: owner-only cancellation, single release, and persisted cancellation after restart

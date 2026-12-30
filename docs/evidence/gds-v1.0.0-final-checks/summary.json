@@ -1,0 +1,72 @@
+{
+  "requirement": "NFR-01",
+  "config": {
+    "baseUrl": "http://127.0.0.1:52113",
+    "requests": 1000,
+    "concurrency": 10,
+    "warmup": 50,
+    "p95LimitMs": 500,
+    "timeoutMs": 10000,
+    "out": "evidence",
+    "container": "gds-v100-perf-12127",
+    "expectedProducts": 100
+  },
+  "environment": {
+    "startedAt": "2026-12-30T21:53:56.822Z",
+    "node": "v26.8.2",
+    "platform": "Darwin 27.0.0 (arm64)",
+    "cpu": "Apple M5 Pro x15",
+    "memoryGb": 24,
+    "gitCommit": null,
+    "dockerServer": "29.8.0",
+    "container": "gds-v100-perf-12127",
+    "image": "grocery-delivery:9e32e5f54d885135cc0604972af790085a3430fe",
+    "imageRevision": "9e32e5f54d885135cc0604972af790085a3430fe",
+    "finishedAt": "2026-12-30T21:53:58.697Z"
+  },
+  "catalogueProducts": 100,
+  "operations": [
+    {
+      "operation": "catalogue",
+      "requests": 1000,
+      "ok": 1000,
+      "businessRejections": 0,
+      "businessRejectionCodes": {},
+      "serverErrors": 0,
+      "unexpected": 0,
+      "latencyMs": {
+        "min": 0.68,
+        "p50": 6.75,
+        "p95": 23.77,
+        "p99": 49.54,
+        "max": 67.16,
+        "mean": 9.44
+      },
+      "p95LimitMs": 500,
+      "pass": true
+    },
+    {
+      "operation": "cart_validation",
+      "requests": 1000,
+      "ok": 800,
+      "businessRejections": 200,
+      "businessRejectionCodes": {
+        "INSUFFICIENT_STOCK": 100,
+        "INVALID_QUANTITY": 100
+      },
+      "serverErrors": 0,
+      "unexpected": 0,
+      "latencyMs": {
+        "min": 0.52,
+        "p50": 3.98,
+        "p95": 11.22,
+        "p99": 21.39,
+        "max": 46.55,
+        "mean": 5.16
+      },
+      "p95LimitMs": 500,
+      "pass": true
+    }
+  ],
+  "pass": true
+}
