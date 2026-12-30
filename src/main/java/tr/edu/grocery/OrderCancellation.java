@@ -31,9 +31,8 @@ final class OrderCancellation {
 
         return store.inTransaction(tx -> {
             Optional<Order> order = tx.findOrder(reference);
-            var snapshot = order.map(existing -> new CancellationPolicy.OrderSnapshot(existing.ownerId(),
-                    CancellationPolicy.OrderStatus.valueOf(existing.status().name()), existing.slotStart()));
-            var decision = CancellationPolicy.evaluate(verifiedOwnerId, snapshot, clock.instant());
+            var decision = CancellationPolicy.evaluate(
+                    verifiedOwnerId, order.map(OrderCancellation::toPolicySnapshot), clock.instant());
 
             return switch (decision) {
                 case ORDER_NOT_FOUND -> new Rejected(ErrorCode.ORDER_NOT_FOUND);
@@ -42,6 +41,11 @@ final class OrderCancellation {
                 case CANCEL -> new Cancelled(releaseOrder(tx, order.orElseThrow()));
             };
         });
+    }
+
+    private static CancellationPolicy.OrderSnapshot toPolicySnapshot(Order order) {
+        var status = CancellationPolicy.OrderStatus.valueOf(order.status().name());
+        return new CancellationPolicy.OrderSnapshot(order.ownerId(), status, order.slotStart());
     }
 
     private static Order releaseOrder(ReservationStore.StoreTransaction tx, Order order) {
