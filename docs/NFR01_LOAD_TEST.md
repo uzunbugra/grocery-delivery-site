@@ -70,10 +70,18 @@ These are preliminary runs on revision `20c426e` with the 20-product seed and th
 
 The business rejections were 100 `INSUFFICIENT_STOCK` and 100 `INVALID_QUANTITY`, as the mix intends.
 
-### Finding: about 40–50 ms added to POST responses
+### Finding (2026-12-01): about 40–50 ms added to POST responses
 
 On the default image, cart validation took about 50 ms even at the median, while the catalogue took about 5 ms. With a single client, the median was 2.3 ms but p95 was 48 ms. A bimodal distribution like this usually comes from TCP delayed acknowledgement combined with Nagle's algorithm.
 
 The JDK's built-in HTTP server does not set `TCP_NODELAY` unless the system property `sun.net.httpserver.nodelay=true` is set. Setting it through `JAVA_TOOL_OPTIONS`, with no code change, reduced cart-validation p95 from 51.24 ms to 7.75 ms.
 
-NFR-01 passes either way. This is a candidate improvement or defect for GDS-17 with before-and-after evidence. If the team adopts it, set the property in `App.main` before the server is created, or in the Dockerfile.
+NFR-01 passes either way. The paragraph above and the 2026-12-01 table are kept unchanged as dated evidence of the finding.
+
+### Follow-up: GDS-21 and ADR-0002 (2026-12-13)
+
+[GDS-21 (#70)](https://github.com/uzunbugra/grocery-delivery-site/issues/70) proposes turning the setting on in `App.main`, recorded in [ADR-0002](adr/0002-tcp-nodelay.md) (status **Proposed** until the team confirms it). A value passed with `-D` is kept, so `-Dsun.net.httpserver.nodelay=false` switches it off without a rebuild.
+
+The ADR's before-and-after comparison ran on 2026-12-13 with the 100-product benchmark fixture, the current cart mix and the same command as above, alternating an image from `main` at `58c3935` with an image of the same revision plus the change. Cart-validation p95 went from 51.71 / 51.75 ms to 21.57 / 14.14 ms over two rounds, and p50 from about 50 ms to 11.50 / 7.84 ms. Catalogue latency changed little. All runs passed NFR-01. The summaries are in [docs/evidence/gds21-nodelay](evidence/gds21-nodelay/).
+
+This comparison only shows the effect of the setting. It is **not** the assessed release run: GDS-17 and GDS-16 still need one run on the release revision with its `samples.csv` and `summary.json` attached ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)). If ADR-0002 is accepted, that run measures the setting as the default; if it is rejected, the change is reverted before that run.
