@@ -144,7 +144,7 @@ To address review feedback, commit the fix on the same branch and run `git push`
 
 **CI**, or continuous integration, checks the code in GitHub Actions whenever you push a branch or open or update a PR targeting `main`. The jobs run on a GitHub-hosted runner, an isolated machine set up for that workflow. An open PR can show both a branch-push run and a PR run for the same commit.
 
-**CD** packages and deploys the application for testing. On a successful `main` run, **Package and deploy to test** builds a Docker image tagged with the full Git commit SHA, starts a container, runs the smoke test and publishes the image as a downloadable **artifact**. The runner stops the container at the end of the run. The deployment job is normally **Skipped** on feature branches and PRs.
+**CD** packages and deploys the application for testing. On a successful `main` run, **Package and deploy to test** builds a Docker image tagged with the full Git commit SHA, starts a container, runs the smoke test and publishes the image as a downloadable **artifact**. When a merge changes only documents, the image is still built and tested but not stored. The runner stops the container at the end of the run. The deployment job is normally **Skipped** on feature branches and PRs.
 
 If a required check fails:
 
@@ -159,7 +159,9 @@ The [workflow file](.github/workflows/ci-cd.yml) defines the triggers, jobs and 
 
 Use this when you want to verify the same image GitHub Actions tested or when you are collecting delivery evidence. To get the image, choose a successful `main` run in **Actions**, confirm that **Package and deploy to test** passed and download `grocery-delivery-<SHA>` from **Artifacts**. Extract the ZIP to get `grocery-delivery-image.tar.gz`. The suffix in the artifact name is the full commit SHA.
 
-From the repository root, the [first successful deployment](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/44746703549) can also be downloaded with the GitHub CLI. Use `gh auth status` to check that it is signed in. For a different run, replace both the run ID and the SHA with values from that run.
+Images are kept for 7 days and test reports for 30 days, because artifact storage is limited. If a `main` revision has no image, select **Run workflow** on the `main` branch in **Actions**. This always publishes an image of the latest `main` revision. To keep a release image for longer, attach the downloaded `grocery-delivery-image.tar.gz` to its GitHub release.
+
+From the repository root, the [first successful deployment](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/44746703549) shows the format. You can also download an image with the GitHub CLI. Use `gh auth status` to check that it is signed in. The image of that example run is no longer stored, so replace both the run ID and the SHA with values from a recent run.
 
 ```bash
 run_id=44746703549
