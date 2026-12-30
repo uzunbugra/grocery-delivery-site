@@ -17,7 +17,11 @@ public final class App {
     private App() {
     }
 
+    /** System property read once by the JDK HTTP server when the first server is created. */
+    static final String NODELAY_PROPERTY = "sun.net.httpserver.nodelay";
+
     public static void main(String[] args) throws IOException {
+        enableTcpNoDelay();
         Map<String, String> env = System.getenv();
         int port = Integer.parseInt(env.getOrDefault("PORT", "8080"));
         Catalogue catalogue = Catalogue.fromEnvironment(env);
@@ -28,6 +32,18 @@ public final class App {
         server.start();
         System.out.println("Using database " + database.toAbsolutePath());
         System.out.println("Listening on port " + server.getAddress().getPort());
+    }
+
+    /**
+     * Turns on {@code TCP_NODELAY} for the JDK HTTP server (GDS-21, ADR-0002). Without it, small
+     * responses can wait about 40 ms for delayed ACKs. A value passed with {@code -D} is kept, so
+     * {@code -Dsun.net.httpserver.nodelay=false} switches it off again. Must run before the first
+     * {@code HttpServer.create}, because the JDK reads the property only once.
+     */
+    static void enableTcpNoDelay() {
+        if (System.getProperty(NODELAY_PROPERTY) == null) {
+            System.setProperty(NODELAY_PROPERTY, "true");
+        }
     }
 
     /** {@code DATABASE_PATH}, or {@code data/grocery.db} relative to the working directory. */

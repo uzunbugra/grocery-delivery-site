@@ -65,6 +65,26 @@ class AppTest {
         assertEquals("GET", response.headers().firstValue("Allow").orElseThrow());
     }
 
+    @Test
+    void enablesTcpNoDelayUnlessSetExplicitly() {
+        String original = System.getProperty(App.NODELAY_PROPERTY);
+        try {
+            System.clearProperty(App.NODELAY_PROPERTY);
+            App.enableTcpNoDelay();
+            assertEquals("true", System.getProperty(App.NODELAY_PROPERTY));
+
+            System.setProperty(App.NODELAY_PROPERTY, "false");
+            App.enableTcpNoDelay();
+            assertEquals("false", System.getProperty(App.NODELAY_PROPERTY));
+        } finally {
+            if (original == null) {
+                System.clearProperty(App.NODELAY_PROPERTY);
+            } else {
+                System.setProperty(App.NODELAY_PROPERTY, original);
+            }
+        }
+    }
+
     private HttpResponse<String> request(String method, String path) throws Exception {
         URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + path);
         HttpRequest request = HttpRequest.newBuilder(uri)
