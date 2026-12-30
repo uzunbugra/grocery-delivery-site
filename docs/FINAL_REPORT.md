@@ -46,6 +46,8 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 
 **Sprint 2 Review and Retrospective.** Held on 29 December 2026 with all five team members and the client role-player. Sıla Karaköse said that placing and cancelling orders works as she expected and that nothing is missing in the basic operations. In the final version she also wants to see payment and heavy use. The team accepted R-02 (section 8) and deferred #74.
 
+**Planning and Daily Scrum evidence:** [Selim’s reconciliation](PROCESS_EVIDENCE.md) separates the written plan and recorded adaptations from missing event/replacement-thread evidence. [Selim’s defense and proposed demo segment](preparation/SELIM_DEFENSE.md) are prepared; they are not a completed rehearsal or Sprint 3 event.
+
 ### Deviations from the plan
 
 | Plan | What happened | Effect |
@@ -304,10 +306,10 @@ Dates are proposals. The team confirms them.
 | **DONE:** section 8 records the final three defects and scoped R-02 baseline from completed #17 | Tests, process | Selim | 30 Dec |
 | Independent setup with time, and rollback with release images ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) | Delivery | Yusuf, Buğra | 31 Dec |
 | **UPDATED in this PR:** SRS v0.7 links implemented changes and revision-specific verification; final acceptance remains separate | Requirements | Selim | 30 Dec |
-| **PENDING evidence:** how Daily Scrum was replaced when calls were impossible. SCRUM.md permits a same-day progress/adaptation thread, but no dated replacement thread was located in the inspected Sprint records. Do not claim that this occurred without a source. | Process | Selim | 1 Jan |
+| **EXPLANATION PREPARED; event evidence still missing:** [Planning/Daily Scrum reconciliation](PROCESS_EVIDENCE.md) links the plan and recorded adaptations and explicitly discloses missing dated event/replacement-thread records. | Process | Selim | 1 Jan |
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
 | **DONE:** v1.0.0 published and final CI linked above | Release | Buğra | 30 Dec |
-| Sprint 3 Review and Retrospective, demo rehearsal | Process, demo | Team | 2–3 Jan |
+| Sprint 3 Review and Retrospective, demo rehearsal; [Selim’s agenda, defense notes and proposed demo segment are prepared](preparation/SELIM_DEFENSE.md); actual event/rehearsal remains pending | Process, demo | Team | 2–3 Jan |
 | Instructor access to the repository, board and CI, and a downloadable archive of the evidence | Submission | Buğra | 2 Jan |
 
 ## 13. Evidence index
