@@ -1,5 +1,6 @@
 # Sprint 1 review and retrospective — GDS-08
 
+**Calendar correction:** Selim Kara confirms a 16 November 2026 start: Sprint 1 16–29 November, Sprint 2 30 November–13 December, Sprint 3 14–27 December. Earlier schedule-relative wording below is retained as historical context; actual event/run dates are unchanged. See [PROCESS_EVIDENCE.md](PROCESS_EVIDENCE.md#participant-confirmed-calendar-correction).
 **Status: prepared for human review; demonstration and stakeholder feedback pending.**
 
 Prepared by Selim Kara on 2026-12-01. Work item: [GDS-08 #8](https://github.com/uzunbugra/grocery-delivery-site/issues/8). This is an evidence-backed review packet, not minutes of a meeting. No client demonstration, attendance, feedback or acceptance is claimed.

@@ -34,13 +34,13 @@ The RC1 results below retain their original revision, `e373b2a`. Selim checked h
 
 ## 2. Method and plan
 
-The team used Scrum with three two-week Sprints. Roles, workflow and the Definition of Done are in [SCRUM.md](SCRUM.md).
+The team used Scrum with three two-week Sprints. Selim Kara subsequently confirmed a 16 November 2026 project start; the corrected periods below supersede the earlier 23 November-based plan. Actual evidence dates have not been shifted to fit the calendar. The 29 December Review and 30 December release were after the corrected Sprint 3 end. Roles, workflow and the Definition of Done are in [SCRUM.md](SCRUM.md).
 
 | Sprint | Goal | Delivered | Sprint Goal decision by the Product Owner |
 | --- | --- | --- | --- |
-| 1, 23 Nov – 6 Dec | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
-| 2, 7 – 20 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77; GDS-14 closed on 30 December after #79 merged. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
-| 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final release published and its HTTP acceptance and performance checks passed. | **PENDING** |
+| 1, 16–29 Nov | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
+| 2, 30 Nov – 13 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77; GDS-14 closed on 30 December after #79 merged. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
+| 3, 14–27 Dec | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final release published and its HTTP acceptance and performance checks passed. | **PENDING** |
 
 **Sprint 1 demonstration.** Selim Kara stated on [#8](https://github.com/uzunbugra/grocery-delivery-site/issues/8) that it took place on 2 December 2026 with all five team members. No client feedback from it is recorded.
 
@@ -52,11 +52,11 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 
 | Plan | What happened | Effect |
 | --- | --- | --- |
-| Client interview in week 1 | Held on 1 December, in week 2 | Early requirements were assumptions. The quantity limit had to change after it was implemented (CR-01). |
+| Client interview in week 1 | Held on 1 December, in week 3 under the corrected calendar | Early requirements were assumptions. The quantity limit had to change after it was implemented (CR-01). |
 | Separate requirements reviewer | The client role-player also reviewed the requirements | The review is less independent. The reason is in [STAKEHOLDERS.md](STAKEHOLDERS.md#1-client). |
 | Steady integration during Sprint 2 | Sixteen PRs merged between 20:00 on 6 December and 01:27 on 7 December | Stacked PRs caused conflicts and repeated reviews ([SPRINT_2_PROGRESS.md](SPRINT_2_PROGRESS.md#2-integration-status-of-sprint-2-work)). |
-| Sprint 2 Review and Retrospective by 20 December | Held on 29 December, nine days late | The agreed action R-02 has only a few days left to show a result. |
-| Code freeze on 23 December | Done on 29 December, six days late | Acceptance, performance and recovery checks on the candidate have only the last days of the Sprint. |
+| Sprint 2 Review and Retrospective by 13 December | Held on 29 December, sixteen days after the corrected Sprint 2 end | Formal adoption of R-02 occurred after the corrected Sprint periods; the comparison below does not demonstrate a post-adoption Sprint result. |
+| Earlier plan: code freeze on 23 December | Done on 29 December, six days after that target and after the corrected Sprint 3 end | Candidate acceptance, performance and recovery evidence was completed after the corrected Sprint period. |
 
 ## 3. Requirements and changes
 

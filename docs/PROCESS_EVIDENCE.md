@@ -2,6 +2,10 @@
 
 Prepared for GDS-18 by Selim Kara, 30 December 2026. This is a retrospective inspection of retained records, not minutes of an additional Scrum event.
 
+## Participant-confirmed calendar correction
+
+Selim Kara confirms that the project started on 16 November 2026. Using three consecutive two-week periods gives Sprint 1: 16–29 November; Sprint 2: 30 November–13 December; Sprint 3: 14–27 December. The earlier repository plan started on 23 November and is superseded for the calendar. This source is Selim’s subsequent confirmation, not a contemporaneous meeting log. Exact Planning dates, attendance and Daily Scrum cadence cannot be derived from a Sprint boundary. The recorded Review on 29 December and release on 30 December remain on those dates and fall after these periods.
+
 ## Planning: what the records establish
 
 [SCRUM.md](SCRUM.md) defines three two-week Sprints, their goals, responsibilities, initial milestone selections and the Definition of Done. The [project board](https://github.com/users/uzunbugra/projects/2) and linked issues track assigned work and dependencies. These establish a written plan; they do not establish that every proposed Planning meeting happened on its scheduled day.
