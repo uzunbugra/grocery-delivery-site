@@ -43,7 +43,7 @@ Updated 2026-12-07. Done since this record was written:
 - Integrated test deployment: [CI run on `24e8274`](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/47710171269).
 - Measured outcome of the Sprint 1 improvement R-01: [SPRINT_2_REVIEW.md, section 2](SPRINT_2_REVIEW.md#2-outcome-of-the-sprint-1-improvement-r-01).
 
-Still open: the actual Sprint 2 Review and Retrospective, with real participants, feedback and decisions (SPRINT_2_REVIEW.md, sections 4 and 5).
+The Sprint 2 Review and Retrospective were held on 29 December 2026: [SPRINT_2_REVIEW.md, sections 4 and 5](SPRINT_2_REVIEW.md#4-sprint-review).
 
 ## Integration correction — issue #64, 2026-12-07
 

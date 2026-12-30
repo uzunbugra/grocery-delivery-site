@@ -24,11 +24,14 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress clean verify
+      # A storage problem must not look like a failed test (#80). The test step above decides the result.
       - name: Upload JUnit and JaCoCo reports
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: backend-reports
+          retention-days: 30
           path: |
             target/surefire-reports/
             target/site/jacoco/
@@ -47,9 +50,11 @@ jobs:
         run: node --test --test-reporter=tap frontend/tests/*.test.mjs | tee frontend-tests.tap
       - name: Upload frontend test report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: frontend-report
+          retention-days: 30
           path: frontend-tests.tap
 
   test-deployment:
@@ -61,6 +66,8 @@ jobs:
     environment: test
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - name: Build the revisioned Docker image
         run: |
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
@@ -73,12 +80,27 @@ jobs:
         run: ./scripts/smoke-test.sh
       - name: Verify data survives replacing the container
         run: ./scripts/restart-check.sh grocery-test "grocery-delivery:$GITHUB_SHA" grocery-test-data
+      # An image takes about 120 MB of artifact storage. A merge that changes only documents does not
+      # need a new one. A manual run always publishes, for example for a release candidate.
+      - name: Decide whether to publish the image
+        id: image
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
+            && git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)*.md'; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Only documents changed. The image was tested but is not stored."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Save the tested image
+        if: steps.image.outputs.publish == 'true'
         run: docker save "grocery-delivery:$GITHUB_SHA" | gzip > grocery-delivery-image.tar.gz
         shell: bash
       - name: Publish the tested image
+        if: steps.image.outputs.publish == 'true'
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: grocery-delivery-${{ github.sha }}
           path: grocery-delivery-image.tar.gz
           if-no-files-found: error

@@ -85,3 +85,14 @@ NFR-01 passes either way. The paragraph above and the 2026-12-01 table are kept 
 The ADR's before-and-after comparison ran on 2026-12-13 with the 100-product benchmark fixture, the current cart mix and the same command as above, alternating an image from `main` at `58c3935` with an image of the same revision plus the change. Cart-validation p95 went from 51.71 / 51.75 ms to 21.57 / 14.14 ms over two rounds, and p50 from about 50 ms to 11.50 / 7.84 ms. Catalogue latency changed little. All runs passed NFR-01. The summaries are in [docs/evidence/gds21-nodelay](evidence/gds21-nodelay/).
 
 This comparison only shows the effect of the setting. It is **not** the assessed release run: GDS-17 and GDS-16 still need one run on the release revision with its `samples.csv` and `summary.json` attached ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)). If ADR-0002 is accepted, that run measures the setting as the default; if it is rejected, the change is reverted before that run.
+
+### Assessed run on `v1.0.0-rc2` (2026-12-30)
+
+The published image of `v1.0.0-rc2` (`b27c637`) was measured once with the command above, the 100-product benchmark fixture and `TCP_NODELAY` on by default. Windows 10.0.26300 (x64), Intel Core i5-11400H, 15.8 GB RAM, Docker Engine 29.2.1, Node.js 22.19.0.
+
+| Operation | Requests | OK | Business rejections | Server errors | p50 ms | p95 ms | p99 ms | Max ms | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| catalogue | 1000 | 1000 | 0 | 0 | 18.45 | 32.81 | 40.41 | 47.27 | PASS |
+| cart validation | 1000 | 800 | 200 | 0 | 12.06 | 21.66 | 27.86 | 35.59 | PASS |
+
+NFR-01 passes on this revision. The raw samples and the summary are in [docs/evidence/nfr01-rc2](evidence/nfr01-rc2/). Repeat the run if the application changes before `v1.0.0`.
