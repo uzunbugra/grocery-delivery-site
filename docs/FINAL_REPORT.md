@@ -1,15 +1,15 @@
 # Final report — Grocery Delivery Site (GDS-18)
 
-**Status: draft, 29 December 2026.** Coordinated by Uğur Kurt for Team 42. Work item: [GDS-18 #18](https://github.com/uzunbugra/grocery-delivery-site/issues/18).
+**Status: draft, 30 December 2026.** Coordinated by Uğur Kurt for Team 42. Work item: [GDS-18 #18](https://github.com/uzunbugra/grocery-delivery-site/issues/18).
 
-Facts in this draft were checked against `main` at `e373b2a` and the GitHub records on 29 December 2026. Text marked **PENDING** has no evidence yet. Section 12 lists every open point with its owner. Nothing marked pending may be read as done.
+Facts in this draft were checked against `main` at `e373b2a` and the GitHub records on 29 and 30 December 2026. Text marked **PENDING** has no evidence yet. Section 12 lists every open point with its owner. Nothing marked pending may be read as done.
 
 | Item | Value |
 | --- | --- |
-| Release tag | **PENDING** ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72), [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
-| Assessed source revision (full SHA) | **PENDING** |
-| CI run and image artifact of the release | **PENDING** |
-| Draft baseline | `e373b2a`, [CI history of `main`](https://github.com/uzunbugra/grocery-delivery-site/actions?query=branch%3Amain) |
+| Release candidate | [`v1.0.0-rc1`](https://github.com/uzunbugra/grocery-delivery-site/tree/v1.0.0-rc1), tagged on 29 December 2026 ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) |
+| Source revision of the candidate | `e373b2ac4a4d6753d83101907d2657ce95e1aaa4` |
+| CI run and image of the candidate | [Run 50633904552](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/50633904552), [Docker image](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/50633904552/artifacts/17368349458), kept until 20 March 2027 |
+| Final release `v1.0.0`: tag, full SHA, CI run and image | **PENDING** ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
 
 ## 1. Product and scope
 
@@ -38,7 +38,7 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 | --- | --- | --- | --- |
 | 1, 23 Nov – 6 Dec | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
 | 2, 7 – 20 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
-| 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | **PENDING**: #15, #16, #17, #38 and #72 are open | **PENDING** |
+| 3, 21 Dec – 3 Jan | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December. **PENDING**: #15, #16, #17 and #38 are open | **PENDING** |
 
 **Sprint 1 demonstration.** Selim Kara stated on [#8](https://github.com/uzunbugra/grocery-delivery-site/issues/8) that it took place on 2 December 2026 with all five team members. No client feedback from it is recorded.
 
@@ -52,7 +52,7 @@ The team used Scrum with three two-week Sprints. Roles, workflow and the Definit
 | Separate requirements reviewer | The client role-player also reviewed the requirements | The review is less independent. The reason is in [STAKEHOLDERS.md](STAKEHOLDERS.md#1-client). |
 | Steady integration during Sprint 2 | Sixteen PRs merged between 20:00 on 6 December and 01:27 on 7 December | Stacked PRs caused conflicts and repeated reviews ([SPRINT_2_PROGRESS.md](SPRINT_2_PROGRESS.md#2-integration-status-of-sprint-2-work)). |
 | Sprint 2 Review and Retrospective by 20 December | Held on 29 December, nine days late | The agreed action R-02 has only a few days left to show a result. |
-| Code freeze on 23 December | Not done by 29 December | Acceptance, performance and recovery checks could not start on a release candidate. |
+| Code freeze on 23 December | Done on 29 December, six days late | Acceptance, performance and recovery checks on the candidate have only the last days of the Sprint. |
 
 ## 3. Requirements and changes
 
@@ -126,13 +126,15 @@ More cycles are recorded in [ORDER_DETAILS.md](ORDER_DETAILS.md), [CHECKOUT_UI.m
 
 ## 6. Test results
 
-Run on 29 December 2026 on `e373b2a` (Windows 11, Java 21, Node.js 26.14.0). This is **not** the assessed release.
+Run on 29 December 2026 on `e373b2a` (Windows 11, Java 21, Node.js 26.14.0). This commit was tagged `v1.0.0-rc1` later that day. It is the release candidate, not the final release.
 
 | Suite | Result |
 | --- | --- |
 | `mvn --batch-mode clean verify` | 923 test cases, 0 failures, 0 errors, 0 skipped |
 | `node --test frontend/tests/` | 78 of 78 |
 | `node --test scripts/tests/` | 14 of 14 |
+
+Selim Kara ran the same three suites on the candidate in a separate clean checkout on 29 December and got the same results ([Selim Kara's record](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8199704181)).
 
 The Java number counts every repetition. Contention tests run 100 times each, so it is not the number of different tests.
 
@@ -145,7 +147,10 @@ The Java number counts every repetition. Contention tests run 100 times each, so
 
 The JavaScript on the page has tests, but its coverage is not measured.
 
-**Controlled fault.** With the lock in `InMemoryReservationStore` removed in a working copy, all 201 contention tests failed: two customers received the same last unit, and 32 orders were accepted for 5 units. The lock was restored and the tests passed ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29), [ORDERS.md](ORDERS.md)).
+**Controlled faults.** These were deliberate changes in a working copy, not real incidents.
+
+- **Lock removed:** with the lock in `InMemoryReservationStore` removed, all 201 contention tests failed: two customers received the same last unit, and 32 orders were accepted for 5 units. The lock was restored and the tests passed ([#29](https://github.com/uzunbugra/grocery-delivery-site/pull/29), [ORDERS.md](ORDERS.md)).
+- **Sign-in check inverted, on the candidate:** the test `placementBindsOwnerFromSessionAndReturnsCreatedOrder` failed with 401 instead of 201. The code was restored and the test passed ([Selim Kara's record](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8199704181), 29 December).
 
 ### From requirement to test
 
@@ -168,7 +173,7 @@ The `Contract` classes run against both the in-memory and the SQLite store.
 | NFR | Target | Result so far | Assessed result |
 | --- | --- | --- | --- |
 | NFR-01 | p95 at most 500 ms, no server errors | Preliminary, 7 December: catalogue 47.37 ms, cart validation 47.84 ms, 0 server errors ([#31](https://github.com/uzunbugra/grocery-delivery-site/pull/31)) | **PENDING** ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)) |
-| NFR-02 | 100 races each: one winner, one release | Passed in the full suite above, for both stores. These are store tests, not HTTP tests. | **PENDING** on the release ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)) |
+| NFR-02 | 100 races each: one winner, one release | Last unit, last window place and duplicate cancellation: 100 repetitions each, for both stores. These are store tests, not HTTP tests. | **Passed on `v1.0.0-rc1`**, 29 December ([Selim Kara's record](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8199704181)). To be repeated if `v1.0.0` is a different commit. |
 | NFR-03 | Keyboard-only run passes | Automated focus and error-message tests only | **PENDING** ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) |
 | NFR-04 | Setup in at most 10 minutes by another person | Not measured | **PENDING** ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
 
@@ -197,7 +202,7 @@ The pipeline is [`.github/workflows/ci-cd.yml`](../.github/workflows/ci-cd.yml).
 
 ### Significant defects
 
-Proposed selection. Selim Kara confirms the final three under [#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17).
+Proposed selection. On 29 December Selim Kara listed evidence for #64, #65 and the controlled sign-in fault in section 6 ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)). The final three are **PENDING**.
 
 | Defect | Type | Found by | Cause | Fix and regression test |
 | --- | --- | --- | --- | --- |
@@ -224,8 +229,8 @@ Taken from merged PRs, reviews and issues. Counts are not a measure of performan
 | Member | Main work | Merged PRs | Reviewed PRs of others |
 | --- | --- | --- | --- |
 | Uğur Kurt, Product Owner | Client contact, scope, rule changes, cart check results, delivery window selection, My orders and cancellation on the page | #20, #33, #39, #41, #45, #50, #59, #66, #68, #75, #78 | #21, #22, #29, #32, #34, #46, #53, #55, #56 |
-| Selim Kara, Scrum Master | SRS and models, cart validation, CR-02 evening capacity, 100-product catalogue, review records | #21, #28, #30, #32, #34, #62, #73, #76 | #19, #20, #25, #31, #41, #58, #65, #67 |
-| Buğra Uzun | CI/CD, cancellation, sign-in, order API and session-bound routes, integration | #19, #25, #46, #52, #55, #56, #58, #65, #67 | #21, #22, #26, #28 to #34, #39, #41, #45, #49, #50, #53, #59, #62, #63, #66, #68, #75, #76, #78 |
+| Selim Kara, Scrum Master | SRS and models, cart validation, CR-02 evening capacity, 100-product catalogue, review records, checks on the release candidate | #21, #28, #30, #32, #34, #62, #73, #76 | #19, #20, #25, #31, #41, #58, #65, #67 |
+| Buğra Uzun | CI/CD, cancellation, sign-in, order API and session-bound routes, integration, release candidate | #19, #25, #46, #52, #55, #56, #58, #65, #67 | #21, #22, #26, #28 to #34, #39, #41, #45, #49, #50, #53, #59, #62, #63, #66, #68, #75, #76, #78 |
 | Alper Tekin | Catalogue API, atomic placement, SQLite storage and ADR-0001, load test, rollback rehearsal | #26, #29, #31, #49, #63 | #39, #46, #52, #55, #56, #58, #59, #62 |
 | Yusuf Eren Bozkurt | Catalogue and cart page, checkout and recovery from stale stock | #22, #53 | #33, #39, #46, #50, #73 |
 
@@ -276,14 +281,13 @@ Dates are proposals. The team confirms them.
 
 | Open point | Course evidence | Owner | Proposed date |
 | --- | --- | --- | --- |
-| Freeze the code without #74 and tag `v1.0.0-rc1` ([#72](https://github.com/uzunbugra/grocery-delivery-site/issues/72)) | Release | Buğra | 30 Dec |
 | Merge the Sprint 2 meeting record and close [#14](https://github.com/uzunbugra/grocery-delivery-site/issues/14) | Process | Buğra, Selim | 30 Dec |
 | Answer FB-04: agree with the client how payment (simulated) and heavy use are shown | Requirements | Uğur | 31 Dec |
 | Merge #81 and check the first `main` run with it ([#80](https://github.com/uzunbugra/grocery-delivery-site/issues/80)) | CI | Buğra | 30 Dec |
 | Acceptance scenarios and keyboard-only run ([#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15)) | Product, tests | Yusuf, Uğur | 31 Dec |
 | Client feedback and acceptance | Product | Uğur | 31 Dec |
 | NFR-01 run on the release candidate ([#38](https://github.com/uzunbugra/grocery-delivery-site/issues/38)) | Tests | Alper | 31 Dec |
-| NFR-02 result, final three defects, and before-and-after evidence for R-02 ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)) | Tests, process | Selim | 31 Dec |
+| Final three defects, and before-and-after evidence for R-02 ([#17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)) | Tests, process | Selim | 31 Dec |
 | Independent setup with time, and rollback with release images ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) | Delivery | Yusuf, Buğra | 31 Dec |
 | Update SRS status text. It still says that scenarios are not executed, all checks are unverified, and CHG-03 and CHG-05 are not implemented. | Requirements | Selim | 1 Jan |
 | How the team replaced the Daily Scrum when it could not meet, with evidence | Process | Selim | 1 Jan |
