@@ -184,7 +184,7 @@ The `Contract` classes run against both the in-memory and the SQLite store.
 
 | NFR | Target | Result so far | Assessed result |
 | --- | --- | --- | --- |
-| NFR-01 | p95 at most 500 ms, no server errors | RC2 passed with p95 32.81 ms for catalogue and 21.66 ms for cart validation, zero server errors. [RC2 evidence](NFR01_LOAD_TEST.md). | **Passed on v1.0.0.** Catalogue p95 23.77 ms and cart validation p95 11.22 ms, zero server errors and unexpected responses. Ten clients, 100 products and 1,000 measured requests per operation. [Summary](evidence/gds-v1.0.0-final-checks/summary.md) and [raw samples](evidence/gds-v1.0.0-final-checks/samples.csv). |
+| NFR-01 | p95 at most 500 ms, no server errors | The final v1.0.0 image also passed: catalogue p95 23.77 ms and cart validation p95 11.22 ms, zero server errors and unexpected responses. Ten clients, 100 products and 1,000 measured requests per operation. [Summary](evidence/gds-v1.0.0-final-checks/summary.md) and [raw samples](evidence/gds-v1.0.0-final-checks/samples.csv). | **Passed on RC2.** Catalogue p95 32.81 ms and cart validation p95 21.66 ms, zero server errors. [RC2 evidence](NFR01_LOAD_TEST.md), merged in #84. |
 | NFR-02 | 100 races each: one winner, one release | Last-stock, last-slot and repeat cancellation checks cover both stores. | **Passed on RC2.** [GDS-17 assessment](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8232033018). The final image also passed the focused HTTP races and cancellation checks below. |
 | NFR-03 | Keyboard-only run passes | Automated focus and error-message tests. | **Passed on RC2.** The keyboard-only run covered placement and cancellation. [Test record](https://github.com/uzunbugra/grocery-delivery-site/issues/15#issuecomment-8230962599). |
 | NFR-04 | Setup in at most 10 minutes by another person | Yusuf Eren Bozkurt’s Windows 11 Pro computer, Docker Engine 28.5.1 (linux/amd64). Claude Code scripted the README steps at Yusuf’s request. | **Passed on v1.0.0** (9e32e5f), 31 December. Fresh clone, build with no cached layers, start, homepage and health checks in **142 seconds**. Empty builder preparation took another 32.1 seconds, bringing the total to about 174 seconds against the 600-second limit. [Test evidence](evidence/gds16-nfr04/README.md). |
@@ -308,7 +308,7 @@ Dates are proposals. The team confirms them.
 | **DONE:** RC2 client feedback and acceptance recorded in #15 | Product | Uğur, Alper | 30 Dec |
 | **DONE:** assessed RC2 NFR-01 results merged in #84; see section 6 | Tests | Alper | 30 Dec |
 | **DONE:** section 8 records the final three defects and scoped R-02 baseline from completed #17 | Tests, process | Selim | 30 Dec |
-| From-scratch setup is recorded in section 6, and rollback with release images in #83. Open: review and closure of [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16) | Delivery | Buğra | 31 Dec |
+| **DONE:** from-scratch setup is recorded in section 6, rollback with release images in #83, and [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16) was closed on 31 December | Delivery | Buğra | 31 Dec |
 | **UPDATED in this PR:** SRS v0.7 links implemented changes and revision-specific verification; final acceptance remains separate | Requirements | Selim | 30 Dec |
 | **EXPLANATION PREPARED; event evidence still missing:** [Planning/Daily Scrum reconciliation](PROCESS_EVIDENCE.md) links the plan and recorded adaptations and explicitly discloses missing dated event/replacement-thread records. | Process | Selim | 1 Jan |
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
@@ -326,7 +326,7 @@ Dates are proposals. The team confirms them.
 | Requirements, models and traceability | [SRS.md](SRS.md) |
 | Client, interview, feedback and risks | [STAKEHOLDERS.md](STAKEHOLDERS.md), [original interview notes](interviews/2026-12-01-client-interview.tr.md) |
 | Rule changes | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md), [GDS14_VERIFICATION.md](GDS14_VERIFICATION.md) |
-| Decisions | [ADR-0001](adr/0001-persistence.md), [ORDERS_API.md](ORDERS_API.md) |
+| Decisions | [ADR-0001](adr/0001-persistence.md), [ADR-0002](adr/0002-tcp-nodelay.md), [ORDERS_API.md](ORDERS_API.md) |
 | Behaviour and TDD records | [CATALOGUE.md](CATALOGUE.md), [CART_VALIDATION.md](CART_VALIDATION.md), [CART_VALIDATION_UI.md](CART_VALIDATION_UI.md), [DELIVERY_SLOTS.md](DELIVERY_SLOTS.md), [ORDERS.md](ORDERS.md), [CHECKOUT_UI.md](CHECKOUT_UI.md), [ORDER_DETAILS.md](ORDER_DETAILS.md), [SESSIONS.md](SESSIONS.md) |
 | Load test and final HTTP acceptance | [RC2 load test](NFR01_LOAD_TEST.md), [final-image evidence](evidence/gds-v1.0.0-final-checks/) |
 | Sprint records | [Sprint 1](SPRINT_1_REVIEW.md), [week three](SPRINT_2_PROGRESS.md), [Sprint 2](SPRINT_2_REVIEW.md), [Sprint 3](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md) |

@@ -80,7 +80,7 @@ NFR-01 passes either way. The paragraph above and the 2026-12-01 table are kept 
 
 ### Follow-up: GDS-21 and ADR-0002 (2026-12-13)
 
-[GDS-21 (#70)](https://github.com/uzunbugra/grocery-delivery-site/issues/70) proposes turning the setting on in `App.main`, recorded in [ADR-0002](adr/0002-tcp-nodelay.md) (status **Proposed** until the team confirms it). A value passed with `-D` is kept, so `-Dsun.net.httpserver.nodelay=false` switches it off without a rebuild.
+[GDS-21 (#70)](https://github.com/uzunbugra/grocery-delivery-site/issues/70) proposes turning the setting on in `App.main`, recorded in [ADR-0002](adr/0002-tcp-nodelay.md) (status **Accepted** on 30 December 2026, merged in [#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74)). A value passed with `-D` is kept, so `-Dsun.net.httpserver.nodelay=false` switches it off without a rebuild.
 
 The ADR's before-and-after comparison ran on 2026-12-13 with the 100-product benchmark fixture, the current cart mix and the same command as above, alternating an image from `main` at `58c3935` with an image of the same revision plus the change. Cart-validation p95 went from 51.71 / 51.75 ms to 21.57 / 14.14 ms over two rounds, and p50 from about 50 ms to 11.50 / 7.84 ms. Catalogue latency changed little. All runs passed NFR-01. The summaries are in [docs/evidence/gds21-nodelay](evidence/gds21-nodelay/).
 

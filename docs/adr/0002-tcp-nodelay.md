@@ -1,6 +1,6 @@
 # ADR-0002: Turn on TCP_NODELAY in the JDK HTTP server
 
-**Status:** Proposed on 2026-12-13. The Scrum Team confirms or rejects it at its next planning meeting.
+**Status:** Accepted on 2026-12-30. The change was merged in [#74](https://github.com/uzunbugra/grocery-delivery-site/pull/74) after Buğra Uzun's approval. Proposed on 2026-12-13; the Sprint 2 Review on 29 December deferred it.
 **Date:** 2026-12-13
 **Proposed by:** Alper Tekin (GDS-21 lead)
 **Deciders:** The Scrum Team. Selim Kara co-owns NFR-01 ([GDS-17](https://github.com/uzunbugra/grocery-delivery-site/issues/17)).
