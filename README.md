@@ -4,7 +4,7 @@ Software Engineering Semester Project · Fall 2026 · Topic 14 · Scrum
 
 The product goal is to let a local grocery store offer a small catalogue and let customers place or cancel simulated delivery orders without overselling inventory or delivery slots.
 
-The starter service serves a homepage and a health endpoint. The first sprint adds the catalogue and cart validation.
+[Version 1.0.0](https://github.com/uzunbugra/grocery-delivery-site/releases/tag/v1.0.0) offers a 100-product catalogue, cart validation, delivery slot selection, checkout with simulated payment, order history and cancellation. Customers sign in with demo accounts. Stock, slot usage and orders are stored in SQLite. Use made-up customer data only.
 
 - [Scrum plan, sprint goals and evidence index](docs/SCRUM.md)
 - [Catalogue API, seed data and reset](docs/CATALOGUE.md)
@@ -108,7 +108,7 @@ mvn --batch-mode --no-transfer-progress clean verify
 node --test frontend/tests/*.test.mjs
 ```
 
-- Maven compiles the backend, runs JUnit tests, packages the app and generates the coverage report. Test results are in `target/surefire-reports/` and the JaCoCo report is at `target/site/jacoco/index.html`. The starter report covers the HTTP scaffold. Record coverage of core business logic as it is implemented.
+- Maven compiles the backend, runs JUnit tests, packages the app and generates the coverage report. Test results are in `target/surefire-reports/` and the JaCoCo report is at `target/site/jacoco/index.html`. The report covers the backend only.
 - Node runs the frontend's automated checks and prints the result for each test. Tests live in `frontend/tests/`.
 - The Docker build packages the application with Maven testing skipped inside the image build. Run the commands above or check the corresponding Actions jobs for automated test results.
 
@@ -195,7 +195,7 @@ docker stop grocery-release
 docker rm grocery-release
 ```
 
-To rehearse a rollback, record the current run and SHA, stop the current container, then repeat these steps with a previous verified run and SHA. Confirm the homepage and health check after the switch and record the result in the delivery issue. Once persistence is added, verify that the old version can read the current data or follow the documented recovery procedure before rolling back. Retain the assessed image and its source revision with the final project evidence.
+To rehearse a rollback, record the current run and SHA, stop the current container, then repeat these steps with a previous verified run and SHA. Confirm the homepage and health check after the switch and record the result in the delivery issue. Verify that the old version can read the current data or follow the documented recovery procedure before rolling back. Retain the assessed image and its source revision with the final project evidence.
 
 ## Common problems
 
