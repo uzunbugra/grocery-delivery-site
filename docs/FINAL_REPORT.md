@@ -183,7 +183,7 @@ The `Contract` classes run against both the in-memory and the SQLite store.
 | NFR-01 | p95 at most 500 ms, no server errors | RC2 passed with p95 32.81 ms for catalogue and 21.66 ms for cart validation, zero server errors. [RC2 evidence](NFR01_LOAD_TEST.md). | **Passed on v1.0.0.** Catalogue p95 23.77 ms and cart validation p95 11.22 ms, zero server errors and unexpected responses. Ten clients, 100 products and 1,000 measured requests per operation. [Summary](evidence/gds-v1.0.0-final-checks/summary.md) and [raw samples](evidence/gds-v1.0.0-final-checks/samples.csv). |
 | NFR-02 | 100 races each: one winner, one release | Last-stock, last-slot and repeat cancellation checks cover both stores. | **Passed on RC2.** [GDS-17 assessment](https://github.com/uzunbugra/grocery-delivery-site/issues/17#issuecomment-8232033018). The final image also passed the focused HTTP races and cancellation checks below. |
 | NFR-03 | Keyboard-only run passes | Automated focus and error-message tests. | **Passed on RC2.** The keyboard-only run covered placement and cancellation. [Test record](https://github.com/uzunbugra/grocery-delivery-site/issues/15#issuecomment-8230962599). |
-| NFR-04 | Setup in at most 10 minutes by another person | Not measured | **PENDING** ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) |
+| NFR-04 | Setup in at most 10 minutes by another person | Measured on RC2 (`b27c637`), 30 December: 21 seconds from clone through build, start and smoke test. Yusuf Eren Bozkurt, own Mac (arm64), Docker 29.8.0, some image layers already cached. [Output](https://github.com/uzunbugra/grocery-delivery-site/issues/16#issuecomment-8232034034) and [confirmation](https://github.com/uzunbugra/grocery-delivery-site/issues/16#issuecomment-8233589808). | **Within the limit on RC2.** Final assessment **PENDING**: whether any README step was unclear is not recorded yet ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)). |
 
 **SC-01 to SC-03 passed over HTTP on the published v1.0.0 image.** The run covered cart boundaries, races for the last unit and slot, cancellation ownership, single release after repeat cancellation and persistence after restart. [Transcript](evidence/gds-v1.0.0-final-checks/acceptance.txt) and [runner](evidence/gds-v1.0.0-final-checks/acceptance.py). The browser and client acceptance results retain their RC2 revision in [#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15).
 
@@ -206,7 +206,7 @@ The pipeline is [`.github/workflows/ci-cd.yml`](../.github/workflows/ci-cd.yml).
 - Alper Tekin rolled back and forward between two CI images on 6 December, about 2 seconds per switch, and checked old and new database schemas in both directions ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)). The schema part used locally built images.
 - Buğra Uzun and Alper Tekin each placed and cancelled orders over HTTP, killed the container and read the data back. Every confirmed operation was still there ([#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60)).
 
-**RC2 follow-up:** Buğra’s 30 December [release-image recovery rehearsal](evidence/gds16-rc2/README.md), merged in #83, passed RC2 → RC1 → RC2 rollback/forward, confirmed-write recovery after SIGKILL, reset and offline-backup restore. This does not simulate a physical power cut or a schema downgrade. Independent setup (NFR-04) and final release publication are separate checks.
+**RC2 follow-up:** Buğra’s 30 December [release-image recovery rehearsal](evidence/gds16-rc2/README.md), merged in #83, passed RC2 → RC1 → RC2 rollback/forward, confirmed-write recovery after SIGKILL, reset and offline-backup restore. This does not simulate a physical power cut or a schema downgrade. Independent setup (NFR-04, section 6) and final release publication are separate checks.
 
 ## 8. Defects and process learning
 
@@ -302,7 +302,7 @@ Dates are proposals. The team confirms them.
 | **DONE:** RC2 client feedback and acceptance recorded in #15 | Product | Uğur, Alper | 30 Dec |
 | **DONE:** assessed RC2 NFR-01 results merged in #84; see section 6 | Tests | Alper | 30 Dec |
 | **DONE:** section 8 records the final three defects and scoped R-02 baseline from completed #17 | Tests, process | Selim | 30 Dec |
-| Independent setup with time, and rollback with release images ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)) | Delivery | Yusuf, Buğra | 31 Dec |
+| Independent setup: time recorded in section 6; the note on unclear README steps is still open ([#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16)). Rollback with release images is **DONE** in #83. | Delivery | Yusuf | 31 Dec |
 | **UPDATED in this PR:** SRS v0.7 links implemented changes and revision-specific verification; final acceptance remains separate | Requirements | Selim | 30 Dec |
 | **PENDING evidence:** how Daily Scrum was replaced when calls were impossible. SCRUM.md permits a same-day progress/adaptation thread, but no dated replacement thread was located in the inspected Sprint records. Do not claim that this occurred without a source. | Process | Selim | 1 Jan |
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
