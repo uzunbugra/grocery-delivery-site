@@ -31,7 +31,7 @@
 
 | Düzeltme | Sorumlu | Son tarih | Tamamlanma kanıtı |
 | --- | --- | --- | --- |
-| P15 adımında geçerli miktarı 1 olarak göster ya da başka ürün seç | Atanmadı | Demo öncesi | — |
+| P15 adımında geçerli miktarı 1 olarak göster ya da başka ürün seç | Alper Tekin, Claude Code ile | 31 Aralık 2026 | [Demo planı](01-DEMO-15-DAKIKA.md) P01 ile güncellendi; aşağıdaki ikinci teknik prova geçti. |
 
 <details>
 <summary>Otomatik akışın ham çıktısı</summary>
@@ -68,3 +68,19 @@ run 52828015354 success 9e32e5f
 İlk denemede P15 için 2 birim kullanıldı; sepet `INSUFFICIENT_STOCK`, sipariş 422 ile reddedildi. Yukarıdaki çıktı 1 birimle yapılan ikinci denemedir.
 
 </details>
+
+## İkinci teknik prova, P01 ile
+
+31 Aralık 2026, 15:34:44–15:34:46 (İstanbul). Aynı jar (`v1.0.0`, `9e32e5f`), yeni boş veritabanı. Demo planı P01 (stok 25) ile güncellendikten sonra Yusuf bölümü yeniden denendi. Otomatik akış 1,6 sn sürdü. Bu da bir ekip provası değildir.
+
+```text
+cart qty6 422 {"valid":false,"currency":"TRY","totalMinor":0,"items":[],"error":{"code":"INVALID_QUANTITY","message":"Quantity must be an integer from 1 to 5 per product","productId":"P01"}}
+cart qty2 200 {"valid":true,"currency":"TRY","totalMinor":8500,"items":[{"productId":"P01","quantity":2,"lineTotalMinor":8500}]}
+login 200 {"username":"demo-ada"}
+order 201
+reference=ORD-000001 status=PLACED
+list 200 n=1
+cancel 200 status=CANCELLED
+```
+
+Sonuç: 02:00–05:00 bölümü teknik olarak geçti. Diğer bölümlerin sonucu ilk provayla aynı.
