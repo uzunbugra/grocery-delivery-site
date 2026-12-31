@@ -244,7 +244,7 @@ Taken from merged PRs, reviews and issues. Counts are not a measure of performan
 
 | Member | Main work | Merged PRs | Reviewed PRs of others |
 | --- | --- | --- | --- |
-| Uğur Kurt, Product Owner | Client contact, scope, rule changes, cart check results, delivery window selection, My orders and cancellation on the page | #20, #33, #39, #41, #45, #50, #59, #66, #68, #75, #78 | #21, #22, #29, #32, #34, #46, #53, #55, #56 |
+| Uğur Kurt, Product Owner | Client contact, scope, rule changes, cart check results, delivery window selection, My orders and cancellation on the page | #20, #33, #39, #41, #45, #50, #59, #66, #68, #75, #78, #79, #81, #82 | #21, #22, #29, #32, #34, #46, #53, #55, #56 |
 | Selim Kara, Scrum Master | SRS and models, cart validation, CR-02 evening capacity, 100-product catalogue, review records, checks on the release candidate | #21, #28, #30, #32, #34, #62, #73, #76 | #19, #20, #25, #31, #41, #58, #65, #67, #79 |
 | Buğra Uzun | CI/CD, cancellation, sign-in, order API and session-bound routes, integration, release candidate | #19, #25, #46, #52, #55, #56, #58, #65, #67 | #21, #22, #26, #28 to #34, #39, #41, #45, #49, #50, #53, #59, #62, #63, #66, #68, #75, #76, #78 |
 | Alper Tekin | Catalogue API, atomic placement, SQLite storage and ADR-0001, load test, rollback rehearsal | #26, #29, #31, #49, #63, #74, #84 | #39, #46, #52, #55, #56, #58, #59, #62, #83 |
@@ -253,6 +253,8 @@ Taken from merged PRs, reviews and issues. Counts are not a measure of performan
 **Selim’s confirmation, 30 December:** the scope of his row is confirmed against the merged PRs and his recorded reviews. His independent RC1 checks and the TDD reruns above are distinguished from Alper’s RC2 assessment. This confirmation does not assert personal attendance at an undocumented meeting.
 
 **Yusuf’s confirmation, 31 December:** the row is correct ([record](https://github.com/uzunbugra/grocery-delivery-site/issues/18#issuecomment-8248697529)).
+
+**Uğur’s confirmation, 31 December:** the row is correct, with #79, #81 and #82 added ([record](https://github.com/uzunbugra/grocery-delivery-site/issues/18#issuecomment-8264619708)).
 
 ## 10. Quick start
 
@@ -312,7 +314,7 @@ Dates are proposals. The team confirms them.
 | **DONE:** from-scratch setup is recorded in section 6, rollback with release images in #83, and [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16) was closed on 31 December | Delivery | Buğra | 31 Dec |
 | **UPDATED in this PR:** SRS v0.7 links implemented changes and revision-specific verification; final acceptance remains separate | Requirements | Selim | 30 Dec |
 | **EXPLANATION PREPARED; event evidence still missing:** [Planning/Daily Scrum reconciliation](PROCESS_EVIDENCE.md) links the plan and recorded adaptations and explicitly discloses missing dated event/replacement-thread records. | Process | Selim | 1 Jan |
-| Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
+| **DONE:** all five members confirmed their row in section 9: Selim and Yusuf in that section, and Buğra, Alper and Uğur on [#18](https://github.com/uzunbugra/grocery-delivery-site/issues/18) | Contributions | Everyone | 31 Dec |
 | **DONE:** v1.0.0 published and final CI linked above | Release | Buğra | 30 Dec |
 | **DONE:** Sprint 3 Review and Retrospective held on 30 December ([record](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md)) | Process | Team | 30 Dec |
 | **DONE:** timed team demo rehearsal on 31 December with all five members on v1.0.0, as reported by Alper Tekin: 15 minutes, matching the target, no problems reported ([record](evidence/gds18-delivery/07-DEMO-EKIP-PROVASI-2026-12-31.md)). A separate automated technical dry run of the demo flow was done the same day ([record](evidence/gds18-delivery/06-DEMO-TEKNIK-PROVA-2026-12-31.md)). [Selim’s defense notes and proposed demo segment](preparation/SELIM_DEFENSE.md) | Demo | Team | 31 Dec |
