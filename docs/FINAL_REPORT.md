@@ -314,7 +314,7 @@ Dates are proposals. The team confirms them.
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
 | **DONE:** v1.0.0 published and final CI linked above | Release | Buğra | 30 Dec |
 | **DONE:** Sprint 3 Review and Retrospective held on 30 December ([record](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md)) | Process | Team | 30 Dec |
-| **DONE:** timed team demo rehearsal on 31 December with all five members on v1.0.0, as reported by Alper Tekin: 25 minutes against the 15-minute target, no problems reported ([record](evidence/gds18-delivery/07-DEMO-EKIP-PROVASI-2026-12-31.md)). A separate automated technical dry run of the demo flow was done the same day ([record](evidence/gds18-delivery/06-DEMO-TEKNIK-PROVA-2026-12-31.md)). [Selim’s defense notes and proposed demo segment](preparation/SELIM_DEFENSE.md) | Demo | Team | 31 Dec |
+| **DONE:** timed team demo rehearsal on 31 December with all five members on v1.0.0, as reported by Alper Tekin: 15 minutes, matching the target, no problems reported ([record](evidence/gds18-delivery/07-DEMO-EKIP-PROVASI-2026-12-31.md)). A separate automated technical dry run of the demo flow was done the same day ([record](evidence/gds18-delivery/06-DEMO-TEKNIK-PROVA-2026-12-31.md)). [Selim’s defense notes and proposed demo segment](preparation/SELIM_DEFENSE.md) | Demo | Team | 31 Dec |
 | Instructor access to the repository, board and CI, and a downloadable archive of the evidence | Submission | Buğra | 2 Jan |
 
 ## 13. Evidence index

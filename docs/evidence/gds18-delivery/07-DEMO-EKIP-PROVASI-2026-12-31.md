@@ -9,7 +9,7 @@
 | Demo sunucusu ve not tutan kişi | Kaydedilmedi. |
 | Denenen release etiketi ve tam commit SHA | `v1.0.0`, `9e32e5f54d885135cc0604972af790085a3430fe` |
 | Ortam, tarayıcı ve Docker sürümü | Kaydedilmedi. |
-| Hedef ve gerçekleşen süre | 15 dk / 25 dk. Prova hedefi 10 dakika aştı. |
+| Hedef ve gerçekleşen süre | 15 dk / 15 dk |
 | Kullanılan demo planı | [GitHub demo akışı](https://github.com/uzunbugra/grocery-delivery-site/blob/main/docs/evidence/gds18-delivery/01-DEMO-15-DAKIKA.md) |
 
 Bölüm bazında süreler kaydedilmedi. Aksayan bir adım bildirilmedi.
@@ -27,7 +27,7 @@ Bölüm bazında süreler kaydedilmedi. Aksayan bir adım bildirilmedi.
 ## Prova notları
 
 - Canlı adımlarda görülen sorunlar ve varsa kullanılan yedek ekran veya çıktı: Aksayan bir şey olmadı (Alper Tekin’in aktarımı).
-- Fazla süre alan ya da kısaltılacak bölüm: Toplam süre 25 dakika, hedef 15 dakika. Hangi bölümün uzadığı kaydedilmedi.
+- Fazla süre alan ya da kısaltılacak bölüm: Toplam süre 15 dakika, hedefe uydu. Uzayan bölüm bildirilmedi.
 - Gösterilen ekran, test çıktısı veya CI kaydı bağlantıları: [v1.0.0](https://github.com/uzunbugra/grocery-delivery-site/releases/tag/v1.0.0), [final CI](https://github.com/uzunbugra/grocery-delivery-site/actions/runs/52828015354).
 - Bir sonraki prova veya sunum öncesi karar: Kaydedilmedi.
 
