@@ -40,11 +40,13 @@ The team worked in three Sprints. Sprint 3 ran through 31 December. Selim Kara s
 | --- | --- | --- | --- |
 | 1, 16–29 Nov | Browse a seeded catalogue and validate a cart | GDS-01 to GDS-08 closed. [Record](SPRINT_1_REVIEW.md) | **Achieved**, decided on 29 December |
 | 2, 30 Nov – 13 Dec | Place and cancel an order while preserving stock and slot limits | GDS-09 to GDS-13 closed on 7 December, then #69, #71 and #77; GDS-14 closed on 30 December after #79 merged. [Record](SPRINT_2_REVIEW.md#4-sprint-review) | **Achieved**, decided on 29 December |
-| 3, 14–31 Dec | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final release published and its HTTP acceptance and performance checks passed. | **PENDING** |
+| 3, 14–31 Dec | Install, verify and demonstrate the versioned MVP, including recovery | `v1.0.0-rc1` tagged on 29 December, followed by assessed RC2. GDS-17 and #38 completed; RC2 recovery evidence merged in #83. Final release published and its HTTP acceptance and performance checks passed. | **Achieved**, decided on 30 December, as reported by Alper Tekin |
 
 **Sprint 1 demonstration.** Selim Kara stated on [#8](https://github.com/uzunbugra/grocery-delivery-site/issues/8) that it took place on 2 December 2026 with all five team members. No client feedback from it is recorded.
 
 **Sprint 2 Review and Retrospective.** Held on 29 December 2026 with all five team members and the client role-player. Sıla Karaköse said that placing and cancelling orders works as she expected and that nothing is missing in the basic operations. In the final version she also wants to see payment and heavy use. The team accepted R-02 (section 8) and deferred #74.
+
+**Sprint 3 Review and Retrospective.** Held on 30 December 2026 at 15:00 with all five team members, as reported by Alper Tekin. The Product Owner decided that the Sprint 3 goal was achieved, and the team found the result sufficient. The team found that R-02 goes well, and all members approved the contribution table. The meeting was before v1.0.0-rc2 was published. [Record](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md)
 
 **Planning and Daily Scrum evidence:** [Selim’s reconciliation](PROCESS_EVIDENCE.md) separates the written plan and recorded adaptations from missing event/replacement-thread evidence. [Selim’s defense and proposed demo segment](preparation/SELIM_DEFENSE.md) are prepared; they are not a completed rehearsal or Sprint 3 event.
 
@@ -245,7 +247,7 @@ Taken from merged PRs, reviews and issues. Counts are not a measure of performan
 | Uğur Kurt, Product Owner | Client contact, scope, rule changes, cart check results, delivery window selection, My orders and cancellation on the page | #20, #33, #39, #41, #45, #50, #59, #66, #68, #75, #78 | #21, #22, #29, #32, #34, #46, #53, #55, #56 |
 | Selim Kara, Scrum Master | SRS and models, cart validation, CR-02 evening capacity, 100-product catalogue, review records, checks on the release candidate | #21, #28, #30, #32, #34, #62, #73, #76 | #19, #20, #25, #31, #41, #58, #65, #67, #79 |
 | Buğra Uzun | CI/CD, cancellation, sign-in, order API and session-bound routes, integration, release candidate | #19, #25, #46, #52, #55, #56, #58, #65, #67 | #21, #22, #26, #28 to #34, #39, #41, #45, #49, #50, #53, #59, #62, #63, #66, #68, #75, #76, #78 |
-| Alper Tekin | Catalogue API, atomic placement, SQLite storage and ADR-0001, load test, rollback rehearsal | #26, #29, #31, #49, #63 | #39, #46, #52, #55, #56, #58, #59, #62 |
+| Alper Tekin | Catalogue API, atomic placement, SQLite storage and ADR-0001, load test, rollback rehearsal | #26, #29, #31, #49, #63, #74, #84 | #39, #46, #52, #55, #56, #58, #59, #62, #83 |
 | Yusuf Eren Bozkurt | Catalogue and cart page, checkout and recovery from stale stock | #22, #53 | #33, #39, #46, #50, #73 |
 
 **Selim’s confirmation, 30 December:** the scope of his row is confirmed against the merged PRs and his recorded reviews. His independent RC1 checks and the TDD reruns above are distinguished from Alper’s RC2 assessment. This confirmation does not assert personal attendance at an undocumented meeting.
@@ -311,7 +313,8 @@ Dates are proposals. The team confirms them.
 | **EXPLANATION PREPARED; event evidence still missing:** [Planning/Daily Scrum reconciliation](PROCESS_EVIDENCE.md) links the plan and recorded adaptations and explicitly discloses missing dated event/replacement-thread records. | Process | Selim | 1 Jan |
 | Each member confirms their row in section 9 | Contributions | Everyone | 1 Jan |
 | **DONE:** v1.0.0 published and final CI linked above | Release | Buğra | 30 Dec |
-| Sprint 3 Review and Retrospective, demo rehearsal; [Selim’s agenda, defense notes and proposed demo segment are prepared](preparation/SELIM_DEFENSE.md); actual event/rehearsal remains pending | Process, demo | Team | 2–3 Jan |
+| **DONE:** Sprint 3 Review and Retrospective held on 30 December ([record](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md)) | Process | Team | 30 Dec |
+| Timed team demo rehearsal. An automated technical dry run of the demo flow on v1.0.0 was done on 31 December ([record](evidence/gds18-delivery/06-DEMO-TEKNIK-PROVA-2026-12-31.md)); it is not a team rehearsal. [Selim’s defense notes and proposed demo segment](preparation/SELIM_DEFENSE.md) | Demo | Team | Before 2 Jan |
 | Instructor access to the repository, board and CI, and a downloadable archive of the evidence | Submission | Buğra | 2 Jan |
 
 ## 13. Evidence index
@@ -326,7 +329,7 @@ Dates are proposals. The team confirms them.
 | Decisions | [ADR-0001](adr/0001-persistence.md), [ORDERS_API.md](ORDERS_API.md) |
 | Behaviour and TDD records | [CATALOGUE.md](CATALOGUE.md), [CART_VALIDATION.md](CART_VALIDATION.md), [CART_VALIDATION_UI.md](CART_VALIDATION_UI.md), [DELIVERY_SLOTS.md](DELIVERY_SLOTS.md), [ORDERS.md](ORDERS.md), [CHECKOUT_UI.md](CHECKOUT_UI.md), [ORDER_DETAILS.md](ORDER_DETAILS.md), [SESSIONS.md](SESSIONS.md) |
 | Load test and final HTTP acceptance | [RC2 load test](NFR01_LOAD_TEST.md), [final-image evidence](evidence/gds-v1.0.0-final-checks/) |
-| Sprint records | [Sprint 1](SPRINT_1_REVIEW.md), [week three](SPRINT_2_PROGRESS.md), [Sprint 2](SPRINT_2_REVIEW.md), Sprint 3 **PENDING** |
+| Sprint records | [Sprint 1](SPRINT_1_REVIEW.md), [week three](SPRINT_2_PROGRESS.md), [Sprint 2](SPRINT_2_REVIEW.md), [Sprint 3](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md) |
 | Setup, deployment and rollback | [README.md](../README.md), [#16](https://github.com/uzunbugra/grocery-delivery-site/issues/16), [#60](https://github.com/uzunbugra/grocery-delivery-site/issues/60) |
 
 ## 14. Use of AI assistance
