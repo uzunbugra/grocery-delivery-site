@@ -261,6 +261,7 @@ You need Git and Docker. Full instructions: [README.md](../README.md).
 ```bash
 git clone https://github.com/uzunbugra/grocery-delivery-site.git
 cd grocery-delivery-site
+git checkout --detach v1.0.0
 docker build -t grocery-delivery:local .
 docker run -d --name grocery-local -p 127.0.0.1:8080:8080 grocery-delivery:local
 bash scripts/smoke-test.sh
