@@ -326,7 +326,7 @@ Dates are proposals. The team confirms them.
 | Requirements, models and traceability | [SRS.md](SRS.md) |
 | Client, interview, feedback and risks | [STAKEHOLDERS.md](STAKEHOLDERS.md), [original interview notes](interviews/2026-12-01-client-interview.tr.md) |
 | Rule changes | [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md), [GDS14_VERIFICATION.md](GDS14_VERIFICATION.md) |
-| Decisions | [ADR-0001](adr/0001-persistence.md), [ORDERS_API.md](ORDERS_API.md) |
+| Decisions | [ADR-0001](adr/0001-persistence.md), [ADR-0002](adr/0002-tcp-nodelay.md), [ORDERS_API.md](ORDERS_API.md) |
 | Behaviour and TDD records | [CATALOGUE.md](CATALOGUE.md), [CART_VALIDATION.md](CART_VALIDATION.md), [CART_VALIDATION_UI.md](CART_VALIDATION_UI.md), [DELIVERY_SLOTS.md](DELIVERY_SLOTS.md), [ORDERS.md](ORDERS.md), [CHECKOUT_UI.md](CHECKOUT_UI.md), [ORDER_DETAILS.md](ORDER_DETAILS.md), [SESSIONS.md](SESSIONS.md) |
 | Load test and final HTTP acceptance | [RC2 load test](NFR01_LOAD_TEST.md), [final-image evidence](evidence/gds-v1.0.0-final-checks/) |
 | Sprint records | [Sprint 1](SPRINT_1_REVIEW.md), [week three](SPRINT_2_PROGRESS.md), [Sprint 2](SPRINT_2_REVIEW.md), [Sprint 3](evidence/gds18-delivery/05-SPRINT3-REVIEW-RETROSPECTIVE-KAYDI.md) |
