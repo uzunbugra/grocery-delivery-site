@@ -2,7 +2,7 @@
 
 **Product Goal.** Enable a local grocer to accept simulated delivery orders while maintaining trustworthy inventory and slot availability.
 
-**Schedule correction — source: Selim Kara’s confirmation.** The project started Monday, 16 November 2026 (Europe/Istanbul). The three consecutive two-week Sprint periods below replace the earlier 23 November-based schedule. This is a participant-confirmed calendar correction, not independent evidence of exact Planning/Daily Scrum dates or attendance. Recorded implementation, release and Review dates remain unchanged; work after 27 December is reported as later completion.
+**Schedule correction — source: Selim Kara’s confirmation.** The project started Monday, 16 November 2026 (Europe/Istanbul). The corrected Sprint periods below replace the earlier 23 November-based schedule. Buğra Uzun confirmed 31 December as the Sprint 3 end date. This is a participant-confirmed calendar correction, not independent evidence of exact Planning/Daily Scrum dates or attendance. Recorded implementation, release and Review dates remain unchanged; work after 31 December is reported as later completion.
 
 ## Scrum Team
 
@@ -32,7 +32,7 @@ The MVP covers browsing the catalogue, validating a cart, reserving stock, placi
 | --- | --- | --- | --- |
 | [Sprint 1](https://github.com/uzunbugra/grocery-delivery-site/milestone/1) | Nov 16–29, 2026 | Browse a seeded catalogue and validate a cart, including invalid quantities and unavailable stock. | Week 1 launch, client elicitation and CI. Week 2 initial SRS, UML, traceability, first TDD evidence, Review and Retrospective. |
 | [Sprint 2](https://github.com/uzunbugra/grocery-delivery-site/milestone/2) | Nov 30–Dec 13, 2026 | Place and cancel an order while preserving stock and slot limits when requests compete. | Week 3 integrated progress report and an approved change candidate. Week 4 revised tests, first integrated test deployment, process improvement, Review and Retrospective. |
-| [Sprint 3](https://github.com/uzunbugra/grocery-delivery-site/milestone/3) | Dec 14–27, 2026 | Independently install, verify and demonstrate the versioned MVP, including recovery. | Week 5 release rehearsal and measurable checks. Week 6 release, final evidence and report, demo and defense, Review and Retrospective. |
+| [Sprint 3](https://github.com/uzunbugra/grocery-delivery-site/milestone/3) | Dec 14–31, 2026 | Independently install, verify and demonstrate the versioned MVP, including recovery. | Week 5 release rehearsal and measurable checks. Week 6 release, final evidence and report, demo and defense, Review and Retrospective. |
 
 The milestone issues are the initial Sprint Backlog selections. Reconfirm selection and forecast at Sprint Planning. Developers update the Sprint Backlog as work changes. Return unfinished items to the Product Backlog for reordering.
 

@@ -4,11 +4,11 @@ Prepared for GDS-18 by Selim Kara, 30 December 2026. This is a retrospective ins
 
 ## Participant-confirmed calendar correction
 
-Selim Kara confirms that the project started on 16 November 2026. Using three consecutive two-week periods gives Sprint 1: 16–29 November; Sprint 2: 30 November–13 December; Sprint 3: 14–27 December. The earlier repository plan started on 23 November and is superseded for the calendar. This source is Selim’s subsequent confirmation, not a contemporaneous meeting log. Exact Planning dates, attendance and Daily Scrum cadence cannot be derived from a Sprint boundary. The recorded Review on 29 December and release on 30 December remain on those dates and fall after these periods.
+Selim Kara confirms that the project started on 16 November 2026. Sprint 1 ran from 16 to 29 November and Sprint 2 from 30 November to 13 December. Sprint 3 began on 14 December and ends on 31 December, as confirmed by Buğra Uzun. The earlier repository plan started on 23 November and is superseded for the calendar. This source is Selim’s subsequent confirmation, not a contemporaneous meeting log. Exact Planning dates, attendance and Daily Scrum cadence cannot be derived from a Sprint boundary. The 29 December Sprint 2 Review took place after Sprint 2 ended. That Review and the 30 December release fell within Sprint 3.
 
 ## Planning: what the records establish
 
-[SCRUM.md](SCRUM.md) defines three two-week Sprints, their goals, responsibilities, initial milestone selections and the Definition of Done. The [project board](https://github.com/users/uzunbugra/projects/2) and linked issues track assigned work and dependencies. These establish a written plan; they do not establish that every proposed Planning meeting happened on its scheduled day.
+[SCRUM.md](SCRUM.md) defines three Sprints, their goals, responsibilities, initial milestone selections and the Definition of Done. The [project board](https://github.com/users/uzunbugra/projects/2) and linked issues track assigned work and dependencies. These establish a written plan; they do not establish that every proposed Planning meeting happened on its scheduled day.
 
 | Observed planning/adaptation | Retained source | What can be concluded |
 | --- | --- | --- |

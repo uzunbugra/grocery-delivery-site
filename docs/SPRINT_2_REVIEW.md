@@ -1,6 +1,6 @@
 # Sprint 2 review and retrospective — GDS-14
 
-**Calendar correction:** Selim Kara confirms a 16 November 2026 start: Sprint 1 16–29 November, Sprint 2 30 November–13 December, Sprint 3 14–27 December. Earlier schedule-relative wording below is retained as historical context; actual event/run dates are unchanged. See [PROCESS_EVIDENCE.md](PROCESS_EVIDENCE.md#participant-confirmed-calendar-correction).
+**Calendar correction:** Selim Kara confirms a 16 November 2026 start: Sprint 1 16–29 November, Sprint 2 30 November–13 December, Sprint 3 14–31 December, with the end date confirmed by Buğra Uzun. Earlier schedule-relative wording below is retained as historical context; actual event/run dates are unchanged. See [PROCESS_EVIDENCE.md](PROCESS_EVIDENCE.md#participant-confirmed-calendar-correction).
 **Status: technical evidence recorded. The team held the Review and Retrospective on 29 December 2026.** Sections 1 to 3 were executed. Sections 4 and 5 record the meeting as reported by Uğur Kurt.
 
 Work item: [GDS-14 #14](https://github.com/uzunbugra/grocery-delivery-site/issues/14). Sprint Goal ([SCRUM.md](SCRUM.md)): place and cancel an order while preserving stock and slot limits when requests compete.
