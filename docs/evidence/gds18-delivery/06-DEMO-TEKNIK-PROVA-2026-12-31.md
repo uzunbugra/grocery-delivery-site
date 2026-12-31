@@ -1,6 +1,6 @@
 # GDS-18 · Demo akışının teknik provası, 31 Aralık 2026
 
-> [Prova şablonundan](03-DEMO-PROVA-KAYDI-SABLONU.md) dolduruldu. **Bu bir ekip provası değildir.** Alper Tekin’in isteğiyle Claude Code, [demo planındaki](01-DEMO-15-DAKIKA.md) adımları v1.0.0 üzerinde HTTP istekleriyle otomatik olarak çalıştırdı. Konuşmacılar, anlatım ve tarayıcı ekranı denenmedi. Beş kişilik zamanlı prova hâlâ yapılmadı.
+> [Prova şablonundan](03-DEMO-PROVA-KAYDI-SABLONU.md) dolduruldu. **Bu bir ekip provası değildir.** Alper Tekin’in isteğiyle Claude Code, [demo planındaki](01-DEMO-15-DAKIKA.md) adımları v1.0.0 üzerinde HTTP istekleriyle otomatik olarak çalıştırdı. Konuşmacılar, anlatım ve tarayıcı ekranı denenmedi. Bu kayıt yazıldığında beş kişilik zamanlı prova henüz yapılmamıştı; ekip provası aynı gün yapıldı ve [ayrı kayıtta](07-DEMO-EKIP-PROVASI-2026-12-31.md).
 
 | Alan | Kayıt |
 | --- | --- |
