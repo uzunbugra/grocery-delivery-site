@@ -1,6 +1,6 @@
 # GDS-18 · Sprint 3 Review ve Retrospective kaydı
 
-> [Şablondan](04-SPRINT3-REVIEW-RETROSPECTIVE-SABLONU.md) dolduruldu, 31 Aralık 2026. Kaynak: Alper Tekin’in aktarımı. Toplantı final rapor PDF’inde (Tablo 5) de kayıtlı. Alper 31 Aralık’ta katılımı, Product Owner kararını ve ekibin sonucu yeterli bulduğunu teyit etti. Kaynakta olmayan alanlar “kaydedilmedi” olarak bırakıldı.
+> [Şablondan](04-SPRINT3-REVIEW-RETROSPECTIVE-SABLONU.md) dolduruldu, 31 Aralık 2026. Kaynak: Alper Tekin’in aktarımı. Toplantı final rapor PDF’inde (Tablo 5) de kayıtlı. Alper 31 Aralık’ta katılımı, Product Owner kararını, ekibin sonucu yeterli bulduğunu ve gösterilen sürümü teyit etti. Kaynakta olmayan alanlar “kaydedilmedi” olarak bırakıldı.
 
 **Sprint 3:** 14–31 Aralık 2026. [GitHub milestone](https://github.com/uzunbugra/grocery-delivery-site/milestone/3)
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | Gerçekleşen tarih, saat ve süre | 30 Aralık 2026, 15:00 (İstanbul). Süre kaydedilmedi. |
 | Katılan ekip üyeleri ve paydaşlar | Beş ekip üyesinin tamamı: Uğur Kurt, Selim Kara, Buğra Uzun, Alper Tekin, Yusuf Eren Bozkurt. Paydaş katılımı kaydedilmedi. |
-| Gösterilen sürüm, commit SHA ve ortam | Kaydedilmedi. Toplantı v1.0.0-rc2 yayımlanmadan önceydi (PDF, Tablo 5). O saatte en son etiket `v1.0.0-rc1` (`e373b2a`) idi; `v1.0.0-rc2` (`b27c637`) ve `v1.0.0` (`9e32e5f`) aynı gün daha sonra yayımlandı (GitHub release kayıtları). |
+| Gösterilen sürüm, commit SHA ve ortam | `v1.0.0-rc1`, `e373b2ac4a4d6753d83101907d2657ce95e1aaa4` (Alper Tekin’in 31 Aralık teyidi). Ortam kaydedilmedi. Toplantı v1.0.0-rc2 yayımlanmadan önceydi (PDF, Tablo 5); `v1.0.0-rc2` (`b27c637`) ve `v1.0.0` (`9e32e5f`) aynı gün daha sonra yayımlandı (GitHub release kayıtları). |
 | Sprint hedefi | Sürümlenmiş MVP’yi bağımsız olarak kurmak, doğrulamak ve kurtarma dahil göstermek. |
 | Gerçekten gösterilen akış ve atlanan adımlar | Kaydedilmedi. |
 | Müşteri veya paydaş geri bildirimi ve kaynağı | Bu toplantı için kaydedilmedi. RC2 müşteri kabulü ayrıca [#15](https://github.com/uzunbugra/grocery-delivery-site/issues/15#issuecomment-8231122140) içinde kayıtlı. |
