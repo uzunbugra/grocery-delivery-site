@@ -89,7 +89,7 @@ The client confirmed all five capabilities (interview Q15) and the flow: browse,
 | Team capability | Five developers with backend and frontend split as in [SCRUM.md](SCRUM.md). Concurrency control is the main skill risk (R1). |
 | Data | Synthetic products, stock, slots and customer accounts. Address and phone fields are collected but filled only with synthetic values (C5). No payment data. Feasible. |
 | Infrastructure | Local Docker and the GitHub Actions `test` environment. No cloud spending needed. Feasible. |
-| Time | Three two-week sprints, Nov 23, 2026 to Jan 3, 2027. Feasible only with the narrow MVP in section 4. |
+| Time | Corrected calendar per Selim Kara’s subsequent confirmation: three sprints starting 16 November 2026, with Sprint 3 ending 31 December as confirmed by Buğra Uzun. Earlier Nov 23–Jan 3 plan is superseded; actual feedback, Review and delivery dates remain unchanged. See [PROCESS_EVIDENCE.md](PROCESS_EVIDENCE.md#participant-confirmed-calendar-correction). Feasible only with the narrow MVP in section 4. |
 | External systems | None required. Payment and delivery are simulated. |
 
 ## 6. Risk register
